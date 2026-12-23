@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="tide">
+<head>
+<meta charset="utf-8">
+<title>Balance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EFF4FB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Balance">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+// The look is chosen on this device and applied before the page paints. Only its own typeface is loaded.
+var LOOKS = {
+  tide:  { name: 'Tide',  dot: 'linear-gradient(140deg,#0A2769,#45A6FF)', bg: '#EFF4FB', font: 'Plus+Jakarta+Sans:wght@400;500;600;700' },
+  ink:   { name: 'Ink',   dot: '#0D1530', bg: '#F2F4F8', font: 'Instrument+Sans:wght@400;500;600;700' },
+  paper: { name: 'Paper', dot: '#FFFFFF', bg: '#FFFFFF', font: 'Geist:wght@400;500;600;700' }
+};
+function setLook(k, remember) {
+  if (!LOOKS[k]) k = 'tide';
+  document.documentElement.setAttribute('data-theme', k);
+  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', LOOKS[k].bg);
+  if (!document.getElementById('font-' + k)) {
+    var l = document.createElement('link'); l.id = 'font-' + k; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + LOOKS[k].font + '&display=swap';
+    document.head.appendChild(l);
+  }
+  if (remember) { try { localStorage.setItem('bs2027.look', k); } catch (e) { /* storage not available */ } }
+  return k;
+}
+(function () { var k = 'tide'; try { k = localStorage.getItem('bs2027.look') || k; } catch (e) { /* storage not available */ } setLook(k, false); })();
+</script>
+<style>
+  /* Three looks share one layout. Tokens only: a look never changes where things are. */
+  :root{
+    --font:'Instrument Sans',-apple-system,'Helvetica Neue','Thonburi',sans-serif;
+    --bg:#F2F4F8; --card:#FFFFFF; --ink:#0D1530; --muted:#5B6480; --line:#DCE1EB; --soft:#E7EBF2; --faint:#B4BCCD;
+    --accent:#2346D8; --accent-2:#4467F2; --accent-soft:#E3E9FD; --on-accent:#FFFFFF; --accent-dim:#AEBBEF;
+    --hero-bg:#0D1530; --hero2-bg:#17245A; --hero-ink:#FFFFFF; --hero-sub:rgba(255,255,255,.66); --hero-rule:rgba(255,255,255,.18); --hero-btn:rgba(255,255,255,.12);
+    --pos:#0B7A5C; --pos-soft:#DDF2EA; --neg:#C2362B; --warn:#A8650A; --warn-soft:#FBF0DC;
+    --tabs-bg:rgba(255,255,255,.94); --toast:#0D1530; --toast-link:#A9BBFF;
+    --r-hero:20px; --r-tile:12px; --r-key:14px; --r-card:16px; --r-field:12px;
+    --key-bg:#FFFFFF; --key-line:transparent; --key-down:#E1E6EF;
+  }
+  html[data-theme=tide]{
+    --font:'Plus Jakarta Sans',-apple-system,'Helvetica Neue','Thonburi',sans-serif;
+    --bg:#EFF4FB; --ink:#0A1B36; --muted:#55688A; --line:#D7E2F1; --soft:#E2ECF9; --faint:#A9BBD6;
+    --accent:#1266E0; --accent-2:#3B8CFF; --accent-soft:#DFEDFF; --accent-dim:#A6C8F5;
+    --hero-bg:linear-gradient(140deg,#0A2769 0%,#1266E0 58%,#45A6FF 100%); --hero2-bg:linear-gradient(140deg,#0C2152 0%,#2456C4 100%);
+    --hero-rule:transparent; --hero-btn:rgba(255,255,255,.16);
+    --toast:#0A1B36; --toast-link:#9CCBFF;
+    --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
+    --key-down:#D9E6F7;
+  }
+  html[data-theme=paper]{
+    --font:'Geist',-apple-system,'Helvetica Neue','Thonburi',sans-serif;
+    --bg:#FFFFFF; --card:#FFFFFF; --ink:#14171F; --muted:#666D7A; --line:#E2E4E9; --soft:#F1F2F5; --faint:#B7BBC4;
+    --accent:#1D4F91; --accent-2:#2E6CB8; --accent-soft:#E5EEF8; --accent-dim:#AFC3DB;
+    --hero-bg:transparent; --hero2-bg:transparent; --hero-ink:#14171F; --hero-sub:#666D7A; --hero-rule:#E2E4E9; --hero-btn:#F1F2F5;
+    --toast:#14171F; --toast-link:#9CC2F0;
+    --r-hero:0px; --r-tile:8px; --r-key:8px; --r-card:10px; --r-field:8px;
+    --key-bg:transparent; --key-line:#E2E4E9; --key-down:#F1F2F5;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{overflow-anchor:none}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+  svg.i{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .wrap{max-width:480px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-inset-bottom))}
+
+  /* The entry header stays at the top while the page scrolls and shrinks to one line, so the keypad gets the screen. */
+  .sticky{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 4px}
+  .view:not(#view-entry)>.hero{margin-top:8px}
+  .minisum{display:none;font-size:11.5px;color:var(--hero-sub);font-weight:400}
+  .sticky.compact .hero{padding:6px 10px}
+  .sticky.compact .stats,.sticky.compact .sub,.sticky.compact #dateSub{display:none}
+  .sticky.compact .minisum{display:block}
+  .sticky.compact .navbtn{width:32px;height:32px}
+  .sticky.compact .datebtn{padding:2px 10px}
+  .view{display:none}.view.on{display:block}
+
+  .hero{background:var(--hero-bg);color:var(--hero-ink);border-radius:var(--r-hero);padding:10px 14px 12px;position:relative}
+  .hero.v{background:var(--hero2-bg)}
+  .daterow{display:flex;align-items:center;justify-content:space-between}
+  .navbtn{background:var(--hero-btn);border:0;color:var(--hero-ink);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+  .navbtn svg.i{width:18px;height:18px}
+  .datebtn{display:block;text-align:center;color:var(--hero-ink);font-size:15px;font-weight:600;letter-spacing:-.1px;padding:6px 10px;border-radius:10px;position:relative}
+  .datebtn small{display:block;font-size:11.5px;color:var(--hero-sub);font-weight:400;letter-spacing:0}
+  .datebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0}
+  .herottl{font-size:15px;font-weight:600;letter-spacing:-.1px}.heroside{font-size:12px;color:var(--hero-sub)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;margin-top:9px;border-top:1px solid var(--hero-rule)}
+  .stat{padding:8px 0 0}.stat+.stat{padding-left:14px;border-left:1px solid var(--hero-rule)}
+  .stat .l{font-size:11.5px;color:var(--hero-sub)}
+  .stat .v{font-size:21px;font-weight:600;line-height:1.25;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+  .sub{font-size:12px;color:var(--hero-sub);margin-top:7px;line-height:1.45}
+  html[data-theme=tide] .stats{border-top:0;gap:8px}
+  html[data-theme=tide] .stat{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 12px 7px}
+  html[data-theme=tide] .stat+.stat{border-left:0;padding-left:12px}
+  html[data-theme=paper] .hero{padding:4px 0 12px;border-bottom:1px solid var(--line)}
+  html[data-theme=paper] .sticky.compact .hero{padding:2px 0 8px}
+  html[data-theme=paper] .stats{border-top:0;margin-top:4px}
+  html[data-theme=paper] .stat .v{font-size:24px}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:var(--r-field);padding:3px;margin:4px 0 0}
+  .seg button{border:0;background:none;border-radius:calc(var(--r-field) - 3px);padding:6px 0;font-size:14px;color:var(--muted)}
+  .seg button.on{background:var(--card);color:var(--ink);font-weight:600}
+  .amount{margin:2px 4px 0;display:flex;align-items:baseline;justify-content:center;gap:5px;min-height:48px}
+  .amount .cur{font-size:22px;color:var(--muted);font-weight:500}
+  .amount .num{font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .amount .num.empty{color:var(--faint)}.amount.inc .num:not(.empty){color:var(--pos)}
+  .cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 7px}
+  .cats.three{grid-template-columns:repeat(3,1fr)}
+  .cat{background:var(--card);border:1px solid var(--line);border-radius:var(--r-tile);padding:7px 2px 5px;text-align:center;min-width:0;color:var(--ink)}
+  .cat:active{background:var(--key-down)}
+  .cat .ic{color:var(--muted)}.cat .ic svg.i{margin:0 auto}
+  .cat .nm{font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cat.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}.cat.on .ic{color:var(--on-accent)}
+  .field{width:100%;border:1px solid var(--line);border-radius:var(--r-field);padding:8px 14px;font-size:16px;background:var(--card);outline:none;min-width:0}
+  .field:focus{border-color:var(--accent-2)}
+  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:7px}
+  .key{background:var(--key-bg);border:1px solid var(--key-line);border-radius:var(--r-key);height:48px;font-size:21px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;padding:0}
+  .key svg.i{width:22px;height:22px}
+  .key:active{background:var(--key-down)}
+  .primary{grid-column:4;grid-row:2 / span 3;height:auto;border:0;border-radius:var(--r-key);background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+  .primary svg.i{width:24px;height:24px;stroke-width:2}
+  .primary:disabled{background:var(--accent-dim)}
+  .btn{border:1px solid var(--line);background:var(--card);border-radius:var(--r-field);padding:9px 14px;font-size:14px;font-weight:500}
+  .btn.fill,.btn.v{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .btn:disabled{opacity:.45}
+  .err{color:var(--neg);font-size:13px;min-height:18px;text-align:center;margin-top:6px}
+
+  h3{font-size:14px;margin:22px 4px 8px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;align-items:baseline}
+  h3 span{font-size:12px}
+  h3 .hbtn{border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;padding:0 0 0 12px}
+  h3 .hr{display:flex;align-items:baseline}
+  .datemini{border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px;background:var(--bg);outline:none;margin-top:4px;max-width:150px}
+  .addrow{display:grid;grid-template-columns:1fr 92px;gap:8px;margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-variant-numeric:tabular-nums}
+  .chip b{font-weight:600;margin-left:6px}
+  .editbar{display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-field);padding:6px 12px;font-size:13px;font-weight:500;margin-top:6px}
+  .editbar.on{display:flex}.editbar .link{padding:0;font-size:13px}
+  .row .acts{display:flex;gap:14px;flex:none}.row .acts .link{padding:0;font-size:13px}
+  .row.editing .t{color:var(--accent);font-weight:600}
+  .hint{font-size:13px;color:var(--muted);padding:0 4px;line-height:1.55}
+  .card{background:var(--card);border-radius:var(--r-card);padding:6px 14px}
+  html[data-theme=paper] .card,html[data-theme=paper] details{border:1px solid var(--line)}
+  .row{padding:10px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .row:last-child{border-bottom:0}.row .grow{flex:1;min-width:0}
+  .row .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .s{font-size:12px;color:var(--muted)}
+  .row .r{text-align:right;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .btop{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}.btop span:last-child{color:var(--muted)}
+  .bar{height:5px;background:var(--soft);border-radius:3px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+  .check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--faint);background:none;flex:none;padding:0;color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+  .check svg.i{width:15px;height:15px;stroke-width:2.4}
+  .check.on{background:var(--pos);border-color:var(--pos)}
+  .paid .t{text-decoration:line-through;color:var(--muted)}.late .s{color:var(--neg)}
+  .mini{width:92px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;font-size:14px;background:var(--bg);outline:none;font-variant-numeric:tabular-nums}
+  .mini:focus{border-color:var(--accent-2);background:var(--card)}
+  .link{border:0;background:none;padding:4px 0 0;font-size:12px;color:var(--accent);text-decoration:underline}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pos{color:var(--pos)}.neg{color:var(--neg)}
+  .tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--muted);font-weight:600}
+  .tag.ok{background:var(--pos-soft);color:var(--pos)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
+  .review{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;margin-bottom:8px}
+  .review .ttl{font-size:13px;color:var(--muted);margin-bottom:6px;word-break:break-all}
+  .review .ln{font-size:14px;padding:4px 0;font-variant-numeric:tabular-nums}
+  .review .prob{font-size:12px;color:var(--warn)}
+  .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+  .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tabs-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:4}
+  .tabs .in{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:480px}
+  .tab{border:0;background:none;padding:6px 0 4px;color:var(--muted);font-size:11.5px;position:relative}
+  .tab .ic{display:block;height:24px}.tab .ic svg.i{width:22px;height:22px;margin:0 auto}
+  .tab.on{color:var(--accent);font-weight:600}
+  .badge{position:absolute;top:2px;left:calc(50% + 8px);background:var(--neg);color:#fff;border-radius:999px;font-size:10px;font-weight:600;min-width:16px;height:16px;line-height:16px;padding:0 4px}
+  .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--toast);color:#fff;border-radius:12px;padding:12px 14px;
+    font-size:14px;display:flex;gap:14px;align-items:center;transition:transform .2s,opacity .2s;opacity:0;pointer-events:none;max-width:92%;z-index:6}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+  .toast button{background:none;border:0;color:var(--toast-link);font-weight:600;white-space:nowrap}
+  .queue{display:none;margin-top:10px;background:var(--warn-soft);color:var(--warn);border-radius:var(--r-field);padding:9px 12px;font-size:13px;justify-content:space-between;align-items:center;gap:8px}
+  .queue.show{display:flex}.queue button{border:0;background:none;color:var(--warn);font-weight:600;text-decoration:underline}
+  .busy{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent-2);z-index:9;transition:width .3s}
+  .busy.on{width:82%;transition:width 8s cubic-bezier(.1,.6,.2,1)}
+  details{background:var(--card);border-radius:var(--r-card);padding:12px 14px;margin-top:8px}
+  summary{font-size:14px;font-weight:500;list-style:none}summary::-webkit-details-marker{display:none}
+  summary:after{content:"+";float:right;color:var(--muted)}details[open] summary:after{content:"–"}
+  label.lb{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+  body.unpaired .wrap,body.unpaired .tabs{display:none}
+  .pair{max-width:420px;margin:0 auto;padding:calc(36px + env(safe-area-inset-top)) 22px 40px}
+  .pair h1{font-size:26px;font-weight:700;letter-spacing:-.6px;margin:0 0 10px}
+  .pair p,.pair ol{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0 0 16px}
+  .pair ol{padding-left:20px}.pair li{margin-bottom:6px}
+  textarea.field{min-height:104px;font-size:13px;line-height:1.45;word-break:break-all;resize:none;display:block}
+  .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .look{border:1px solid var(--line);background:var(--card);border-radius:var(--r-field);padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:8px;min-width:0}
+  .look i{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.08)}
+  .look.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+  @media (prefers-reduced-motion:reduce){.toast,.busy,.busy.on{transition:none}}
+
+  /* Phones with a short visible area (an iPhone 13 in Safari shows about 664px): fit the whole keypad without scrolling. */
+  @media (max-height:720px){
+    .hero .sub{display:none}
+    .stat .v{font-size:18px}
+    html[data-theme=paper] .stat .v{font-size:20px}
+    .seg button{padding:5px 0}
+    .key{height:44px}
+    .amount{min-height:40px}.amount .num{font-size:34px}
+    .cat{padding:6px 2px 4px}
+    #note{padding:6px 14px}
+  }
+  @media (max-height:600px){.key{height:40px}}
+
+</style>
+</head>
+<body>
+<div class="busy" id="busy"></div>
+<section class="pair" id="pair" style="display:none">
+  <h1>Connect to your sheet</h1>
+  <p>This phone needs a pairing code once. The code is made on the sign-in page of your sheet, where only your Google account gets in.</p>
+  <ol>
+    <li>Open your sheet's sign-in link in Safari and go to Portfolio.</li>
+    <li>Under "Phone app", tap Create pairing code, then Copy.</li>
+    <li>Come back here, paste the code below and tap Connect.</li>
+  </ol>
+  <textarea class="field" id="pairCode" placeholder="Paste the pairing code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div class="err" id="pairErr"></div>
+  <button class="btn fill" id="pairGo" type="button" style="width:100%;padding:12px">Connect</button>
+</section>
+<div class="wrap">
+
+  <!-- ===================== entry ===================== -->
+  <section class="view on" id="view-entry">
+    <div class="sticky" id="stick">
+    <div class="hero">
+      <div class="daterow">
+        <button class="navbtn" id="prevDay" aria-label="Previous day"></button>
+        <label class="datebtn"><span id="dateLabel">…</span><small id="dateSub"></small><span class="minisum" id="miniSum"></span><input type="date" id="dateInput" aria-label="Pick a date"></label>
+        <button class="navbtn" id="nextDay" aria-label="Next day"></button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="l" id="dayLbl">Spent today</div><div class="v" id="daySpent">–</div></div>
+        <div class="stat"><div class="l">Can spend / day</div><div class="v" id="perDay">–</div></div>
+      </div>
+      <div class="sub" id="monthLine"></div>
+    </div>
+    </div>
+    <div id="stickSpace"></div>
+    <div class="queue" id="queue"><span id="queueMsg"></span><button id="queueRetry">Retry</button></div>
+
+    <div class="seg"><button id="segExp" class="on">Expense</button><button id="segInc">Income</button></div>
+    <div class="editbar" id="editBar"><span id="editMsg"></span><button class="link" id="editCancel" type="button">Cancel</button></div>
+    <div class="amount" id="amountBox"><span class="cur">฿</span><span class="num empty" id="amt">0</span></div>
+    <div class="cats" id="cats"></div>
+    <input class="field" id="note" placeholder="Note (optional)" autocomplete="off" maxlength="200">
+    <div class="pad" id="pad"></div>
+    <div class="err" id="err"></div>
+
+    <h3 id="dayTitle">Today's entries</h3>
+    <div class="chips" id="items"></div>
+    <div class="hint" id="dayNote" style="margin-top:6px"></div>
+    <div class="card" id="recent" style="display:none;margin-top:8px"></div>
+
+    <h3><span style="font-size:14px">Budget this month</span><span class="hr"><span id="budgetSum"></span><button class="hbtn" id="budgetEdit" type="button">Edit</button></span></h3>
+    <div class="card" id="budgets"></div>
+    <div class="hint" id="budgetHint" style="display:none;margin-top:6px">Changes here apply to this month only. Leave a box empty to use the amount from the Setup tab. Group names and which category belongs to which group are set in the Setup tab.</div>
+    <div class="err" id="budgetErr"></div>
+
+    <h3><span style="font-size:14px">Look</span></h3>
+    <div class="looks" id="looks"></div>
+    <div id="unpairRow" style="display:none;margin-top:18px;text-align:center"><button class="link" id="unpair" type="button">Disconnect this phone</button></div>
+  </section>
+
+  <!-- ===================== bills ===================== -->
+  <section class="view" id="view-bills">
+    <div class="hero">
+      <div class="daterow"><div class="herottl" id="billsTitle">Bills this month</div></div>
+      <div class="stats">
+        <div class="stat"><div class="l">Unpaid</div><div class="v" id="billsUnpaid">–</div></div>
+        <div class="stat"><div class="l">Paid</div><div class="v" id="billsPaid">–</div></div>
+      </div>
+      <div class="sub">Tap the circle once a bill is paid. The amount goes to the Bill column on its due date.</div>
+    </div>
+    <h3><span style="font-size:14px">Bills by due date</span><button class="hbtn" id="billEdit" type="button">Edit</button></h3>
+    <div class="card" id="bills"></div>
+    <div class="err" id="billErr"></div>
+    <div id="billTools" style="display:none">
+      <details open>
+        <summary>Add a bill for this month only</summary>
+        <input class="field" id="nbName" placeholder="Bill name" maxlength="40" autocomplete="off" style="margin-top:10px">
+        <div class="addrow"><input class="field" id="nbDue" type="date" aria-label="Due date"><input class="field" id="nbAmount" inputmode="decimal" placeholder="0.00" aria-label="Amount" style="text-align:right"></div>
+        <div class="actions"><button class="btn fill" id="nbAdd" type="button">Add bill</button><button class="btn" id="billRestore" type="button" style="display:none"></button></div>
+      </details>
+      <div class="hint" style="margin-top:8px">Removing a bill here takes it out of this month only. Bills that repeat every month are set in the Setup tab.</div>
+    </div>
+    <h3>Income this month</h3>
+    <div class="card" id="incomes"></div>
+  </section>
+
+  <!-- ===================== portfolio ===================== -->
+  <section class="view" id="view-port">
+    <div class="hero v">
+      <div class="daterow"><div class="herottl">Dime portfolio</div><div class="heroside" id="fx"></div></div>
+      <div class="stats">
+        <div class="stat"><div class="l">Total value (THB)</div><div class="v" id="pfThb">–</div></div>
+        <div class="stat"><div class="l">Unrealised P/L</div><div class="v" id="pfPl">–</div></div>
+      </div>
+      <div class="sub" id="pfLine"></div>
+    </div>
+
+    <h3>Holdings</h3>
+    <div class="card" id="holdings"></div>
+
+    <h3>Cash to confirm <span id="usdCount"></span></h3>
+    <div class="card" id="pendingUsd"></div>
+
+    <div id="dimeDocs">
+    <h3>Documents from Dime emails <span id="dimeCount"></span></h3>
+    <div id="pwBox" class="card" style="padding:12px 14px">
+      <div class="hint" style="padding:0">Enter the Dime PDF password once (date of birth, 8 digits, DDMMYYYY). It is stored only in your own Google account.</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input class="field" id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="DDMMYYYY" maxlength="16"><button class="btn fill" id="pwSave">Save</button></div>
+    </div>
+    <div class="actions" style="margin:8px 0">
+      <button class="btn v" id="dimeRun">Read new documents</button>
+      <button class="btn" id="dimeTest">Test with latest document</button>
+      <button class="btn" id="pwChange" style="display:none">Change PDF password</button>
+    </div>
+    <div class="hint" id="dimeMsg"></div>
+    <div id="reviews" style="margin-top:8px"></div>
+    </div>
+    <div id="dimeLink" style="display:none">
+      <h3><span style="font-size:14px">Documents from Dime emails</span></h3>
+      <div class="card" style="padding:12px 14px">
+        <div class="hint" style="padding:0">Confirmation notes and statements are read on the sign-in page of your sheet, because they come from your Gmail.</div>
+        <div class="actions"><a class="btn" id="ownerLink" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Open the sign-in page</a></div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Add a Dime cash movement manually</summary>
+      <label class="lb">Type</label>
+      <select class="field" id="cfType">
+        <option value="Cash out to bank">Cash out to bank (THB)</option>
+        <option value="Top up (THB to USD)">Top up Dime</option>
+        <option value="Dividend (USD)">Dividend (USD)</option>
+        <option value="Other USD adjustment">Other USD adjustment</option>
+      </select>
+      <div class="grid2">
+        <div><label class="lb">Date</label><input class="field" type="date" id="cfDate"></div>
+        <div><label class="lb">USD</label><input class="field" id="cfUsd" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <label class="lb">THB (if any)</label><input class="field" id="cfThb" inputmode="decimal" placeholder="0.00">
+      <div class="actions"><button class="btn fill" id="cfSave">Add</button></div>
+      <div class="err" id="cfErr" style="text-align:left"></div>
+    </details>
+
+    <h3>Recent cash movements</h3>
+    <div class="card" id="cashflows"></div>
+    <div id="pairOwner" style="display:none">
+      <h3><span style="font-size:14px">Phone app</span></h3>
+      <div class="card" style="padding:12px 14px">
+        <div class="hint" style="padding:0">The full-screen app on your phone connects with a pairing code. Making a new code disconnects a phone paired before.</div>
+        <div class="actions"><button class="btn fill" id="pairMake" type="button">Create pairing code</button><button class="btn" id="pairCopy" type="button" style="display:none">Copy</button><a class="btn" id="appLink" target="_blank" rel="noopener" style="display:none;text-decoration:none;color:inherit">Open the app page</a></div>
+        <textarea class="field" id="pairOut" readonly style="display:none;margin-top:10px" aria-label="Pairing code"></textarea>
+        <div class="err" id="pairOwnerErr" style="text-align:left"></div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:14px" id="ver"></div>
+  </section>
+</div>
+
+<nav class="tabs"><div class="in">
+  <button class="tab on" data-tab="entry"><span class="ic" data-i="pen"></span>Entry</button>
+  <button class="tab" data-tab="bills"><span class="ic" data-i="bill"></span>Bills<span class="badge" id="bdgBills" style="display:none"></span></button>
+  <button class="tab" data-tab="port"><span class="ic" data-i="chart"></span>Portfolio<span class="badge" id="bdgPort" style="display:none"></span></button>
+</div></nav>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+
+<script>
+/* Dime PDF parser. Pure functions: no DOM, no network.
+ * Input: pages = [{ width, height, items: [{ str, x, y, w }] }]  (PDF points, y grows upward)
+ * Output: { kind: 'trades' | 'statement' | 'unknown', ... }
+ */
+var DimeParser = (function () {
+  var TYPES = { BUY: 1, SEL: 1, REW: 1, EXC: 1, EXP: 1 };
+  var MONTHS = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7,
+    August: 8, September: 9, October: 10, November: 11, December: 12 };
+  var NUM_RE = /^\(?[-+−]?[\d,]+(?:\.\d+)?\)?$/;
+  var DATE_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+  function num(s) {
+    s = String(s).replace(/−/g, '-');
+    var neg = /^\(.*\)$/.test(s) || /^-/.test(s);
+    var v = parseFloat(s.replace(/[(),+\-\s]/g, ''));
+    return neg ? -v : v;
+  }
+  function iso(d) { var m = DATE_RE.exec(d); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* Split every text item into whitespace-separated tokens with estimated positions. */
+  function tokens(page) {
+    var out = [];
+    (page.items || []).forEach(function (it) {
+      var s = String(it.str || '');
+      if (!s.trim()) return;
+      var len = s.length || 1, re = /\S+/g, m;
+      while ((m = re.exec(s))) {
+        var x0 = it.x + (it.w || 0) * (m.index / len);
+        var x1 = it.x + (it.w || 0) * ((m.index + m[0].length) / len);
+        out.push({ t: m[0], x: x0, r: x1, y: it.y });
+      }
+    });
+    return out;
+  }
+
+  /* Group tokens into visual lines (top to bottom), each sorted left to right. */
+  function lines(toks, tol) {
+    tol = tol || 4;
+    var sorted = toks.slice().sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+    var res = [], cur = null;
+    sorted.forEach(function (k) {
+      if (!cur || Math.abs(cur.y - k.y) > tol) { cur = { y: k.y, toks: [] }; res.push(cur); }
+      cur.toks.push(k);
+    });
+    res.forEach(function (l) { l.toks.sort(function (a, b) { return a.x - b.x; }); l.text = l.toks.map(function (k) { return k.t; }).join(' '); });
+    return res;
+  }
+  function pageText(toks) { return lines(toks).map(function (l) { return l.text; }).join('\n'); }
+
+  function clusterByRightEdge(nums, tol) {
+    var s = nums.slice().sort(function (a, b) { return a.r - b.r; });
+    var groups = [];
+    s.forEach(function (n) {
+      var g = groups[groups.length - 1];
+      if (g && Math.abs(g.r - n.r) <= tol) { g.items.push(n); g.r = (g.r * (g.items.length - 1) + n.r) / g.items.length; }
+      else groups.push({ r: n.r, items: [n] });
+    });
+    groups.forEach(function (g) { g.items.sort(function (a, b) { return b.y - a.y; }); }); // top first
+    return groups;
+  }
+
+  /* ---------------- confirmation note ---------------- */
+  function parseConfirmation(pages) {
+    var all = [];
+    pages.forEach(function (p) { all = all.concat(tokens(p)); });
+    var fullText = pages.map(function (p) { return pageText(tokens(p)); }).join('\n');
+    var docNo = (/DIMEOS\d+/.exec(fullText) || [''])[0];
+    var rateM = /THB\s*\/\s*USD\s*=\s*([\d.]+)/.exec(fullText);
+    var botRate = rateM ? parseFloat(rateM[1]) : '';
+
+    var trades = [], warnings = [];
+    pages.forEach(function (p) {
+      var toks = tokens(p);
+      // anchors: order id + settlement date + type on one line
+      var anchors = [];
+      toks.forEach(function (k) {
+        if (!/^\d{4,10}$/.test(k.t)) return;
+        var date = null, type = null;
+        toks.forEach(function (o) {
+          if (Math.abs(o.y - k.y) > 4 || o.x <= k.x) return;
+          if (!date && DATE_RE.test(o.t)) date = o;
+          if (!type && TYPES[o.t]) type = o;
+        });
+        if (date && type && date.x < type.x) anchors.push({ id: k, date: date, type: type, y: k.y });
+      });
+      anchors.sort(function (a, b) { return b.y - a.y; });
+      // trade date: left-most date above the first order row
+      var effective = '';
+      if (anchors.length) {
+        var above = toks.filter(function (k) { return DATE_RE.test(k.t) && k.y > anchors[0].y + 20; });
+        above.sort(function (a, b) { return a.x - b.x; });
+        if (above.length) effective = iso(above[0].t);
+      }
+      anchors.forEach(function (a, i) {
+        var up = i > 0 ? (anchors[i - 1].y - a.y) / 2 : 14;
+        var down = i < anchors.length - 1 ? (a.y - anchors[i + 1].y) / 2 : 14;
+        var band = toks.filter(function (k) {
+          return k.y <= a.y + Math.min(14, up) && k.y >= a.y - Math.min(14, down) && k.x > a.type.x;
+        });
+        var nums = band.filter(function (k) { return NUM_RE.test(k.t); });
+        var groups = clusterByRightEdge(nums, 7);
+        var exchTok = band.filter(function (k) { return /^\[[A-Z]+\]$/.test(k.t); })[0];
+        var firstNumX = groups.length ? Math.min.apply(null, nums.map(function (n) { return n.x; })) : Infinity;
+        var alpha = band.filter(function (k) { return /^[A-Z][A-Z0-9.\-]{0,9}$/.test(k.t); });
+        var tick = alpha.filter(function (k) { return k.x < firstNumX; })[0];
+        var ccy = alpha.filter(function (k) { return k.x > firstNumX && /^[A-Z]{3}$/.test(k.t); })[0];
+        var row = {
+          tradeDate: effective || iso(a.date.t), settleDate: iso(a.date.t), orderId: a.id.t,
+          type: a.type.t, ticker: tick ? tick.t : '', exchange: exchTok ? exchTok.t.replace(/[\[\]]/g, '') : '',
+          currency: ccy ? ccy.t : '', botRate: botRate, docNo: docNo, ok: false, problems: []
+        };
+        if (groups.length >= 6) {
+          var g = groups.slice(-4), head = groups.slice(0, groups.length - 4);
+          row.units = num(head[0].items[0].t);
+          row.price = num(head[head.length - 1].items[0].t);
+          row.gross = num(g[0].items[0].t);
+          row.fee = num(g[1].items[0].t);
+          row.wht = num(g[2].items[0].t);
+          row.total = num(g[3].items[0].t);
+          row.totalThb = g[3].items.length > 1 ? num(g[3].items[g[3].items.length - 1].t) : '';
+        } else {
+          row.problems.push('Found ' + groups.length + ' number columns (expected 6)');
+        }
+        if (!row.ticker) row.problems.push('Ticker not found');
+        if (row.units > 0 && row.price > 0) {
+          var calc = row.units * row.price;
+          if (Math.abs(calc - row.gross) > Math.max(0.02, row.gross * 0.005)) row.problems.push('Units x price does not match the gross amount');
+          var exp = row.type === 'BUY' ? row.gross + row.fee : row.gross - row.fee - row.wht;
+          if (Math.abs(exp - row.total) > 0.02) row.problems.push('Net amount does not match gross less fees');
+        } else if (!row.problems.length) row.problems.push('Units or price not found');
+        row.ok = row.problems.length === 0;
+        trades.push(row);
+      });
+    });
+    if (!trades.length) warnings.push('No orders found in the document');
+    return { kind: 'trades', trades: trades, docNo: docNo, botRate: botRate, warnings: warnings };
+  }
+
+  /* ---------------- monthly statement ---------------- */
+  function parseStatement(pages) {
+    var texts = pages.map(function (p) { return pageText(tokens(p)); });
+    var full = texts.join('\n'), flat = full.replace(/\s+/g, ' ');
+    var st = { monthEnd: '', total: '', cash: '', returnUsd: '', returnPct: '', rate: '', holdings: [], problems: [] };
+    var pm = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/.exec(flat);
+    if (pm) {
+      var y = +pm[2], m = MONTHS[pm[1]], last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      st.monthEnd = y + '-' + pad2(m) + '-' + pad2(last); st.year = y; st.month = m;
+    } else st.problems.push('Statement month not found');
+
+    var p1 = pages[0] ? tokens(pages[0]) : [], w = pages[0] ? pages[0].width : 595;
+    var left = pageText(p1.filter(function (k) { return k.x < w * 0.62; })).replace(/\s+/g, ' ');
+    var right = pageText(p1.filter(function (k) { return k.x >= w * 0.62; })).replace(/\s+/g, ' ');
+    var tm = /Total Balance\D*?([\d,]+)\s*(\.\d+)?\s*USD/.exec(left) || /Total Balance\D*?([\d,]+)\s*(\.\d+)?\s*USD/.exec(flat);
+    if (tm) st.total = num(tm[1] + (tm[2] || '')); else st.problems.push('Total Balance not found');
+    var cm = /Cash Balance\D*?([\d,]+(?:\.\d+)?)\s*USD/.exec(right) || /Cash Balance\D*?([\d,]+(?:\.\d+)?)\s*USD/.exec(flat);
+    if (cm) st.cash = num(cm[1]); else st.problems.push('Cash Balance not found');
+    // A zero return is printed without a sign: "0.00% (0.00 USD)"
+    var rm = /Investment Return\s*([+\-−]?)\s*([\d.]+)\s*%\s*\(\s*([+\-−]?)\s*([\d,.]+)\s*USD\s*\)/.exec(flat);
+    if (rm) {
+      var neg = function (x) { return x === '-' || x === '−'; };
+      st.returnPct = (neg(rm[1]) ? -1 : 1) * parseFloat(rm[2]) / 100;
+      st.returnUsd = (neg(rm[3] || rm[1]) ? -1 : 1) * num(rm[4]);
+    }
+    var xm = /1\s*USD\s*=\s*([\d.]+)\s*THB/.exec(flat);
+    if (xm) st.rate = parseFloat(xm[1]);
+
+    var hre = /^([A-Z][A-Z0-9.]{0,6})\s+([\d.]+)\s*%\s+([\d.]+)\s+([\d,]+\.\d+)\s+([\d,]+\.\d+)\s+([+\-−]?)\s*([\d.]+)\s*%\s+([+\-−]?)\s*([\d,.]+)\s+([\d,]+\.\d+)/;
+    full.split('\n').forEach(function (line) {
+      var h = hre.exec(line.trim());
+      if (h) st.holdings.push({ ticker: h[1], units: parseFloat(h[3]), avgCost: num(h[4]), price: num(h[5]), value: num(h[10]) });
+    });
+    st.ok = st.problems.length === 0;
+    return { kind: 'statement', statement: st };
+  }
+
+  function parse(pages) {
+    var head = pages.map(function (p) { return pageText(tokens(p)); }).join('\n');
+    if (/Monthly Statement/i.test(head)) return parseStatement(pages);
+    if (/Confirmation Note/i.test(head) || /Order History/i.test(head)) return parseConfirmation(pages);
+    return { kind: 'unknown' };
+  }
+
+  /* Layout dump for troubleshooting. Long digit runs are masked and the header block
+   * (name, address, tax ID, account number) is left out. */
+  function dump(pages) {
+    var out = [];
+    pages.forEach(function (p, i) {
+      var ls = lines(tokens(p)), start = 0;
+      for (var j = 0; j < ls.length; j++) {
+        if (/Order History|Offshore$|Investment Information|Excluding Other Fees/i.test(ls[j].text)) { start = j; break; }
+      }
+      if (i === 0 && start === 0) start = Math.min(ls.length, 12);
+      out.push('--- page ' + (i + 1) + ' (' + Math.round(p.width) + 'x' + Math.round(p.height) + ')');
+      ls.slice(start).forEach(function (l) {
+        out.push(Math.round(l.y) + ': ' + l.toks.map(function (k) {
+          return Math.round(k.x) + '-' + Math.round(k.r) + ' ' + k.t.replace(/\d{8,}/g, function (d) { return 'X'.repeat(d.length); });
+        }).join(' | '));
+      });
+    });
+    return out.join('\n').slice(0, 40000);
+  }
+
+  return { parse: parse, dump: dump, _tokens: tokens, _lines: lines };
+})();
+if (typeof module !== 'undefined') module.exports = DimeParser;
+
+</script>
+<script>
+var MODE = 'pwa';
+var BOOT = null;
+</script>
+<script>
+(function () {
+  'use strict';
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  var S = { cfg: null, date: null, amount: '', category: null, mode: 'expense', tab: 'entry', lastId: null, pending: [], reviews: [], busy: 0, flushing: false, editBudget: false, editBills: false, editing: null };
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- small helpers ---------- */
+  function fmt(n, d) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 2 : d }); }
+  function usd(n) { return n === null || n === undefined ? '–' : '$' + fmt(n, 2); }
+  // Line icons, one stroke weight, drawn on a 24 grid. Categories are matched by name; anything else gets the plain dot.
+  var ICONS = {
+    meal: 'M6 3v6a2 2 0 0 0 4 0V3M8 11v10M16 3c-1.7 2-2.5 4.5-2.5 7.5 0 1.4.9 2.5 2.5 2.5M16 3v18',
+    drink: 'M6 8h12l-1.2 12a1 1 0 0 1-1 .9H8.2a1 1 0 0 1-1-.9L6 8zM13 8l1.5-5H17',
+    store: 'M4 10v10h16V10M3 10l1.5-5h15L21 10M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M10 20v-5h4v5',
+    water: 'M12 3c3 4 6 7.2 6 11a6 6 0 0 1-12 0c0-3.8 3-7 6-11z',
+    fare: 'M7 3h10a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM5 11h14M8.5 14.5h.01M15.5 14.5h.01M8 18l-2 3M16 18l2 3',
+    tooth: 'M8 3C5.8 3 4 4.6 4 7c0 2 .7 3.2 1.2 5 .5 1.9.6 5 1.4 7 .5 1.3 1.7 1.2 2-.2l.8-4c.2-1 1-1 1.2 0l.8 4c.3 1.4 1.5 1.5 2 .2.8-2 .9-5.1 1.4-7 .5-1.8 1.2-3 1.2-5 0-2.4-1.8-4-4-4-1.5 0-2.3.8-4 .8S9.5 3 8 3z',
+    bottle: 'M9 9h6v10a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V9zM10.5 9V6h3v3M12 6V3h3',
+    bolt: 'M13 2L5 13h6l-1 9 8-11h-6l1-9z',
+    dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
+    clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+    bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
+    home: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5',
+    case: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+    cap: 'M2 9l10-5 10 5-10 5L2 9zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5',
+    plus: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
+    pen: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14 7l3 3',
+    chart: 'M4 20h16M5 15l4-5 4 3 6-8',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    back: 'M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-6-6 6-6zM12 10l4 4M16 10l-4 4',
+    prev: 'M14.5 6l-6 6 6 6', next: 'M9.5 6l6 6-6 6',
+    dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
+  };
+  var CAT_ICON = { 'Meal': 'meal', 'Drink': 'drink', '7/11': 'store', 'Water': 'water', 'Fare': 'fare', 'Braces': 'tooth', 'Skincare': 'bottle', 'Utilities': 'bolt',
+    'Etc.': 'dots', 'Later': 'clock', 'Bill': 'bill', 'Rental cost': 'home', 'salary': 'case', 'loan': 'cap', 'other': 'plus' };
+  function icon(key) {
+    var d = ICONS[key] || ICONS.dot;
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true');
+    if (key === 'dots') s.style.strokeWidth = '2.6';
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.appendChild(p); return s;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function parse(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function thDate(s, short) { if (!s) return ''; var d = parse(s); return (short ? '' : DAYS[d.getDay()] + ' ') + d.getDate() + ' ' + MONTHS[d.getMonth()] + (short ? '' : ' ' + d.getFullYear()); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  function busy(on) { S.busy = Math.max(0, S.busy + (on ? 1 : -1)); $('busy').className = 'busy' + (S.busy ? ' on' : ''); }
+  function errText(e) {
+    var m = e && e.message ? e.message : String(e || '');
+    if (m === 'TIMEOUT' || /NetworkError|Failed to fetch|Load failed|network/i.test(m)) return MODE === 'pwa' ? 'Could not reach the sheet. Check the connection and try again.'
+      : 'Could not reach the sheet. Try again. (If this browser is signed in to several Google accounts, sign out of the others first.)';
+    return m.replace(/^Error:\s*/, '');
+  }
+  function isOffline(e) { var m = e && e.message ? e.message : String(e || ''); return m === 'TIMEOUT' || /NetworkError|Failed to fetch|Load failed|network|We're sorry|Could not reach/i.test(m); }
+
+  /* ---------- server calls ---------- */
+  // The phone app talks to the API project: one POST per call, carrying the pairing key.
+  // The body is sent as plain text so the browser makes no preflight request, which Apps Script cannot answer.
+  var LKEY = 'bs2027.link';
+  function getLink() { if (S._link) return S._link; try { S._link = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { S._link = null; } return S._link; }
+  function setLink(l) { S._link = l; try { if (l) localStorage.setItem(LKEY, JSON.stringify(l)); else localStorage.removeItem(LKEY); } catch (e) { /* storage not available */ } }
+  function apiCall(name, arg) {
+    var link = getLink();
+    if (!link) return Promise.reject(new Error('This phone is not connected yet'));
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    return fetch(link.u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ k: link.k, fn: name, arg: arg === undefined ? null : arg }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json().catch(function () { throw new Error('TIMEOUT'); }); }, function () { throw new Error('TIMEOUT'); })
+      .then(function (o) {
+        clearTimeout(timer);
+        if (o && o.ok) return o.result;
+        if (o && o.error === 'unauthorized') { showPair(true, 'This phone is no longer connected. Create a new pairing code and paste it here.'); throw new Error('This phone is no longer connected'); }
+        throw new Error((o && o.error) || 'TIMEOUT');
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function call(name) {
+    if (MODE === 'pwa') return apiCall(name, arguments[1]);
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; reject(new Error('TIMEOUT')); } }, 30000);
+      try {
+        var r = google.script.run
+          .withSuccessHandler(function (v) { if (done) return; done = true; clearTimeout(timer); resolve(v); })
+          .withFailureHandler(function (e) { if (done) return; done = true; clearTimeout(timer); reject(e); });
+        r[name].apply(r, args);
+      } catch (e) { done = true; clearTimeout(timer); reject(e); }
+    });
+  }
+  function act(promise, errId) {
+    busy(true);
+    return promise.then(function (v) { busy(false); return v; }, function (e) { busy(false); if (errId) $(errId).textContent = errText(e); else toast(errText(e), true); throw e; });
+  }
+
+  /* ---------- offline queue ---------- */
+  var QKEY = 'bs27.queue';
+  function qGet() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return S._q || []; } }
+  function qSet(q) { S._q = q; try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) { /* storage not available */ } paintQueue(); }
+  function paintQueue() {
+    var q = qGet();
+    $('queue').className = 'queue' + (q.length && !S.flushing ? ' show' : '');
+    $('queueMsg').textContent = q.length + (q.length === 1 ? ' entry' : ' entries') + ' waiting to be sent (not in the sheet yet)';
+  }
+  function flush() {
+    var q = qGet();
+    if (S.flushing || !q.length) { paintQueue(); return; }
+    S.flushing = true; paintQueue(); busy(true);
+    var item = q[0];
+    call('addEntry', item).then(function (state) {
+      busy(false); S.flushing = false;
+      qSet(qGet().filter(function (x) { return x.id !== item.id; }));
+      if (state && state.date === S.date) { S.cfg = state; render(); }
+      flush();
+    }, function (e) {
+      busy(false); S.flushing = false;
+      if (isOffline(e)) { paintQueue(); $('err').textContent = errText(e); }
+      else { qSet(qGet().filter(function (x) { return x.id !== item.id; })); $('err').textContent = 'Could not save: ' + errText(e); load(S.date); flush(); }
+    });
+  }
+
+  /* ---------- entry view ---------- */
+  function buildPad() {
+    ['1', '2', '3', '⌫', '4', '5', '6', 'SAVE', '7', '8', '9', '.', '0', '00'].forEach(function (k) {
+      var b;
+      if (k === 'SAVE') {
+        b = el('button', 'primary'); b.id = 'saveBtn'; b.disabled = true;
+        b.appendChild(icon('check')); b.appendChild(el('span', '', 'Save')); b.addEventListener('click', save);
+      } else {
+        b = el('button', 'key', k === '⌫' ? undefined : k);
+        if (k === '⌫') { b.appendChild(icon('back')); b.setAttribute('aria-label', 'Delete last digit'); }
+        b.addEventListener('click', function () { if (k === '00') { press('0'); press('0'); } else press(k); });
+      }
+      b.type = 'button'; $('pad').appendChild(b);
+    });
+  }
+  function press(k) {
+    $('err').textContent = '';
+    var a = S.amount;
+    if (k === '⌫') a = a.slice(0, -1);
+    else if (k === '.') { if (a.indexOf('.') < 0) a = (a || '0') + '.'; }
+    else {
+      if (a.indexOf('.') >= 0 && a.split('.')[1].length >= 2) return;
+      if (a === '' && k === '0') return;
+      if (a === '0') a = '';
+      if (a.replace('.', '').length >= 7) return;
+      a += k;
+    }
+    S.amount = a; paintAmount();
+  }
+  function paintAmount() {
+    $('amt').textContent = S.amount || '0';
+    $('amt').className = 'num' + (S.amount ? '' : ' empty');
+    $('amountBox').className = 'amount' + (S.mode === 'income' ? ' inc' : '');
+    $('saveBtn').disabled = !(Number(S.amount) > 0 && S.category);
+    $('saveBtn').lastChild.textContent = S.editing ? 'Update' : (S.mode === 'income' ? 'Add' : 'Save');
+  }
+  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; renderCats(); paintAmount(); }
+  function renderCats() {
+    var c = S.cfg, box = $('cats'); box.innerHTML = '';
+    var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
+    box.className = 'cats' + (S.mode === 'income' ? ' three' : '');
+    list.forEach(function (x) {
+      var b = el('button', 'cat' + (S.category === x.name ? ' on' : '')); b.type = 'button';
+      var ic = el('div', 'ic'); ic.appendChild(icon(CAT_ICON[x.name])); b.appendChild(ic); b.appendChild(el('div', 'nm', x.label));
+      b.addEventListener('click', function () { S.category = x.name; $('err').textContent = ''; renderCats(); paintAmount(); });
+      box.appendChild(b);
+    });
+  }
+  function renderEntry() {
+    var c = S.cfg;
+    $('dateLabel').textContent = thDate(c.date);
+    $('dateSub').textContent = c.date === c.today ? 'Today · tap to pick a date' : (c.todayInYear === false && c.inYear ? 'Today is outside ' + c.year + ' · tap to pick a date' : 'Tap to pick a date');
+    $('dateInput').value = c.date;
+    $('dayLbl').textContent = c.date === c.today ? 'Spent today' : 'Spent that day';
+    $('dayTitle').textContent = c.date === c.today ? "Today's entries" : 'Entries on ' + thDate(c.date, true);
+    $('daySpent').textContent = '฿' + fmt(c.day.spent);
+    $('miniSum').textContent = c.inYear ? 'Spent ฿' + fmt(c.day.spent) + (c.month.perDay === null ? '' : ' · ฿' + fmt(Math.round(c.month.perDay)) + '/day') : 'Outside ' + c.year;
+    $('perDay').textContent = c.month.perDay === null ? '–' : '฿' + fmt(Math.round(c.month.perDay));
+    $('monthLine').textContent = c.inYear ? ('This month ฿' + fmt(c.month.spent) + ' spent · ' + c.month.noSpend + ' no-spend ' + (c.month.noSpend === 1 ? 'day' : 'days'))
+      : ('This file only takes ' + c.year + ' dates. Tap the date to pick a day in ' + c.year + '.');
+    renderCats();
+    var items = $('items'); items.innerHTML = '';
+    if (!c.day.items.length) items.appendChild(el('div', 'hint', 'Nothing yet'));
+    c.day.items.forEach(function (it) { var ch = el('span', 'chip', it.category); ch.appendChild(el('b', '', '฿' + fmt(it.amount))); items.appendChild(ch); });
+    $('dayNote').textContent = c.day.note ? 'Note: ' + c.day.note : '';
+    // Entries made in the app on this day: each can be changed or taken out again.
+    var rec = $('recent'), list = c.recent || []; rec.innerHTML = ''; rec.style.display = list.length ? '' : 'none';
+    list.forEach(function (e) {
+      var row = el('div', 'row' + (S.editing && S.editing.id === e.id ? ' editing' : '')), g = el('div', 'grow');
+      g.appendChild(el('div', 't', entryLabel(e))); if (e.note) g.appendChild(el('div', 's', e.note));
+      var acts = el('div', 'acts'), ed = el('button', 'link', 'Edit'), rm = el('button', 'link', 'Remove'); ed.type = rm.type = 'button';
+      ed.setAttribute('aria-label', 'Edit ' + entryLabel(e) + ' ' + fmt(e.amount)); rm.setAttribute('aria-label', 'Remove ' + entryLabel(e) + ' ' + fmt(e.amount));
+      ed.addEventListener('click', function () { startEdit(e); });
+      rm.addEventListener('click', function () {
+        if (S.editing && S.editing.id === e.id) stopEdit();
+        $('err').textContent = '';
+        act(call('undoEntry', e.id), 'err').then(function (st) { apply(st); toast('Removed ' + entryLabel(e) + ' ฿' + fmt(e.amount), true); }, function () {});
+      });
+      acts.appendChild(ed); acts.appendChild(rm);
+      row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(e.amount))); row.appendChild(acts); rec.appendChild(row);
+    });
+    $('editBar').className = 'editbar' + (S.editing ? ' on' : '');
+    if (S.editing) $('editMsg').textContent = 'Changing ' + entryLabel(S.editing) + ' ฿' + fmt(S.editing.amount);
+    var bud = $('budgets'); bud.innerHTML = '';
+    $('budgetSum').textContent = c.month.budget ? '฿' + fmt(Math.round(c.month.budgetLeft)) + ' left' : '';
+    $('budgetEdit').textContent = S.editBudget ? 'Done' : 'Edit'; $('budgetEdit').style.display = c.inYear && c.budgets.length ? '' : 'none';
+    $('budgetHint').style.display = S.editBudget ? '' : 'none';
+    var shown = c.budgets.filter(function (b) { return S.editBudget || b.budget !== null; });
+    if (!shown.length) bud.appendChild(el('div', 'hint', c.budgets.length ? 'No budgets yet. Tap Edit to set one for this month.' : 'No budget groups in the Setup tab yet'));
+    shown.forEach(function (b) {
+      var r;
+      if (S.editBudget) {
+        r = el('div', 'row'); var g = el('div', 'grow');
+        g.appendChild(el('div', 't', b.group));
+        g.appendChild(el('div', 's', (b.custom ? 'This month only' : 'From Setup') + ' · spent ฿' + fmt(b.spent)));
+        var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.value = b.custom && b.budget !== null ? fmt(b.budget) : '';
+        inp.placeholder = b.standard === null ? 'none' : fmt(b.standard); inp.setAttribute('aria-label', 'Budget for ' + b.group);
+        inp.addEventListener('change', function () {
+          var raw = String(inp.value).replace(/,/g, '').trim(), v = Number(raw);
+          if (raw !== '' && (isNaN(v) || v < 0)) { $('budgetErr').textContent = 'The budget for ' + b.group + ' is not valid'; return; }
+          $('budgetErr').textContent = '';
+          act(call('setBudget', { date: S.date, row: b.row, budget: raw === '' ? '' : v }), 'budgetErr').then(apply, function () {});
+        });
+        r.appendChild(g); r.appendChild(inp);
+      } else {
+        var pct = b.budget ? Math.min(100, b.spent / b.budget * 100) : (b.spent > 0 ? 100 : 0);
+        var col = b.spent > b.budget ? 'var(--neg)' : (pct > 80 ? 'var(--warn)' : 'var(--accent)');
+        r = el('div'); r.style.padding = '8px 0'; r.style.borderBottom = '1px solid var(--line)';
+        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : ''))); top.appendChild(el('span', '', '฿' + fmt(b.spent) + ' / ' + fmt(b.budget)));
+        var bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; fill.style.background = col; bar.appendChild(fill);
+        r.appendChild(top); r.appendChild(bar);
+      }
+      bud.appendChild(r);
+    });
+    if (bud.lastChild && bud.lastChild.style) bud.lastChild.style.borderBottom = '0';
+    paintAmount();
+  }
+  function entryLabel(e) {
+    if (e.kind !== 'income') return e.category;
+    var inc = (S.cfg.income || []).filter(function (i) { return i.key === e.category; })[0];
+    return inc ? inc.label : 'Income';
+  }
+  // Editing puts the entry back on the keypad; saving then replaces it in the sheet.
+  function startEdit(e) {
+    S.editing = e; S.mode = e.kind; S.category = e.category; S.amount = String(e.amount); $('note').value = e.note || ''; $('err').textContent = '';
+    $('segExp').className = e.kind === 'expense' ? 'on' : ''; $('segInc').className = e.kind === 'income' ? 'on' : '';
+    renderEntry(); paintAmount(); window.scrollTo(0, 0);
+  }
+  function stopEdit() {
+    if (!S.editing) return;
+    S.editing = null; S.amount = ''; S.category = null; $('note').value = '';
+    if (S.cfg) { renderEntry(); paintAmount(); }
+  }
+  function save() {
+    $('err').textContent = '';
+    if (!S.category) { $('err').textContent = 'Pick a category first'; return; }
+    if (!(Number(S.amount) > 0)) { $('err').textContent = 'Enter an amount first'; return; }
+    if (!S.cfg.inYear) { $('err').textContent = 'This file only takes ' + S.cfg.year + ' dates. Tap the date at the top to change it.'; return; }
+    if (S.editing) {
+      var was = S.editing;
+      act(call('editEntry', { id: was.id, newId: uid(), category: S.category, amount: Number(S.amount), note: $('note').value.trim() }), 'err')
+        .then(function (st) { S.editing = null; S.amount = ''; S.category = null; $('note').value = ''; apply(st); paintAmount(); toast('Updated', true); }, function () {});
+      return;
+    }
+    var item = { id: uid(), kind: S.mode, date: S.date, category: S.category, amount: Number(S.amount), note: $('note').value.trim() };
+    // show it at once, then send
+    var c = S.cfg;
+    if (item.kind === 'expense') {
+      var hit = c.day.items.filter(function (x) { return x.category === item.category; })[0];
+      if (hit) hit.amount += item.amount;
+      else { var cat = c.categories.filter(function (x) { return x.name === item.category; })[0]; c.day.items.push({ category: item.category, amount: item.amount }); }
+      c.day.spent += item.amount; c.month.spent += item.amount;
+    }
+    S.lastId = item.id; S.amount = ''; $('note').value = '';
+    var label = item.kind === 'income' ? 'Income' : item.category;
+    qSet(qGet().concat([item])); render();
+    toast('Saved ฿' + fmt(item.amount) + ' · ' + label);
+    flush();
+  }
+  function undo() {
+    hideToast();
+    var id = S.lastId; if (!id) return;
+    if (S.flushing) { toast('Still sending. Wait a moment, then tap Undo again.'); return; }
+    if (qGet().some(function (x) { return x.id === id; })) { qSet(qGet().filter(function (x) { return x.id !== id; })); S.lastId = null; load(S.date); toast('Undone', true); return; }
+    act(call('undoEntry', id), 'err').then(function (state) { S.lastId = null; S.cfg = state; S.date = state.date; render(); toast('Undone', true); }, function () {});
+  }
+
+  /* ---------- bills view ---------- */
+  function renderBills() {
+    var c = S.cfg, box = $('bills'); box.innerHTML = '';
+    var d = parse(c.date);
+    $('billsTitle').textContent = 'Bills · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    var paid = 0, unpaidCount = 0;
+    c.bills.forEach(function (b) { if (b.paid) paid += b.amount; else if (b.amount > 0) unpaidCount++; });
+    $('billsUnpaid').textContent = '฿' + fmt(Math.round(c.billsUnpaid));
+    $('billsPaid').textContent = '฿' + fmt(Math.round(paid));
+    $('bdgBills').style.display = unpaidCount ? '' : 'none'; $('bdgBills').textContent = unpaidCount;
+    if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a day in ' + c.year + ' on the Entry tab first')); }
+    else if (!c.bills.length) box.appendChild(el('div', 'hint', 'No bills this month. Tap Edit to add one.'));
+    $('billEdit').textContent = S.editBills ? 'Done' : 'Edit'; $('billEdit').style.display = c.inYear ? '' : 'none';
+    $('billTools').style.display = S.editBills && c.inYear ? '' : 'none';
+    var first = c.date.slice(0, 8) + '01', lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), last = c.date.slice(0, 8) + ('0' + lastDay).slice(-2);
+    $('nbDue').min = first; $('nbDue').max = last;
+    $('billRestore').style.display = c.billsRemoved ? '' : 'none';
+    $('billRestore').textContent = 'Bring back ' + c.billsRemoved + ' removed';
+    c.bills.forEach(function (b) {
+      var late = !b.paid && b.due && b.due < c.today && b.amount > 0;
+      var row = el('div', 'row' + (b.paid ? ' paid' : '') + (late ? ' late' : ''));
+      var chk = el('button', 'check' + (b.paid ? ' on' : '')); chk.type = 'button'; if (b.paid) chk.appendChild(icon('check'));
+      chk.setAttribute('aria-label', (b.paid ? 'Mark unpaid: ' : 'Mark paid: ') + b.name);
+      chk.addEventListener('click', function () { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, paid: !b.paid }), 'billErr').then(apply, function () {}); });
+      var mid = el('div', 'grow'); mid.appendChild(el('div', 't', b.name));
+      if (S.editBills && !b.paid) {
+        var di = el('input', 'datemini'); di.type = 'date'; di.value = b.due || ''; di.min = first; di.max = last; di.setAttribute('aria-label', 'Due date for ' + b.name);
+        di.addEventListener('change', function () { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, due: di.value || '' }), 'billErr').then(apply, function () {}); });
+        mid.appendChild(di);
+        var rm = el('button', 'link', 'Remove this month'); rm.type = 'button'; rm.style.display = 'block';
+        rm.addEventListener('click', function () { $('billErr').textContent = ''; act(call('removeBill', { date: S.date, row: b.row }), 'billErr').then(function (st) { apply(st); toast('Removed ' + b.name + ' from this month', true); }, function () {}); });
+        mid.appendChild(rm);
+      } else {
+        mid.appendChild(el('div', 's', (b.due ? ((late ? 'Overdue · ' : 'Due ') + thDate(b.due, true)) : 'No due date set') + (b.oneOff ? ' · this month only' : '')));
+      }
+      var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.value = b.amount ? fmt(b.amount) : ''; inp.placeholder = '0';
+      inp.setAttribute('aria-label', 'Amount for ' + b.name);
+      inp.addEventListener('change', function () {
+        var v = Number(String(inp.value).replace(/,/g, ''));
+        if (inp.value === '' ) v = 0;
+        if (isNaN(v) || v < 0) { $('billErr').textContent = 'The amount for ' + b.name + ' is not valid'; return; }
+        $('billErr').textContent = '';
+        act(call('setBill', { date: S.date, row: b.row, amount: v }), 'billErr').then(apply, function () {});
+      });
+      row.appendChild(chk); row.appendChild(mid); row.appendChild(inp); box.appendChild(row);
+    });
+    var inc = $('incomes'); inc.innerHTML = '';
+    var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
+      [{ label: 'From Dime (automatic)', amount: c.month.fromDime || 0 }]);
+    rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(r.amount))); inc.appendChild(row); });
+  }
+
+  /* ---------- portfolio view ---------- */
+  function renderPort() {
+    var c = S.cfg, p = c.portfolio || {};
+    $('fx').textContent = p.usdthb ? '1 USD = ' + fmt(p.usdthb, 2) + ' THB' : '';
+    $('pfThb').textContent = p.totalThb === null ? '–' : '฿' + fmt(Math.round(p.totalThb));
+    $('pfPl').textContent = p.unrealized === null ? '–' : (p.unrealized >= 0 ? '+' : '−') + '$' + fmt(Math.abs(p.unrealized), 2);
+    $('pfLine').textContent = 'Stocks ' + usd(p.holdings) + ' · Cash ' + usd(p.cash) + ' · Cashed out this year ฿' + fmt(p.cashOutThb || 0);
+    var h = $('holdings'); h.innerHTML = '';
+    if (!(p.rows || []).length) h.appendChild(el('div', 'hint', 'No holdings in the Trades tab yet'));
+    (p.rows || []).forEach(function (r) {
+      var row = el('div', 'row'), g = el('div', 'grow');
+      g.appendChild(el('div', 't', r.ticker)); g.appendChild(el('div', 's', fmt(r.units, 7) + ' shares · avg cost ' + usd(r.avg)));
+      var right = el('div', 'r'); right.appendChild(el('div', '', usd(r.value)));
+      if (r.pl !== null) right.appendChild(el('div', 's ' + (r.pl >= 0 ? 'pos' : 'neg'), (r.pl >= 0 ? '+' : '−') + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct !== null ? ' (' + fmt(r.plPct * 100, 1) + '%)' : '')));
+      row.appendChild(g); row.appendChild(right); h.appendChild(row);
+    });
+    var pu = $('pendingUsd'); pu.innerHTML = '';
+    $('usdCount').textContent = c.pendingUsd.length ? String(c.pendingUsd.length) : '';
+    if (!c.pendingUsd.length) pu.appendChild(el('div', 'hint', 'Nothing pending'));
+    c.pendingUsd.forEach(function (r) {
+      var row = el('div', 'row'), g = el('div', 'grow');
+      var maybe = r.type === 'Bank deposit (to confirm)';
+      g.appendChild(el('div', 't', r.type === 'Opening USD cash' ? 'Opening USD cash' : (maybe ? 'KKP deposit ฿' : 'Cash-out ฿') + fmt(r.thb || 0, 2)));
+      g.appendChild(el('div', 's', thDate(r.date, true) + (maybe ? ' · from Dime? enter USD' : '') + (r.thb && p.usdthb ? ' · about $' + fmt(r.thb / p.usdthb, 2) : '')));
+      if (maybe) {
+        var no = el('button', 'link', 'Not from Dime'); no.type = 'button';
+        no.addEventListener('click', function () { act(call('ignoreCashflow', { row: r.row, date: S.date })).then(apply, function () {}); });
+        g.appendChild(no);
+      }
+      var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount');
+      var b = el('button', 'btn fill', 'Set'); b.type = 'button';
+      b.addEventListener('click', function () {
+        var v = Number(String(inp.value).replace(/,/g, ''));
+        if (inp.value === '' || isNaN(v) || v < 0) { toast('Enter the USD amount first', true); return; }
+        act(call('setCashflowUsd', { row: r.row, usd: v, date: S.date })).then(apply, function () {});
+      });
+      row.appendChild(g); row.appendChild(inp); row.appendChild(b); pu.appendChild(row);
+    });
+    var cf = $('cashflows'); cf.innerHTML = '';
+    if (!c.cashflows.length) cf.appendChild(el('div', 'hint', 'Nothing yet'));
+    var TH = { 'Cash out to bank': 'Cash-out', 'Top up (THB to USD)': 'Top-up', 'Dividend (USD)': 'Dividend', 'Other USD adjustment': 'Adjustment', 'Opening USD cash': 'Opening cash', 'Bank deposit (to confirm)': 'Deposit?' };
+    c.cashflows.forEach(function (r) {
+      var row = el('div', 'row'), g = el('div', 'grow');
+      g.appendChild(el('div', 't', TH[r.type] || r.type)); g.appendChild(el('div', 's', thDate(r.date, true)));
+      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd === null ? '' : usd(r.usd)) + (r.thb === null ? '' : (r.usd === null ? '' : ' · ') + '฿' + fmt(r.thb, 2)))); cf.appendChild(row);
+    });
+    $('dimeDocs').style.display = MODE === 'pwa' ? 'none' : '';
+    $('dimeLink').style.display = MODE === 'pwa' && getLink() && getLink().o ? '' : 'none';
+    if (MODE === 'pwa' && getLink() && getLink().o) $('ownerLink').href = getLink().o;
+    $('pairOwner').style.display = MODE === 'gas' && c.appReady ? '' : 'none';
+    if (c.appUrl) { $('appLink').href = c.appUrl; $('appLink').style.display = ''; }
+    $('pwBox').style.display = c.hasPdfPassword ? 'none' : '';
+    $('pwChange').style.display = c.hasPdfPassword ? '' : 'none';
+    $('dimeCount').textContent = S.pending.length ? S.pending.length + ' new' : '';
+    $('dimeRun').disabled = !S.pending.length;
+    var n = S.pending.length + c.pendingUsd.length;
+    $('bdgPort').style.display = n ? '' : 'none'; $('bdgPort').textContent = n;
+    $('ver').textContent = 'Version ' + (c.version || '');
+    if (!$('cfDate').value) $('cfDate').value = c.today;
+    renderReviews();
+  }
+
+  /* ---------- Dime PDFs ---------- */
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+      s.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; resolve(); };
+      s.onerror = function () { reject(new Error('Could not load the PDF reader')); };
+      document.head.appendChild(s);
+    });
+  }
+  function extract(b64, password) {
+    var bin = atob(b64), data = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
+    return window.pdfjsLib.getDocument({ data: data, password: password }).promise.then(function (doc) {
+      var pages = [], chain = Promise.resolve();
+      for (var n = 1; n <= doc.numPages; n++) (function (n) {
+        chain = chain.then(function () { return doc.getPage(n); }).then(function (pg) {
+          var vp = pg.getViewport({ scale: 1 });
+          return pg.getTextContent().then(function (tc) {
+            pages.push({ width: vp.width, height: vp.height, items: tc.items.map(function (it) { return { str: it.str, x: it.transform[4], y: it.transform[5], w: it.width }; }) });
+          });
+        });
+      })(n);
+      return chain.then(function () { return pages; });
+    }, function (e) {
+      if (e && e.name === 'PasswordException') throw new Error('Wrong PDF password. Tap "Change PDF password" and enter it again.');
+      throw e;
+    });
+  }
+  function readFiles(files, testOnly) {
+    if (!files.length) return Promise.resolve();
+    $('dimeMsg').textContent = 'Reading ' + files.length + (files.length === 1 ? ' document…' : ' documents…');
+    busy(true);
+    var pw;
+    return loadPdfJs().then(function () { return call('getPdfPassword'); }).then(function (p) {
+      pw = p; if (!pw) throw new Error('No PDF password saved yet');
+      var chain = Promise.resolve();
+      files.forEach(function (f) {
+        chain = chain.then(function () { return call('dimeFetch', f.id, f.name); }).then(function (res) { return extract(res.b64, pw); }).then(function (pages) {
+          var parsed = DimeParser.parse(pages);
+          S.reviews = S.reviews.filter(function (r) { return r.file.name !== f.name; });
+          S.reviews.push({ file: f, parsed: parsed, test: !!testOnly, dump: DimeParser.dump(pages) });
+          renderReviews();
+        });
+      });
+      return chain;
+    }).then(function () { busy(false); $('dimeMsg').textContent = 'Done. Check the items below, then save them.'; },
+      function (e) { busy(false); $('dimeMsg').textContent = errText(e); });
+  }
+  function reviewOk(r) {
+    if (r.parsed.kind === 'trades') return r.parsed.trades.length > 0 && r.parsed.trades.every(function (t) { return t.ok; });
+    if (r.parsed.kind === 'statement') return !!r.parsed.statement.monthEnd && r.parsed.statement.total !== '';
+    return false;
+  }
+  function renderReviews() {
+    var box = $('reviews'); box.innerHTML = '';
+    S.reviews.forEach(function (r) {
+      var card = el('div', 'review'), p = r.parsed, ok = reviewOk(r);
+      var ttl = el('div', 'ttl'); ttl.appendChild(el('span', 'tag ' + (ok ? 'ok' : 'warn'), ok ? 'Read OK' : 'Needs a check')); ttl.appendChild(document.createTextNode(' ' + (r.test ? '(test, not saved) ' : '') + thDate(r.file.date, true) + ' · ' + r.file.name));
+      card.appendChild(ttl);
+      if (p.kind === 'trades') {
+        p.trades.forEach(function (t) {
+          card.appendChild(el('div', 'ln', (t.type === 'BUY' ? 'Buy ' : t.type === 'SEL' ? 'Sell ' : t.type + ' ') + (t.ticker || '?') + ' ' + (t.units === undefined ? '?' : fmt(t.units, 7)) + ' sh @ ' + usd(t.price) + ' = ' + usd(t.total) + ' · ' + thDate(t.tradeDate, true)));
+          t.problems.forEach(function (m) { card.appendChild(el('div', 'prob', '⚠ ' + m)); });
+        });
+        (p.warnings || []).forEach(function (m) { card.appendChild(el('div', 'prob', '⚠ ' + m)); });
+      } else if (p.kind === 'statement') {
+        var s = p.statement;
+        card.appendChild(el('div', 'ln', 'Month-end ' + thDate(s.monthEnd, true) + ': holdings ' + usd(s.total === '' ? null : s.total) + ' · cash ' + usd(s.cash === '' ? null : s.cash)));
+        if (s.holdings.length) card.appendChild(el('div', 'ln', 'Holdings: ' + s.holdings.map(function (h) { return h.ticker + ' ' + fmt(h.units, 7); }).join(', ')));
+        s.problems.forEach(function (m) { card.appendChild(el('div', 'prob', '⚠ ' + m)); });
+      } else card.appendChild(el('div', 'prob', '⚠ This document layout is not recognised'));
+      var acts = el('div', 'actions');
+      function btn(label, cls, fn) { var b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); acts.appendChild(b); return b; }
+      function drop() { S.reviews = S.reviews.filter(function (x) { return x !== r; }); S.pending = S.pending.filter(function (x) { return x.name !== r.file.name; }); }
+      if (!r.test && ok) {
+        btn('Save to sheet', 'fill', function () {
+          var payload = { name: r.file.name, kind: p.kind, trades: p.trades, statement: p.statement };
+          act(call('dimeSave', payload)).then(function (state) { drop(); apply(state); toast('Saved', true); }, function () {});
+        });
+        if (p.kind === 'statement' && p.statement.monthEnd === (S.cfg.year - 1) + '-12-31') {
+          btn('Use as opening balance', 'v', function () {
+            act(call('applyOpening', { statement: p.statement })).then(function () { return call('dimeSave', { name: r.file.name, kind: p.kind, statement: p.statement }); }).then(function (state) { drop(); apply(state); toast('Opening balance set', true); }, function () {});
+          });
+        }
+      }
+      if (!ok) btn('Keep layout for checking', '', function () { act(call('dimeDebug', r.file.name, r.dump)).then(function () { toast('Kept in the Dime raw tab', true); }, function () {}); });
+      if (!r.test) btn('Skip this one', '', function () { act(call('dimeSkip', r.file.name)).then(function () { drop(); renderPort(); }, function () {}); });
+      else btn('Close', '', function () { S.reviews = S.reviews.filter(function (x) { return x !== r; }); renderReviews(); });
+      card.appendChild(acts); box.appendChild(card);
+    });
+  }
+  function background() {
+    call('syncNow').then(function (res) {
+      S.pending = (res && res.pending) || [];
+      if (res && res.kkpAdded) load(S.date); else renderPort();
+      if (S.pending.length && S.cfg.hasPdfPassword) readFiles(S.pending, false);
+    }, function () { /* quiet: the entry page still works */ });
+  }
+
+  /* ---------- shared ---------- */
+  function render() { if (!S.cfg) return; renderEntry(); renderBills(); renderPort(); paintQueue(); }
+  function apply(state) {
+    if (!state) return;
+    if (S.editing && !(state.recent || []).some(function (e) { return e.id === S.editing.id; })) { S.editing = null; S.amount = ''; S.category = null; $('note').value = ''; }
+    S.cfg = state; S.date = state.date; render(); paintAmount();
+    if (MODE === 'pwa') { try { localStorage.setItem('bs2027.state', JSON.stringify(state)); } catch (e) { /* storage not available */ } }
+  }
+  function load(date) { return act(call('getState', date || null), 'err').then(apply, function () {}); }
+  function show(tab) {
+    S.tab = tab;
+    ['entry', 'bills', 'port'].forEach(function (t) { $('view-' + t).className = 'view' + (t === tab ? ' on' : ''); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.className = 'tab' + (b.getAttribute('data-tab') === tab ? ' on' : ''); });
+    window.scrollTo(0, 0);
+    setTimeout(onScroll, 0);
+  }
+  var tt;
+  function toast(msg, noUndo) {
+    $('toastMsg').textContent = msg; $('toastUndo').style.display = noUndo ? 'none' : '';
+    $('toast').className = 'toast show'; clearTimeout(tt); tt = setTimeout(hideToast, noUndo ? 3500 : 6000);
+  }
+  function hideToast() { $('toast').className = 'toast'; }
+
+  /* ---------- wiring ---------- */
+  buildPad();
+  $('prevDay').appendChild(icon('prev')); $('nextDay').appendChild(icon('next'));
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (n) { n.appendChild(icon(n.getAttribute('data-i'))); });
+  function paintLooks() {
+    var cur = document.documentElement.getAttribute('data-theme'), box = $('looks'); box.innerHTML = '';
+    Object.keys(LOOKS).forEach(function (k) {
+      var b = el('button', 'look' + (k === cur ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', k === cur ? 'true' : 'false');
+      var dot = el('i'); dot.style.background = LOOKS[k].dot; b.appendChild(dot); b.appendChild(el('span', '', LOOKS[k].name));
+      b.addEventListener('click', function () { setLook(k, true); paintLooks(); });
+      box.appendChild(b);
+    });
+  }
+  paintLooks();
+  $('prevDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() - 1); load(ymd(d)); });
+  $('nextDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() + 1); load(ymd(d)); });
+  $('dateInput').addEventListener('change', function () { if (this.value) load(this.value); });
+  $('budgetEdit').addEventListener('click', function () { S.editBudget = !S.editBudget; $('budgetErr').textContent = ''; renderEntry(); });
+  $('billEdit').addEventListener('click', function () { S.editBills = !S.editBills; $('billErr').textContent = ''; renderBills(); });
+  $('nbAdd').addEventListener('click', function () {
+    var name = $('nbName').value.trim(), raw = $('nbAmount').value.replace(/,/g, '').trim(), v = raw === '' ? 0 : Number(raw);
+    if (!name) { $('billErr').textContent = 'Give the bill a name'; return; }
+    if (isNaN(v) || v < 0) { $('billErr').textContent = 'The amount is not valid'; return; }
+    $('billErr').textContent = '';
+    act(call('addBill', { date: S.date, name: name, amount: v, due: $('nbDue').value || '' }), 'billErr')
+      .then(function (st) { $('nbName').value = ''; $('nbAmount').value = ''; $('nbDue').value = ''; apply(st); toast('Added ' + name, true); }, function () {});
+  });
+  $('billRestore').addEventListener('click', function () { $('billErr').textContent = ''; act(call('restoreBills', { date: S.date }), 'billErr').then(apply, function () {}); });
+  // Shrink the entry header once the page is scrolled. Its place in the page keeps the same
+  // height (the margin takes up the difference), so nothing jumps while scrolling.
+  var compact = false;
+  function onScroll() {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0, st = $('stick');
+    if (S.tab !== 'entry') return;
+    if (!compact && y > 24) { var full = st.offsetHeight; compact = true; st.className = 'sticky compact'; $('stickSpace').style.height = Math.max(0, full - st.offsetHeight) + 'px'; }
+    else if (compact && y < 4) { compact = false; st.className = 'sticky'; $('stickSpace').style.height = '0px'; }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  $('segExp').addEventListener('click', function () { setMode('expense'); });
+  $('segInc').addEventListener('click', function () { setMode('income'); });
+  $('toastUndo').addEventListener('click', undo);
+  $('editCancel').addEventListener('click', stopEdit);
+  $('queueRetry').addEventListener('click', flush);
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-tab')); }); });
+  $('pwSave').addEventListener('click', function () {
+    var v = $('pw').value.trim();
+    if (!/^\d{8}$/.test(v)) { $('dimeMsg').textContent = 'The password must be 8 digits (DDMMYYYY)'; return; }
+    act(call('setPdfPassword', v)).then(function () { $('pw').value = ''; S.cfg.hasPdfPassword = true; $('dimeMsg').textContent = 'Password saved'; renderPort(); if (S.pending.length) readFiles(S.pending, false); }, function () {});
+  });
+  $('pwChange').addEventListener('click', function () { S.cfg.hasPdfPassword = false; renderPort(); $('pw').focus(); });
+  $('dimeRun').addEventListener('click', function () { if (!S.cfg.hasPdfPassword) { $('dimeMsg').textContent = 'Enter the PDF password first'; return; } readFiles(S.pending, false); });
+  $('dimeTest').addEventListener('click', function () {
+    if (!S.cfg.hasPdfPassword) { $('dimeMsg').textContent = 'Enter the PDF password first'; return; }
+    act(call('dimeLatest')).then(function (files) { if (!files.length) { $('dimeMsg').textContent = 'No Dime emails in the last 120 days'; return; } readFiles(files, true); }, function () {});
+  });
+  $('cfSave').addEventListener('click', function () {
+    $('cfErr').textContent = '';
+    var u = $('cfUsd').value.replace(/,/g, ''), t = $('cfThb').value.replace(/,/g, '');
+    if (!$('cfDate').value) { $('cfErr').textContent = 'Pick a date first'; return; }
+    if ((u === '' && t === '') || (u !== '' && isNaN(Number(u))) || (t !== '' && isNaN(Number(t)))) { $('cfErr').textContent = 'Enter a valid amount'; return; }
+    act(call('addCashflow', { id: uid(), type: $('cfType').value, date: $('cfDate').value, usd: u, thb: t, stateDate: S.date }), 'cfErr')
+      .then(function (state) { $('cfUsd').value = ''; $('cfThb').value = ''; apply(state); toast('Added', true); }, function () {});
+  });
+
+  /* ---------- pairing ---------- */
+  function showPair(on, msg) {
+    $('pair').style.display = on ? '' : 'none';
+    document.body.className = on ? 'unpaired' : '';
+    $('pairErr').textContent = msg || '';
+  }
+  function readCode(text) {
+    var t = String(text || '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    var o = JSON.parse(atob(t)), ok = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+    if (!o || !ok.test(o.u) || typeof o.k !== 'string' || o.k.length < 32) throw new Error('bad code');
+    return { u: o.u, k: o.k, o: ok.test(o.o || '') ? o.o : '' };
+  }
+  function startApp() {
+    if (!getLink()) { showPair(true); return; }
+    showPair(false);
+    $('unpairRow').style.display = '';
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem('bs2027.state') || 'null'); } catch (e) { cached = null; }
+    if (cached && cached.date === ymd(new Date())) apply(cached);
+    load(null).then(function () { flush(); });
+  }
+  $('pairGo').addEventListener('click', function () {
+    var link;
+    try { link = readCode($('pairCode').value); } catch (e) { $('pairErr').textContent = 'That does not look like a pairing code. Copy it again and paste the whole thing.'; return; }
+    setLink(link); $('pairCode').value = ''; startApp();
+  });
+  $('unpair').addEventListener('click', function () {
+    setLink(null); try { localStorage.removeItem('bs2027.state'); } catch (e) { /* storage not available */ }
+    S.cfg = null; showPair(true);
+  });
+  $('pairMake').addEventListener('click', function () {
+    $('pairOwnerErr').textContent = '';
+    act(call('pairingCode'), 'pairOwnerErr').then(function (code) {
+      $('pairOut').value = code; $('pairOut').style.display = ''; $('pairCopy').style.display = '';
+    }, function () {});
+  });
+  $('pairCopy').addEventListener('click', function () {
+    var box = $('pairOut');
+    var done = function () { toast('Copied. Paste it in the app on your phone.', true); };
+    var fallback = function () { box.focus(); box.select(); try { box.setSelectionRange(0, box.value.length); document.execCommand('copy'); done(); } catch (e) { toast('Select the code and copy it', true); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, fallback); else fallback();
+  });
+
+  if (MODE === 'pwa') {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* the app still works without it */ });
+    startApp();
+  } else if (BOOT && BOOT.state) { apply(BOOT.state); flush(); setTimeout(background, 600); }
+  else { $('err').textContent = (BOOT && BOOT.error) || ''; load(null).then(function () { flush(); background(); }); }
+})();
+</script>
+</body>
+</html>
