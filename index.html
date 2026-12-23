@@ -281,7 +281,7 @@ function applyMode() {
       </div>
       <div class="stats">
         <div class="stat"><div class="l" id="dayLbl">Spent today</div><div class="v" id="daySpent">–</div></div>
-        <button class="stat" id="planBtn" type="button" aria-haspopup="dialog"><div class="l" id="perDayLbl">Can spend / day</div><div class="v" id="perDay">–</div></button>
+        <button class="stat" id="planBtn" type="button" aria-haspopup="dialog"><div class="l" id="perDayLbl">Budget per day</div><div class="v" id="perDay">–</div></button>
       </div>
       <div class="sub" id="monthLine"></div>
     </div>
@@ -930,7 +930,7 @@ var BOOT = null;
     // A day with its own plan shows the plan; any other day shows what is left for the days without one.
     var pl = c.plan || {}, planned = pl.amount != null && pl.amount !== undefined;
     var allow = planned ? pl.amount : c.month.perDay;
-    $('perDayLbl').textContent = planned ? 'Plan for this day' : 'Can spend / day';
+    $('perDayLbl').textContent = planned ? 'Plan for this day' : 'Budget per day';
     $('miniSum').textContent = c.inYear ? 'Spent ฿' + fmt(c.day.spent) + (allow == null ? '' : ' · ฿' + fmt(Math.round(allow)) + (planned ? ' planned' : '/day')) : 'Outside ' + c.year;
     $('perDay').textContent = allow == null ? '–' : (allow < 0 ? '−' : '') + '฿' + fmt(Math.abs(Math.round(allow)));
     $('planBtn').disabled = !c.inYear || !c.plan;   // an older sheet script does not know plans yet
@@ -1211,7 +1211,6 @@ var BOOT = null;
         var sub = [];
         if (x.name === a.incomeTo) sub.push('Income');
         if (pays(x).length) sub.push(pays(x).join(', '));
-        if (x.refill) sub.push('from ' + x.refill);
         if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
         row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); box.appendChild(row);
       });
