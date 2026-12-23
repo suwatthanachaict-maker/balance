@@ -198,6 +198,11 @@ function applyMode() {
   .calgrid .cd{border:1px solid transparent;background:none;color:var(--ink);height:42px;border-radius:12px;font-size:15px;font-family:inherit;font-variant-numeric:tabular-nums}
   .calgrid .cd.today{border-color:var(--accent)}.calgrid .cd.on{background:var(--accent);color:#fff;font-weight:600}
   .calgrid .cd:disabled{color:var(--faint)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>div{min-width:0}.sheet select.field{appearance:auto;-webkit-appearance:menulist;height:42px;padding:6px 10px;color:var(--ink)}
+  .facts{margin:8px 0 4px}.fact{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .fact .k{color:var(--muted);flex:none}.fact .v{text-align:right;min-width:0;overflow-wrap:anywhere}.fact:last-of-type{border-bottom:0}
+  .paid{min-height:17px;font-size:12px;color:var(--muted);text-align:center;margin:-2px 0 6px}
+  .sheet{max-height:92vh;overflow-y:auto}
   .scrim{position:fixed;inset:0;background:rgba(6,10,24,.5);display:none;align-items:flex-end;justify-content:center;z-index:8}
   .scrim.on{display:flex}
   .sheet{background:var(--card);width:100%;max-width:480px;border-radius:var(--r-card) var(--r-card) 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -212,7 +217,7 @@ function applyMode() {
 
   .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tabs-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
     display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:4}
-  .tabs .in{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:480px}
+  .tabs .in{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:480px}
   .tab{border:0;background:none;padding:6px 0 4px;color:var(--muted);font-size:11.5px;position:relative}
   .tab .ic{display:block;height:24px}.tab .ic svg.i{width:22px;height:22px;margin:0 auto}
   .tab.on{color:var(--accent);font-weight:600}
@@ -290,6 +295,7 @@ function applyMode() {
     <div class="editbar" id="editBar"><span id="editMsg"></span><button class="link" id="editCancel" type="button">Cancel</button></div>
     <div class="amount" id="amountBox"><span class="cur">฿</span><span class="num empty" id="amt">0</span></div>
     <div class="cats" id="cats"></div>
+    <div class="paid" id="paidHint"></div>
     <input class="field" id="note" placeholder="Note (optional)" autocomplete="off" maxlength="200">
     <div class="pad" id="pad"></div>
     <div class="err" id="err"></div>
@@ -337,6 +343,26 @@ function applyMode() {
   </section>
 
   <!-- ===================== portfolio ===================== -->
+  <section class="view" id="view-acct">
+    <div class="hero v">
+      <div class="daterow"><div class="herottl">Accounts</div><div class="heroside" id="acAsOf"></div></div>
+      <div class="stats">
+        <div class="stat"><div class="l">To spend</div><div class="v" id="acSpend">–</div></div>
+        <div class="stat"><div class="l">Savings and Dime</div><div class="v" id="acSave">–</div></div>
+      </div>
+      <div class="sub" id="acLine"></div>
+    </div>
+    <div class="actions"><button class="btn fill" id="trOpen" type="button">Transfer money</button></div>
+    <h3>Spending accounts</h3>
+    <div class="card" id="acSpendList"></div>
+    <h3>Savings</h3>
+    <div class="card" id="acSaveList"></div>
+    <div id="acCreditBox"><h3>Pay later</h3><div class="card" id="acCreditList"></div></div>
+    <h3>Transfers</h3>
+    <div class="card" id="trList"></div>
+    <div class="hint" id="acHint" style="margin-top:6px"></div>
+  </section>
+
   <section class="view" id="view-port">
     <div class="hero v">
       <div class="daterow"><div class="herottl">Dime portfolio</div><div class="heroside" id="fx"></div></div>
@@ -358,6 +384,7 @@ function applyMode() {
 
     <h3>Stocks and cash</h3>
     <div class="card alloc" id="alloc"></div>
+    <div class="actions"><button class="btn" id="pfDeposit" type="button">Deposit</button><button class="btn" id="pfConvert" type="button">Convert to USD</button><button class="btn" id="pfWithdraw" type="button">Withdraw</button></div>
     <div class="hint" id="cashHint" style="margin-top:6px"></div>
 
     <h3>Trade log</h3>
@@ -394,7 +421,6 @@ function applyMode() {
       <label class="lb">Type</label>
       <select class="field" id="cfType">
         <option value="Cash out to bank">Cash out to bank (THB)</option>
-        <option value="Top up (THB to USD)">Top up Dime</option>
         <option value="Dividend (USD)">Dividend (USD)</option>
         <option value="Other USD adjustment">Other USD adjustment</option>
       </select>
@@ -425,6 +451,7 @@ function applyMode() {
 <nav class="tabs"><div class="in">
   <button class="tab on" data-tab="entry"><span class="ic" data-i="pen"></span>Entry</button>
   <button class="tab" data-tab="bills"><span class="ic" data-i="bill"></span>Bills<span class="badge" id="bdgBills" style="display:none"></span></button>
+  <button class="tab" data-tab="acct"><span class="ic" data-i="wallet"></span>Accounts</button>
   <button class="tab" data-tab="port"><span class="ic" data-i="chart"></span>Portfolio<span class="badge" id="bdgPort" style="display:none"></span></button>
 </div></nav>
 <div class="scrim" id="planScrim">
@@ -435,6 +462,26 @@ function applyMode() {
     <input class="field" id="planAmt" type="text" inputmode="decimal" autocomplete="off" style="margin-top:4px">
     <div class="err" id="planErr" style="text-align:left"></div>
     <div class="actions"><button class="btn fill" id="planSave" type="button">Save plan</button><button class="btn" id="planClear" type="button">Remove plan</button><button class="btn" id="planCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="scrim" id="trScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="trTitle">
+    <div class="sheetttl" id="trTitle">Transfer money</div>
+    <div class="two"><div><label class="lb" for="trFrom">From</label><select class="field" id="trFrom"></select></div><div><label class="lb" for="trTo">To</label><select class="field" id="trTo"></select></div></div>
+    <div class="two"><div><label class="lb" for="trAmt">Amount (THB)</label><input class="field" id="trAmt" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div id="trUsdBox"><label class="lb" for="trUsd">Amount (USD)</label><input class="field" id="trUsd" type="text" inputmode="decimal" autocomplete="off"></div></div>
+    <div class="two"><div><label class="lb" for="trDate">Date</label><input class="field" id="trDate" type="date"></div><div><label class="lb" for="trNote">Note</label><input class="field" id="trNote" maxlength="200" autocomplete="off"></div></div>
+    <div class="hint" id="trHint" style="padding:0;margin-top:10px"></div>
+    <div class="err" id="trErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="trSave" type="button">Transfer</button><button class="btn" id="trCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="scrim" id="infoScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="sheetttl" id="infoTitle"></div>
+    <div class="facts" id="infoBody"></div>
+    <div class="err" id="infoErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn danger" id="infoDel" type="button">Delete</button><button class="btn" id="infoClose" type="button">Close</button></div>
   </div>
 </div>
 <div class="scrim" id="calScrim">
@@ -697,6 +744,7 @@ var BOOT = null;
     plus: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
     pen: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14 7l3 3',
     chart: 'M4 20h16M5 15l4-5 4 3 6-8',
+    wallet: 'M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h1.5',
     check: 'M5 12.5l4.5 4.5L19 7.5',
     back: 'M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-6-6 6-6zM12 10l4 4M16 10l-4 4',
     prev: 'M14.5 6l-6 6 6 6', next: 'M9.5 6l6 6-6 6',
@@ -834,7 +882,7 @@ var BOOT = null;
     list.forEach(function (x) {
       var b = el('button', 'cat' + (S.category === x.name ? ' on' : '')); b.type = 'button';
       var ic = el('div', 'ic'); ic.appendChild(icon(CAT_ICON[x.name])); b.appendChild(ic); b.appendChild(el('div', 'nm', x.label));
-      b.addEventListener('click', function () { S.category = x.name; $('err').textContent = ''; renderCats(); paintAmount(); });
+      b.addEventListener('click', function () { S.category = x.name; paintPaid(); $('err').textContent = ''; renderCats(); paintAmount(); });
       box.appendChild(b);
     });
   }
@@ -870,7 +918,7 @@ var BOOT = null;
       row.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); actOpen(e); } });
       row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(e.amount))); row.appendChild(el('span', 'chev', '›')); rec.appendChild(row);
     });
-    renderMonth(c);
+    renderMonth(c); paintPaid();
     $('editBar').className = 'editbar' + (S.editing ? ' on' : '');
     if (S.editing) $('editMsg').textContent = 'Changing ' + entryLabel(S.editing) + ' ฿' + fmt(S.editing.amount);
     var bud = $('budgets'); bud.innerHTML = '';
@@ -916,11 +964,24 @@ var BOOT = null;
     (c.income || []).forEach(function (i) { if (i.amount) from.push(i.label + ' ฿' + fmt(i.amount)); });
     if (m.fromDime) from.push('From Dime ฿' + fmt(m.fromDime));
     [['Money in', m.income, from.join(' · ') || 'No income entered yet', ''], ['Spent', m.spent, m.noSpend + (m.noSpend === 1 ? ' day' : ' days') + ' without spending', ''],
-      ['Left', m.remaining, 'Money in less spent', m.remaining < 0 ? ' neg' : ' strong']].forEach(function (x) {
+      ['Left', m.remaining, 'Money in less spent', m.remaining < 0 ? ' neg' : ' strong']]
+      .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, 'Moved to savings and Dime this month', '']] : []).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
       g.appendChild(el('div', 't', x[0])); g.appendChild(el('div', 's multi', x[2]));
       row.appendChild(g); row.appendChild(el('div', 'r' + x[3], (x[1] < 0 ? '−' : '') + '฿' + fmt(Math.abs(x[1])))); box.appendChild(row);
     });
+  }
+  // Under the categories: the account this entry comes out of, and what is in it.
+  function acctOf(name) { var a = S.cfg && S.cfg.accounts; return a ? a.list.filter(function (x) { return x.name === name; })[0] : null; }
+  function baht(x) { return (x < 0 ? '−' : '') + '฿' + fmt(Math.abs(x), Math.abs(x) % 1 ? 2 : 0); }
+  function paintPaid() {
+    var c = S.cfg, t = '';
+    if (c && c.accounts && S.category) {
+      if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = 'Goes into ' + i.name + ' · ' + baht(i.balance) + ' there'; }
+      else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], a = cat && acctOf(cat.account);
+        if (a) t = 'Paid from ' + a.name + (a.refill ? ' · refilled from ' + a.refill + ' when empty' : '') + ' · ' + baht(a.balance) + ' there'; }
+    }
+    $('paidHint').textContent = t;
   }
   var ACT = null;
   function actOpen(e) {
@@ -1041,7 +1102,113 @@ var BOOT = null;
   }
 
   /* ---------- portfolio view ---------- */
-  var SERIES = 5;   // stock colours in a fixed order; stocks past the fifth share one neutral, cash has its own
+  function tappable(row, label, fn) {
+    row.setAttribute('role', 'button'); row.tabIndex = 0; row.setAttribute('aria-label', label + '. Details');
+    row.addEventListener('click', fn);
+    row.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } });
+  }
+  /* ---------- details of one line, with Delete when it can be deleted ---------- */
+  var INFO_DEL = null;
+  function infoOpen(title, facts, del, why) {
+    $('infoTitle').textContent = title; $('infoErr').textContent = '';
+    var b = $('infoBody'); b.innerHTML = '';
+    facts.forEach(function (f) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); });
+    if (why) b.appendChild(el('div', 'hint', why));
+    INFO_DEL = del; $('infoDel').style.display = del ? '' : 'none';
+    $('infoScrim').className = 'scrim on';
+  }
+  function infoClose() { $('infoScrim').className = 'scrim'; INFO_DEL = null; }
+  $('infoClose').addEventListener('click', infoClose);
+  $('infoScrim').addEventListener('click', function (ev) { if (ev.target === $('infoScrim')) infoClose(); });
+  $('infoDel').addEventListener('click', function () {
+    if (!INFO_DEL) return;
+    act(INFO_DEL(), 'infoErr').then(function (st) { infoClose(); apply(st); toast('Deleted', true); }, function () {});
+  });
+  /* ---------- accounts ---------- */
+  function renderAcct() {
+    var c = S.cfg, a = c.accounts;
+    if (!a) return;
+    var p = c.portfolio || {}, dimeThb = p.totalThb || 0;
+    $('acAsOf').textContent = 'as of ' + thDate(a.asOf, true);
+    $('acSpend').textContent = baht(Math.round(a.spendable));
+    $('acSave').textContent = baht(Math.round(a.savings + dimeThb));
+    $('acLine').textContent = a.owed ? 'Pay later: ' + baht(a.owed) : '';
+    var fill = function (id, type, extra) {
+      var box = $(id), rows = a.list.filter(function (x) { return x.type === type; }); box.innerHTML = '';
+      rows.forEach(function (x) {
+        var row = el('div', 'row'), g = el('div', 'grow');
+        g.appendChild(el('div', 't', x.name));
+        var sub = [];
+        if (x.name === a.incomeTo) sub.push('Income comes in here');
+        if (x.refill) sub.push('Refilled from ' + x.refill + (x.refilled ? ' · ' + baht(x.refilled) + ' this year' : ''));
+        var paid = c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; });
+        if (paid.length) sub.push('Pays ' + paid.join(', '));
+        if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
+        row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), baht(x.balance))); box.appendChild(row);
+      });
+      if (extra) extra(box);
+      if (!box.children.length) box.appendChild(el('div', 'hint', 'None'));
+      return rows.length;
+    };
+    fill('acSpendList', 'Spending');
+    fill('acSaveList', 'Saving', function (box) {
+      var row = el('div', 'row'), g = el('div', 'grow');
+      g.appendChild(el('div', 't', 'Dime stocks and USD cash')); g.appendChild(el('div', 's', usd((p.holdings || 0) + (p.cash || 0)) + ' at today\u2019s rate'));
+      row.appendChild(g); row.appendChild(el('div', 'r', baht(Math.round(dimeThb)))); box.appendChild(row);
+    });
+    $('acCreditBox').style.display = fill('acCreditList', 'Credit') ? '' : 'none';
+    var tl = $('trList'); tl.innerHTML = '';
+    if (!a.transfers.length) tl.appendChild(el('div', 'hint', 'No transfers yet'));
+    a.transfers.forEach(function (t) {
+      var row = el('div', 'row tap'), g = el('div', 'grow');
+      g.appendChild(el('div', 't', t.from + ' → ' + t.to)); g.appendChild(el('div', 's', thDate(t.date, true) + (t.note ? ' · ' + t.note : '')));
+      row.appendChild(g); row.appendChild(el('div', 'r', baht(t.amount))); row.appendChild(el('span', 'chev', '›'));
+      tappable(row, t.from + ' to ' + t.to + ' ' + fmt(t.amount) + ' baht', function () {
+        infoOpen('Transfer', [['Date', thDate(t.date)], ['From', t.from], ['To', t.to], ['Amount', baht(t.amount)], ['Note', t.note || '–']],
+          function () { return call('removeTransfer', { id: t.id, stateDate: S.date }); });
+      });
+      tl.appendChild(row);
+    });
+    $('acHint').textContent = 'Balances start from the 1 Jan figures in the Setup tab. To change which account pays a category, pick another one under "Paid from" in the Setup tab.';
+  }
+  function trOpen(from, to) {
+    var a = S.cfg && S.cfg.accounts; if (!a) return;
+    var names = a.list.map(function (x) { return x.name; }).concat([a.usd]);
+    [['trFrom', from || a.incomeTo], ['trTo', to || '']].forEach(function (x) {
+      var sel = $(x[0]); sel.innerHTML = '';
+      if (!x[1]) { var o0 = el('option', '', 'Choose'); o0.value = ''; sel.appendChild(o0); }
+      names.forEach(function (n) { var o = el('option', '', n); o.value = n; sel.appendChild(o); });
+      sel.value = x[1];
+    });
+    $('trAmt').value = ''; $('trUsd').value = ''; $('trNote').value = ''; $('trErr').textContent = '';
+    $('trDate').value = S.cfg.inYear ? S.date : ''; trPaint();
+    $('trScrim').className = 'scrim on';
+  }
+  function trPaint() {
+    var a = S.cfg.accounts, f = $('trFrom').value, t = $('trTo').value, fx = f === a.usd || t === a.usd, to = acctOf(t);
+    $('trUsdBox').style.display = fx ? '' : 'none';
+    $('trHint').textContent = t === a.usd ? 'Baht changed into dollars at Dime. Enter both amounts as Dime shows them.'
+      : (f === a.usd ? 'Dollars changed back into baht. Enter both amounts as Dime shows them.'
+      : (to && to.refill ? 'A top-up. The money stays in ' + to.name + ' until it is spent; without a top-up it is refilled from ' + to.refill + ' by what was spent.' : ''));
+  }
+  function trClose() { $('trScrim').className = 'scrim'; }
+  $('trFrom').addEventListener('change', trPaint); $('trTo').addEventListener('change', trPaint);
+  $('trOpen').addEventListener('click', function () { trOpen(); });
+  $('trCancel').addEventListener('click', trClose);
+  $('trScrim').addEventListener('click', function (ev) { if (ev.target === $('trScrim')) trClose(); });
+  $('pfDeposit').addEventListener('click', function () { var a = S.cfg && S.cfg.accounts; if (a) trOpen(a.incomeTo, a.cashoutTo); });
+  $('pfConvert').addEventListener('click', function () { var a = S.cfg && S.cfg.accounts; if (a) trOpen(a.cashoutTo, a.usd); });
+  $('pfWithdraw').addEventListener('click', function () { var a = S.cfg && S.cfg.accounts; if (a) trOpen(a.cashoutTo, a.incomeTo); });
+  $('trSave').addEventListener('click', function () {
+    var a = S.cfg.accounts, f = $('trFrom').value, t = $('trTo').value, num = function (id) { return Number($(id).value.replace(/,/g, '').trim()); };
+    var amt = num('trAmt'), fx = f === a.usd || t === a.usd, u = fx ? num('trUsd') : '';
+    var bad = !f || !t ? 'Pick the two accounts' : (f === t ? 'Pick two different accounts' : (!(amt > 0) ? 'Enter the amount in baht' : (fx && !(u > 0) ? 'Enter the amount in USD' : (!$('trDate').value ? 'Pick a date' : ''))));
+    if (bad) { $('trErr').textContent = bad; return; }
+    $('trErr').textContent = '';
+    act(call('addTransfer', { id: uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date }), 'trErr')
+      .then(function (st) { trClose(); apply(st); toast('Transferred ' + baht(amt), true); }, function () {});
+  });
+  var SERIES = 4;   // stock colours in a fixed order; stocks past the fourth share one neutral, the two kinds of cash have their own
   var NS = 'http://www.w3.org/2000/svg';
   function svgEl(tag, attrs) { var n = document.createElementNS(NS, tag); Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); return n; }
   function money(x) { return (x < 0 ? '−' : '') + '$' + fmt(Math.abs(x), 2); }
@@ -1050,11 +1217,12 @@ var BOOT = null;
   // One ring for everything held at Dime: each stock and the USD cash, with the figures listed beside it.
   function renderAlloc(parts, hue, cash, whole, p) {
     var box = $('alloc'); box.innerHTML = '';
-    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero: a top-up is missing. Add it under "Add a Dime cash movement manually".' : '';
+    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero: a conversion from baht is missing. Add it with "Convert to USD".' : 'Deposit moves baht from a bank account to Dime. Convert to USD records the exchange. Withdraw sends baht back to a bank account.';
     var list = [], rest = 0;
     parts.forEach(function (r, i) { if (i < SERIES) list.push({ name: r.ticker, cls: hue[r.ticker], value: r.value }); else rest += r.value; });
     if (rest > 0) list.push({ name: 'Other stocks', cls: 'sx', value: rest });
     list.push({ name: 'USD cash', cls: 's6', value: cash });
+    if (p._dime) list.push({ name: 'Baht at Dime', cls: 's5', value: p._dime.usd, show: baht(p._dime.thb) });
     if (!(whole > 0)) { box.appendChild(el('div', 'hint', 'Nothing held yet')); return; }
     var R = 46, C = 2 * Math.PI * R, off = 0, drawn = list.filter(function (x) { return x.value > 0; }), gap = drawn.length > 1 ? 1.6 : 0;
     var svg = svgEl('svg', { viewBox: '0 0 120 120', 'class': 'donut', role: 'img',
@@ -1071,7 +1239,7 @@ var BOOT = null;
     var leg = el('div', 'legend');
     list.forEach(function (x) {
       var row = el('div', 'lrow'); row.appendChild(el('i', 'sw ' + x.cls)); row.appendChild(el('span', 'ln', x.name));
-      row.appendChild(el('span', 'lp', x.value > 0 ? fmt(x.value / whole * 100, 0) + '%' : '0%')); row.appendChild(el('span', 'lv', money(x.value))); leg.appendChild(row);
+      row.appendChild(el('span', 'lp', x.value > 0 ? fmt(x.value / whole * 100, 0) + '%' : '0%')); row.appendChild(el('span', 'lv', x.show || money(x.value))); leg.appendChild(row);
     });
     box.appendChild(leg);
   }
@@ -1120,16 +1288,18 @@ var BOOT = null;
   function renderPort() {
     var c = S.cfg, p = c.portfolio || {};
     $('fx').textContent = p.usdthb ? '1 USD = ' + fmt(p.usdthb, 2) + ' THB' : '';
-    $('pfThb').textContent = p.totalThb === null ? '–' : '฿' + fmt(Math.round(p.totalThb));
+    var dime = c.accounts ? acctOf(c.accounts.cashoutTo) : null;
+    p._dime = dime && dime.type === 'Saving' && p.usdthb ? { name: dime.name, thb: dime.balance, usd: dime.balance / p.usdthb } : null;
+    $('pfThb').textContent = p.totalThb === null ? '–' : '฿' + fmt(Math.round(p.totalThb + (p._dime ? p._dime.thb : 0)));
     $('pfPl').textContent = p.unrealized === null ? '–' : (p.unrealized >= 0 ? '+' : '−') + '$' + fmt(Math.abs(p.unrealized), 2);
-    $('pfLine').textContent = 'Stocks ' + usd(p.holdings) + ' · Cash ' + usd(p.cash) + ' · Cashed out this year ฿' + fmt(p.cashOutThb || 0);
+    $('pfLine').textContent = 'Stocks ' + usd(p.holdings) + ' · USD cash ' + usd(p.cash) + (p._dime ? ' · ' + p._dime.name + ' ' + baht(p._dime.thb) : '');
     renderPerf(c.performance);
     var h = $('holdings'); h.innerHTML = '';
     if (!(p.rows || []).length) h.appendChild(el('div', 'hint', 'No holdings in the Trades tab yet'));
     // Colours follow the stock, in the sheet's order; USD cash keeps the last one.
     var parts = (p.rows || []).filter(function (r) { return r.value > 0; }), hue = {};
     parts.forEach(function (r, i) { hue[r.ticker] = i < SERIES ? 's' + (i + 1) : 'sx'; });
-    var cash = p.cash || 0, whole = parts.reduce(function (a, r) { return a + r.value; }, 0) + Math.max(0, cash);
+    var cash = p.cash || 0, whole = parts.reduce(function (a, r) { return a + r.value; }, 0) + Math.max(0, cash) + (p._dime ? Math.max(0, p._dime.usd) : 0);
     (p.rows || []).forEach(function (r) {
       var row = el('div', 'row'), g = el('div', 'grow');
       var name = el('div', 't');
@@ -1172,9 +1342,16 @@ var BOOT = null;
     if (!c.cashflows.length) cf.appendChild(el('div', 'hint', 'Nothing yet'));
     var TH = { 'Cash out to bank': 'Cash-out', 'Top up (THB to USD)': 'Top-up', 'Dividend (USD)': 'Dividend', 'Other USD adjustment': 'Adjustment', 'Opening USD cash': 'Opening cash', 'Bank deposit (to confirm)': 'Deposit?' };
     c.cashflows.forEach(function (r) {
-      var row = el('div', 'row'), g = el('div', 'grow');
-      g.appendChild(el('div', 't', TH[r.type] || r.type)); g.appendChild(el('div', 's', thDate(r.date, true)));
-      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd === null ? '' : usd(r.usd)) + (r.thb === null ? '' : (r.usd === null ? '' : ' · ') + '฿' + fmt(r.thb, 2)))); cf.appendChild(row);
+      var row = el('div', 'row tap'), g = el('div', 'grow');
+      g.appendChild(el('div', 't', TH[r.type] || r.type)); g.appendChild(el('div', 's', thDate(r.date, true) + (r.account ? ' · ' + r.account : '') + (r.note && r.note !== 'Added in the app' ? ' · ' + r.note : '')));
+      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd === null ? '' : usd(r.usd)) + (r.thb === null ? '' : (r.usd === null ? '' : ' · ') + '฿' + fmt(r.thb, 2)))); row.appendChild(el('span', 'chev', '›'));
+      tappable(row, (TH[r.type] || r.type) + ' ' + thDate(r.date, true), function () {
+        infoOpen(TH[r.type] || r.type, [['Date', thDate(r.date)], ['USD', r.usd === null ? 'Not entered' : usd(r.usd)], ['THB', r.thb === null ? '–' : '฿' + fmt(r.thb, 2)],
+          ['Rate', r.usd && r.thb ? fmt(r.thb / r.usd, 4) + ' THB per USD' : '–'], ['Bank account', r.account || '–'], ['Note', r.note || '–'],
+          ['Source', r.mine ? 'Added in the app' : 'Read from a bank email']], r.mine ? function () { return call('removeCashflow', { sid: r.sid, stateDate: S.date }); } : null,
+          r.mine ? '' : 'This row comes from an email, so it cannot be deleted here. If it is not from Dime, mark it under "Cash to confirm".');
+      });
+      cf.appendChild(row);
     });
     $('dimeDocs').style.display = MODE === 'pwa' ? 'none' : '';
     $('dimeLink').style.display = MODE === 'pwa' && getLink() && getLink().o ? '' : 'none';
@@ -1293,7 +1470,7 @@ var BOOT = null;
   }
 
   /* ---------- shared ---------- */
-  function render() { if (!S.cfg) return; renderEntry(); renderBills(); renderPort(); paintQueue(); }
+  function render() { if (!S.cfg) return; renderEntry(); renderBills(); renderAcct(); renderPort(); paintQueue(); }
   function apply(state) {
     if (!state) return;
     if (S.editing && !(state.recent || []).some(function (e) { return e.id === S.editing.id; })) { S.editing = null; S.amount = ''; S.category = null; $('note').value = ''; }
@@ -1303,7 +1480,7 @@ var BOOT = null;
   function load(date) { return act(call('getState', date || null), 'err').then(apply, function () {}); }
   function show(tab) {
     S.tab = tab;
-    ['entry', 'bills', 'port'].forEach(function (t) { $('view-' + t).className = 'view' + (t === tab ? ' on' : ''); });
+    ['entry', 'bills', 'acct', 'port'].forEach(function (t) { $('view-' + t).className = 'view' + (t === tab ? ' on' : ''); });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.className = 'tab' + (b.getAttribute('data-tab') === tab ? ' on' : ''); });
     window.scrollTo(0, 0);
     setTimeout(onScroll, 0);
