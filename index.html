@@ -754,7 +754,7 @@ var BOOT = null;
 
   /* ---------- small helpers ---------- */
   function fmt(n, d) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 2 : d }); }
-  function usd(n) { return n === null || n === undefined ? '–' : '$' + fmt(n, 2); }
+  function usd(n) { return n == null || n === undefined ? '–' : '$' + fmt(n, 2); }
   // Line icons, one stroke weight, drawn on a 24 grid. Categories are matched by name; anything else gets the plain dot.
   var ICONS = {
     meal: 'M6 3v6a2 2 0 0 0 4 0V3M8 11v10M16 3c-1.7 2-2.5 4.5-2.5 7.5 0 1.4.9 2.5 2.5 2.5M16 3v18',
@@ -928,11 +928,11 @@ var BOOT = null;
     $('dayTitle').textContent = c.date === c.today ? "Today's entries" : 'Entries on ' + thDate(c.date, true);
     $('daySpent').textContent = '฿' + fmt(c.day.spent);
     // A day with its own plan shows the plan; any other day shows what is left for the days without one.
-    var pl = c.plan || {}, planned = pl.amount !== null && pl.amount !== undefined;
+    var pl = c.plan || {}, planned = pl.amount != null && pl.amount !== undefined;
     var allow = planned ? pl.amount : c.month.perDay;
     $('perDayLbl').textContent = planned ? 'Plan for this day' : 'Can spend / day';
-    $('miniSum').textContent = c.inYear ? 'Spent ฿' + fmt(c.day.spent) + (allow === null ? '' : ' · ฿' + fmt(Math.round(allow)) + (planned ? ' planned' : '/day')) : 'Outside ' + c.year;
-    $('perDay').textContent = allow === null ? '–' : (allow < 0 ? '−' : '') + '฿' + fmt(Math.abs(Math.round(allow)));
+    $('miniSum').textContent = c.inYear ? 'Spent ฿' + fmt(c.day.spent) + (allow == null ? '' : ' · ฿' + fmt(Math.round(allow)) + (planned ? ' planned' : '/day')) : 'Outside ' + c.year;
+    $('perDay').textContent = allow == null ? '–' : (allow < 0 ? '−' : '') + '฿' + fmt(Math.abs(Math.round(allow)));
     $('planBtn').disabled = !c.inYear || !c.plan;   // an older sheet script does not know plans yet
     $('monthLine').textContent = c.inYear ? ('This month ฿' + fmt(c.month.spent) + ' spent · ' + c.month.noSpend + ' no-spend ' + (c.month.noSpend === 1 ? 'day' : 'days'))
       : ('This file only takes ' + c.year + ' dates. Tap the date to pick a day in ' + c.year + '.');
@@ -960,7 +960,7 @@ var BOOT = null;
     $('budgetSum').textContent = c.month.budget ? '฿' + fmt(Math.round(c.month.budgetLeft)) + ' left' : '';
     $('budgetEdit').textContent = S.editBudget ? 'Done' : 'Edit'; $('budgetEdit').style.display = c.inYear && c.budgets.length ? '' : 'none';
     $('budgetHint').style.display = S.editBudget ? '' : 'none';
-    var shown = c.budgets.filter(function (b) { return S.editBudget || b.budget !== null; });
+    var shown = c.budgets.filter(function (b) { return S.editBudget || b.budget != null; });
     if (!shown.length) bud.appendChild(el('div', 'hint', c.budgets.length ? 'No budgets yet. Tap Edit to set one for this month.' : 'No budget groups in the Setup tab yet'));
     shown.forEach(function (b) {
       var r;
@@ -968,8 +968,8 @@ var BOOT = null;
         r = el('div', 'row'); var g = el('div', 'grow');
         g.appendChild(el('div', 't', b.group));
         g.appendChild(el('div', 's', (b.custom ? 'This month only' : 'From Setup') + ' · spent ฿' + fmt(b.spent)));
-        var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.value = b.custom && b.budget !== null ? fmt(b.budget) : '';
-        inp.placeholder = b.standard === null ? 'none' : fmt(b.standard); inp.setAttribute('aria-label', 'Budget for ' + b.group);
+        var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.value = b.custom && b.budget != null ? fmt(b.budget) : '';
+        inp.placeholder = b.standard == null ? 'none' : fmt(b.standard); inp.setAttribute('aria-label', 'Budget for ' + b.group);
         inp.addEventListener('change', function () {
           var raw = String(inp.value).replace(/,/g, '').trim(), v = Number(raw);
           if (raw !== '' && (isNaN(v) || v < 0)) { $('budgetErr').textContent = 'The budget for ' + b.group + ' is not valid'; return; }
@@ -1022,7 +1022,7 @@ var BOOT = null;
     cat = S.cfg.categories.filter(function (x) { return x.name === catName; })[0];
     return cat.account;
   }
-  function usedLine(a) { return b2(a.used) + ' used' + (a.limit === null ? '' : ' of ' + b2(a.limit) + ' · ' + b2(a.left) + ' left'); }
+  function usedLine(a) { return b2(a.used) + ' used' + (a.limit == null ? '' : ' of ' + b2(a.limit) + ' · ' + b2(a.left) + ' left'); }
   function payOpen(catName) {
     var box = $('payList'), now = payFor(catName); box.innerHTML = '';
     $('paySub').textContent = 'Which one is this ' + catName + ' entry on?';
@@ -1043,7 +1043,7 @@ var BOOT = null;
     if (c && c.accounts && S.category) {
       if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = 'Goes into ' + i.name + ' · ' + baht(i.balance) + ' there'; }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
-        if (a && a.type === 'Credit') t = 'Pay later with ' + a.name + ' · ' + (a.limit === null ? b2(a.used) + ' used' : b2(a.left) + ' left');
+        if (a && a.type === 'Credit') t = 'Pay later with ' + a.name + ' · ' + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' left');
         else if (a) t = 'Paid from ' + a.name + (a.refill ? ' · refilled from ' + a.refill + ' when empty' : '') + ' · ' + baht(a.balance) + ' there'; }
     }
     $('paidHint').textContent = t;
@@ -1198,7 +1198,7 @@ var BOOT = null;
     $('acAsOf').textContent = 'as of ' + thDate(a.asOf, true);
     $('acSpend').textContent = b2(a.spendable);
     $('acSave').textContent = b2(a.savings);
-    $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left === null ? '' : ' · ' + b2(cr.left) + ' left') : '';
+    $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left == null ? '' : ' · ' + b2(cr.left) + ' left') : '';
     var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
     var fill = function (id, type) {
       var box = $(id), rows = a.list.filter(function (x) { return x.type === type; }); box.innerHTML = '';
@@ -1220,18 +1220,18 @@ var BOOT = null;
     var lines = a.list.filter(function (x) { return x.type === 'Credit'; }), sumBox = $('acCreditSum'), box = $('acCreditList');
     $('acCreditBox').style.display = lines.length ? '' : 'none';
     sumBox.innerHTML = ''; box.innerHTML = '';
-    [['Used', b2(cr.used)], ['Left', cr.left === null ? '–' : b2(cr.left)], ['Limit', cr.limit === null ? 'Not set' : b2(cr.limit)]].forEach(function (x, i) {
-      var cell = el('div', 'cell'); cell.appendChild(el('div', 'l', x[0])); cell.appendChild(el('div', 'v' + (i === 1 && cr.left !== null && cr.left < 0 ? ' neg' : ''), x[1])); sumBox.appendChild(cell);
+    [['Used', b2(cr.used)], ['Left', cr.left == null ? '–' : b2(cr.left)], ['Limit', cr.limit == null ? 'Not set' : b2(cr.limit)]].forEach(function (x, i) {
+      var cell = el('div', 'cell'); cell.appendChild(el('div', 'l', x[0])); cell.appendChild(el('div', 'v' + (i === 1 && cr.left != null && cr.left < 0 ? ' neg' : ''), x[1])); sumBox.appendChild(cell);
     });
     lines.forEach(function (x) {
       var row = el('div', 'row tap'), g = el('div', 'grow'), right = el('div', 'r');
       g.appendChild(el('div', 't', x.name));
-      g.appendChild(el('div', 's multi', (x.limit === null ? 'No limit set' : 'Limit ' + b2(x.limit)) + (pays(x).length ? ' · usual for ' + pays(x).join(', ') : '')));
-      if (x.limit !== null) {
+      g.appendChild(el('div', 's multi', (x.limit == null ? 'No limit set' : 'Limit ' + b2(x.limit)) + (pays(x).length ? ' · usual for ' + pays(x).join(', ') : '')));
+      if (x.limit != null) {
         var bar = el('div', 'bar'), f = el('i', x.left < 0 ? 'over' : 'cr'); f.style.width = Math.max(0, Math.min(100, x.used / x.limit * 100)) + '%'; bar.appendChild(f); g.appendChild(bar);
       }
       right.appendChild(el('div', '', b2(x.used) + ' used'));
-      right.appendChild(el('div', 's' + (x.left !== null && x.left < 0 ? ' neg' : ''), x.left === null ? (x.balance > 0 ? b2(x.balance) + ' in credit' : 'Set a limit') : b2(x.left) + ' left'));
+      right.appendChild(el('div', 's' + (x.left != null && x.left < 0 ? ' neg' : ''), x.left == null ? (x.balance > 0 ? b2(x.balance) + ' in credit' : 'Set a limit') : b2(x.left) + ' left'));
       row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev', '›'));
       tappable(row, x.name + ', ' + usedLine(x) + '. Set the limit or pay it off', function () { limOpen(x); });
       box.appendChild(row);
@@ -1254,9 +1254,9 @@ var BOOT = null;
   function limOpen(x) {
     LIM = x; $('limTitle').textContent = x.name; $('limErr').textContent = '';
     var b = $('limFacts'); b.innerHTML = '';
-    [['Used', b2(x.used)], ['Limit', x.limit === null ? 'Not set' : b2(x.limit)], ['Left', x.left === null ? '–' : b2(x.left)]].forEach(function (f) {
+    [['Used', b2(x.used)], ['Limit', x.limit == null ? 'Not set' : b2(x.limit)], ['Left', x.left == null ? '–' : b2(x.left)]].forEach(function (f) {
       var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); });
-    $('limAmt').value = x.limit === null ? '' : String(x.limit);
+    $('limAmt').value = x.limit == null ? '' : String(x.limit);
     $('limPay').style.display = x.used > 0 ? '' : 'none';
     $('limScrim').className = 'scrim on';
   }
@@ -1364,7 +1364,7 @@ var BOOT = null;
       g.appendChild(name);
       g.appendChild(el('div', 's multi', (x.value > 0 ? fmt(x.value / a.whole * 100, 1) : '0') + '% of the total' + (x.units ? ' · ' + fmt(x.units, 7) + ' shares' : '') + (x.where ? ' · baht in ' + x.where : '')));
       right.appendChild(el('div', '', x.thb !== undefined ? b2(x.thb) : money(x.value)));
-      right.appendChild(el('div', 's', x.thb !== undefined ? 'about ' + money(x.value) : (thb === null ? '' : b2(thb))));
+      right.appendChild(el('div', 's', x.thb !== undefined ? 'about ' + money(x.value) : (thb == null ? '' : b2(thb))));
       row.appendChild(g); row.appendChild(right); rows.appendChild(row);
     });
     var tot = el('div', 'row'), tg = el('div', 'grow'), tr = el('div', 'r');
@@ -1381,9 +1381,9 @@ var BOOT = null;
   function tradeRow(t, indent) {
     var row = el('div', 'row' + (indent ? ' sub' : '')), g = el('div', 'grow');
     g.appendChild(el('div', 't', t.label + (indent ? '' : ' ' + t.ticker)));
-    g.appendChild(el('div', 's', thDate(t.date, true) + ' ' + t.date.slice(0, 4) + ' · ' + fmt(t.units, 7) + (t.price !== null ? ' × ' + usd(t.price) : '')));
+    g.appendChild(el('div', 's', thDate(t.date, true) + ' ' + t.date.slice(0, 4) + ' · ' + fmt(t.units, 7) + (t.price != null ? ' × ' + usd(t.price) : '')));
     var right = el('div', 'r'); right.appendChild(el('div', '', money(t.net)));
-    if (t.pl !== null) right.appendChild(el('div', 's' + tone(t.pl), 'profit ' + signed(t.pl)));
+    if (t.pl != null) right.appendChild(el('div', 's' + tone(t.pl), 'profit ' + signed(t.pl)));
     row.appendChild(g); row.appendChild(right); return row;
   }
   function renderLog(p) {
@@ -1394,7 +1394,7 @@ var BOOT = null;
     var head = function (x) {
       var row = el('div', 'row head'), g = el('div', 'grow');
       g.appendChild(el('div', 't strong', x.ticker));
-      g.appendChild(el('div', 's', (x.units > 0 ? fmt(x.units, 7) + ' held' : 'Sold out') + ' · sold ' + signed(x.realized || 0) + (x.unrealized !== null ? ' · held ' + signed(x.unrealized) : '')));
+      g.appendChild(el('div', 's', (x.units > 0 ? fmt(x.units, 7) + ' held' : 'Sold out') + ' · sold ' + signed(x.realized || 0) + (x.unrealized != null ? ' · held ' + signed(x.unrealized) : '')));
       var right = el('div', 'r'); right.appendChild(el('div', 'strong' + tone(total(x)), signed(total(x)))); right.appendChild(el('div', 's', 'profit'));
       row.appendChild(g); row.appendChild(right); return row;
     };
@@ -1405,7 +1405,7 @@ var BOOT = null;
       trades.filter(function (t) { return t.ticker === x.ticker; }).reverse().forEach(function (t) { box.appendChild(tradeRow(t, true)); });
     });
   }
-  function signedPct(x) { return x === null || x === undefined ? '–' : (x > 0 ? '+' : (x < 0 ? '−' : '')) + fmt(Math.abs(x) * 100, 1) + '%'; }
+  function signedPct(x) { return x == null || x === undefined ? '–' : (x > 0 ? '+' : (x < 0 ? '−' : '')) + fmt(Math.abs(x) * 100, 1) + '%'; }
   function renderPerf(pf) {
     $('perfBox').style.display = pf ? '' : 'none';
     if (!pf) return;
@@ -1424,8 +1424,8 @@ var BOOT = null;
     $('fx').textContent = p.usdthb ? '1 USD = ' + fmt(p.usdthb, 2) + ' THB' : '';
     var dime = c.accounts ? acctOf(c.accounts.cashoutTo) : null;
     p._dime = dime && dime.type === 'Saving' && p.usdthb ? { name: dime.name, thb: dime.balance, usd: dime.balance / p.usdthb } : null;
-    $('pfThb').textContent = p.totalThb === null ? '–' : '฿' + fmt(p.totalThb + (p._dime ? p._dime.thb : 0), 2);
-    $('pfPl').textContent = p.unrealized === null ? '–' : (p.unrealized >= 0 ? '+' : '−') + '$' + fmt(Math.abs(p.unrealized), 2);
+    $('pfThb').textContent = p.totalThb == null ? '–' : '฿' + fmt(p.totalThb + (p._dime ? p._dime.thb : 0), 2);
+    $('pfPl').textContent = p.unrealized == null ? '–' : (p.unrealized >= 0 ? '+' : '−') + '$' + fmt(Math.abs(p.unrealized), 2);
     $('pfLine').textContent = 'Stocks ' + usd(p.holdings) + ' · USD cash ' + usd(p.cash) + (p._dime ? ' · THB cash ' + b2(p._dime.thb) : '');
     renderPerf(c.performance);
     var h = $('holdings'); h.innerHTML = '';
@@ -1439,13 +1439,13 @@ var BOOT = null;
       var name = el('div', 't');
       if (hue[r.ticker]) name.appendChild(el('i', 'sw ' + hue[r.ticker]));
       name.appendChild(el('span', '', r.ticker));
-      if (r.dayPct !== null && r.dayPct !== undefined) {
+      if (r.dayPct != null && r.dayPct !== undefined) {
         // Up or down today: a triangle and a sign, so the colour is not the only cue.
         name.appendChild(el('span', 'day ' + (r.dayPct > 0 ? 'pos' : (r.dayPct < 0 ? 'neg' : '')), (r.dayPct > 0 ? '▲ ' : (r.dayPct < 0 ? '▼ ' : '')) + fmt(Math.abs(r.dayPct) * 100, 2) + '% today'));
       }
       g.appendChild(name); g.appendChild(el('div', 's', fmt(r.units, 7) + ' shares · avg cost ' + usd(r.avg)));
       var right = el('div', 'r'); right.appendChild(el('div', '', usd(r.value)));
-      if (r.pl !== null) right.appendChild(el('div', 's ' + (r.pl >= 0 ? 'pos' : 'neg'), (r.pl >= 0 ? '+' : '−') + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct !== null ? ' (' + fmt(r.plPct * 100, 1) + '%)' : '')));
+      if (r.pl != null) right.appendChild(el('div', 's ' + (r.pl >= 0 ? 'pos' : 'neg'), (r.pl >= 0 ? '+' : '−') + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct != null ? ' (' + fmt(r.plPct * 100, 1) + '%)' : '')));
       row.appendChild(g); row.appendChild(right); h.appendChild(row);
     });
     renderAlloc(parts, hue, cash, whole, p);
@@ -1478,9 +1478,9 @@ var BOOT = null;
     c.cashflows.forEach(function (r) {
       var row = el('div', 'row tap'), g = el('div', 'grow');
       g.appendChild(el('div', 't', TH[r.type] || r.type)); g.appendChild(el('div', 's', thDate(r.date, true) + (r.account ? ' · ' + r.account : '') + (r.note && r.note !== 'Added in the app' ? ' · ' + r.note : '')));
-      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd === null ? '' : usd(r.usd)) + (r.thb === null ? '' : (r.usd === null ? '' : ' · ') + '฿' + fmt(r.thb, 2)))); row.appendChild(el('span', 'chev', '›'));
+      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd == null ? '' : usd(r.usd)) + (r.thb == null ? '' : (r.usd == null ? '' : ' · ') + '฿' + fmt(r.thb, 2)))); row.appendChild(el('span', 'chev', '›'));
       tappable(row, (TH[r.type] || r.type) + ' ' + thDate(r.date, true), function () {
-        infoOpen(TH[r.type] || r.type, [['Date', thDate(r.date)], ['USD', r.usd === null ? 'Not entered' : usd(r.usd)], ['THB', r.thb === null ? '–' : '฿' + fmt(r.thb, 2)],
+        infoOpen(TH[r.type] || r.type, [['Date', thDate(r.date)], ['USD', r.usd == null ? 'Not entered' : usd(r.usd)], ['THB', r.thb == null ? '–' : '฿' + fmt(r.thb, 2)],
           ['Rate', r.usd && r.thb ? fmt(r.thb / r.usd, 4) + ' THB per USD' : '–'], ['Bank account', r.account || '–'], ['Note', r.note || '–'],
           ['Source', r.mine ? 'Added in the app' : 'Read from a bank email']], r.mine ? function () { return call('removeCashflow', { sid: r.sid, stateDate: S.date }); } : null,
           r.mine ? '' : 'This row comes from an email, so it cannot be deleted here. If it is not from Dime, mark it under "Cash to confirm".');
@@ -1662,15 +1662,15 @@ var BOOT = null;
   $('calScrim').addEventListener('click', function (ev) { if (ev.target === $('calScrim')) calClose(); });
   function planOpen() {
     var c = S.cfg; if (!c || !c.inYear) return;
-    var pl = c.plan || {}, has = pl.amount !== null && pl.amount !== undefined;
+    var pl = c.plan || {}, has = pl.amount != null && pl.amount !== undefined;
     $('planTitle').textContent = 'Plan for ' + thDate(c.date);
     $('planAmt').value = has ? String(pl.amount) : '';
-    $('planAmt').placeholder = c.month.perDay === null ? '' : String(Math.max(0, Math.round(c.month.perDay)));
+    $('planAmt').placeholder = c.month.perDay == null ? '' : String(Math.max(0, Math.round(c.month.perDay)));
     $('planClear').style.display = has ? '' : 'none';
     $('planErr').textContent = '';
     var t = pl.canSet === false ? 'This day has passed, so a plan here no longer changes the other days. '
       : 'Set what you mean to spend on this day. The rest of this month\u2019s budget is shared equally by the days without a plan. ';
-    if (pl.free !== null && pl.free !== undefined && pl.freeDays > 0) t += 'Now: ฿' + fmt(Math.round(pl.free)) + ' a day for ' + pl.freeDays + (pl.freeDays === 1 ? ' day' : ' days') + ' without a plan' + (pl.plannedDays ? ', ' + pl.plannedDays + ' planned.' : '.');
+    if (pl.free != null && pl.free !== undefined && pl.freeDays > 0) t += 'Now: ฿' + fmt(Math.round(pl.free)) + ' a day for ' + pl.freeDays + (pl.freeDays === 1 ? ' day' : ' days') + ' without a plan' + (pl.plannedDays ? ', ' + pl.plannedDays + ' planned.' : '.');
     if (pl.short > 0) t += ' The plans are ฿' + fmt(Math.round(pl.short)) + ' above what is left of the budget.';
     $('planHint').textContent = t;
     $('planScrim').className = 'scrim on';
