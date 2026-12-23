@@ -57,6 +57,7 @@ function applyMode() {
     --hero-bg:linear-gradient(140deg,#0A2769 0%,#1266E0 58%,#45A6FF 100%); --hero2-bg:linear-gradient(140deg,#0C2152 0%,#2456C4 100%);
     --hero-rule:transparent; --hero-btn:rgba(255,255,255,.16);
     --toast:#0A1B36; --toast-link:#9CCBFF;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17;
     --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
     --key-down:#D9E6F7;
   }
@@ -70,6 +71,7 @@ function applyMode() {
     --hero-rule:transparent; --hero-btn:rgba(255,255,255,.14);
     --pos:#49C99C; --pos-soft:#11352C; --neg:#FF7B70; --warn:#EDB25A; --warn-soft:#382B12;
     --tabs-bg:rgba(9,14,31,.94); --toast:#26335F; --toast-link:#A9BBFF;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
     --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
     --key-bg:#121A36; --key-down:#1E2950;
   }
@@ -169,6 +171,19 @@ function applyMode() {
   .link{border:0;background:none;padding:4px 0 0;font-size:12px;color:var(--accent);text-decoration:underline}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .pos{color:var(--pos)}.neg{color:var(--neg)}
+  button.stat{border:0;margin:0;text-align:left;color:inherit;font:inherit;background:none;min-width:0;border-radius:0}
+  button.stat:disabled{opacity:1}
+  .trio{display:flex;padding:10px 14px}.trio .cell{flex:1;min-width:0}.trio .cell+.cell{border-left:1px solid var(--line);padding-left:12px}
+  .trio .l{font-size:12px;color:var(--muted)}.trio .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .split{display:flex;gap:2px;height:8px;margin:10px 0 4px}.split i{display:block;min-width:2px;flex-basis:0}
+  .split i:first-child{border-radius:4px 0 0 4px}.split i:last-child{border-radius:0 4px 4px 0}
+  .s1{background:var(--s1)}.s2{background:var(--s2)}.s3{background:var(--s3)}.s4{background:var(--s4)}.s5{background:var(--s5)}.s6{background:var(--s6)}.sx{background:var(--faint)}
+  .row .t .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:1px}
+  .row .t .share{color:var(--muted);font-size:12px;margin-left:7px;font-variant-numeric:tabular-nums}
+  .scrim{position:fixed;inset:0;background:rgba(6,10,24,.5);display:none;align-items:flex-end;justify-content:center;z-index:8}
+  .scrim.on{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:480px;border-radius:var(--r-card) var(--r-card) 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheetttl{font-size:17px;font-weight:600}
   .tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--muted);font-weight:600}
   .tag.ok{background:var(--pos-soft);color:var(--pos)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
   .review{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;margin-bottom:8px}
@@ -245,7 +260,7 @@ function applyMode() {
       </div>
       <div class="stats">
         <div class="stat"><div class="l" id="dayLbl">Spent today</div><div class="v" id="daySpent">–</div></div>
-        <div class="stat"><div class="l">Can spend / day</div><div class="v" id="perDay">–</div></div>
+        <button class="stat" id="planBtn" type="button" aria-haspopup="dialog"><div class="l" id="perDayLbl">Can spend / day</div><div class="v" id="perDay">–</div></button>
       </div>
       <div class="sub" id="monthLine"></div>
     </div>
@@ -309,6 +324,12 @@ function applyMode() {
         <div class="stat"><div class="l">Unrealised P/L</div><div class="v" id="pfPl">–</div></div>
       </div>
       <div class="sub" id="pfLine"></div>
+    </div>
+
+    <div id="perfBox" style="display:none">
+      <h3><span id="perfTitle">Return</span><span class="hr" id="perfAsOf"></span></h3>
+      <div class="card trio" id="perf"></div>
+      <div class="hint" id="perfHint" style="margin-top:6px"></div>
     </div>
 
     <h3>Holdings</h3>
@@ -377,6 +398,16 @@ function applyMode() {
   <button class="tab" data-tab="bills"><span class="ic" data-i="bill"></span>Bills<span class="badge" id="bdgBills" style="display:none"></span></button>
   <button class="tab" data-tab="port"><span class="ic" data-i="chart"></span>Portfolio<span class="badge" id="bdgPort" style="display:none"></span></button>
 </div></nav>
+<div class="scrim" id="planScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+    <div class="sheetttl" id="planTitle">Plan for the day</div>
+    <div class="hint" id="planHint" style="padding:0;margin:4px 0 12px"></div>
+    <label class="hint" for="planAmt" style="padding:0">Amount to spend that day (THB)</label>
+    <input class="field" id="planAmt" type="text" inputmode="decimal" autocomplete="off" style="margin-top:4px">
+    <div class="err" id="planErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="planSave" type="button">Save plan</button><button class="btn" id="planClear" type="button">Remove plan</button><button class="btn" id="planCancel" type="button">Cancel</button></div>
+  </div>
+</div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
 
 <script>
@@ -772,8 +803,13 @@ var BOOT = null;
     $('dayLbl').textContent = c.date === c.today ? 'Spent today' : 'Spent that day';
     $('dayTitle').textContent = c.date === c.today ? "Today's entries" : 'Entries on ' + thDate(c.date, true);
     $('daySpent').textContent = '฿' + fmt(c.day.spent);
-    $('miniSum').textContent = c.inYear ? 'Spent ฿' + fmt(c.day.spent) + (c.month.perDay === null ? '' : ' · ฿' + fmt(Math.round(c.month.perDay)) + '/day') : 'Outside ' + c.year;
-    $('perDay').textContent = c.month.perDay === null ? '–' : '฿' + fmt(Math.round(c.month.perDay));
+    // A day with its own plan shows the plan; any other day shows what is left for the days without one.
+    var pl = c.plan || {}, planned = pl.amount !== null && pl.amount !== undefined;
+    var allow = planned ? pl.amount : c.month.perDay;
+    $('perDayLbl').textContent = planned ? 'Plan for this day' : 'Can spend / day';
+    $('miniSum').textContent = c.inYear ? 'Spent ฿' + fmt(c.day.spent) + (allow === null ? '' : ' · ฿' + fmt(Math.round(allow)) + (planned ? ' planned' : '/day')) : 'Outside ' + c.year;
+    $('perDay').textContent = allow === null ? '–' : (allow < 0 ? '−' : '') + '฿' + fmt(Math.abs(Math.round(allow)));
+    $('planBtn').disabled = !c.inYear || !c.plan;   // an older sheet script does not know plans yet
     $('monthLine').textContent = c.inYear ? ('This month ฿' + fmt(c.month.spent) + ' spent · ' + c.month.noSpend + ' no-spend ' + (c.month.noSpend === 1 ? 'day' : 'days'))
       : ('This file only takes ' + c.year + ' dates. Tap the date to pick a day in ' + c.year + '.');
     renderCats();
@@ -936,17 +972,51 @@ var BOOT = null;
   }
 
   /* ---------- portfolio view ---------- */
+  var SERIES = 6;   // colours in a fixed order; holdings past the sixth share one neutral
+  function signedPct(x) { return x === null || x === undefined ? '–' : (x > 0 ? '+' : (x < 0 ? '−' : '')) + fmt(Math.abs(x) * 100, 1) + '%'; }
+  function renderPerf(pf) {
+    $('perfBox').style.display = pf ? '' : 'none';
+    if (!pf) return;
+    $('perfTitle').textContent = 'Return since ' + thDate(pf.since, true);
+    $('perfAsOf').textContent = 'as of ' + thDate(pf.asOf, true);
+    var box = $('perf'); box.innerHTML = '';
+    [['Your stocks', pf.you], ['Nasdaq-100', pf.nasdaq], ['S&P 500', pf.sp]].forEach(function (x) {
+      var d = el('div', 'cell'); d.appendChild(el('div', 'l', x[0]));
+      d.appendChild(el('div', 'v' + (x[1] > 0 ? ' pos' : (x[1] < 0 ? ' neg' : '')), signedPct(x[1]))); box.appendChild(d);
+    });
+    $('perfHint').textContent = pf.days < 2 ? 'Tracking started on ' + thDate(pf.since, true) + '. A new point is added each morning; the chart is in the Performance tab of the sheet.'
+      : 'Your figure leaves out money you put in or took out, so it compares fairly with the indexes.';
+  }
   function renderPort() {
     var c = S.cfg, p = c.portfolio || {};
     $('fx').textContent = p.usdthb ? '1 USD = ' + fmt(p.usdthb, 2) + ' THB' : '';
     $('pfThb').textContent = p.totalThb === null ? '–' : '฿' + fmt(Math.round(p.totalThb));
     $('pfPl').textContent = p.unrealized === null ? '–' : (p.unrealized >= 0 ? '+' : '−') + '$' + fmt(Math.abs(p.unrealized), 2);
     $('pfLine').textContent = 'Stocks ' + usd(p.holdings) + ' · Cash ' + usd(p.cash) + ' · Cashed out this year ฿' + fmt(p.cashOutThb || 0);
+    renderPerf(c.performance);
     var h = $('holdings'); h.innerHTML = '';
     if (!(p.rows || []).length) h.appendChild(el('div', 'hint', 'No holdings in the Trades tab yet'));
+    // How the stocks split: one thin bar above the list; each row carries its colour and its share.
+    var parts = (p.rows || []).filter(function (r) { return r.value > 0; }), whole = parts.reduce(function (a, r) { return a + r.value; }, 0);
+    var hue = {}; parts.forEach(function (r, i) { hue[r.ticker] = i < SERIES ? 's' + (i + 1) : 'sx'; });
+    if (parts.length > 1 && whole > 0) {
+      var bar = el('div', 'split'); bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', 'Share of stocks: ' + parts.map(function (r) { return r.ticker + ' ' + Math.round(r.value / whole * 100) + '%'; }).join(', '));
+      var rest = 0;
+      parts.forEach(function (r, i) {
+        if (i >= SERIES) { rest += r.value; return; }
+        var seg = el('i', hue[r.ticker]); seg.style.flexGrow = String(r.value); bar.appendChild(seg);
+      });
+      if (rest > 0) { var o = el('i', 'sx'); o.style.flexGrow = String(rest); bar.appendChild(o); }
+      h.appendChild(bar);
+    }
     (p.rows || []).forEach(function (r) {
       var row = el('div', 'row'), g = el('div', 'grow');
-      g.appendChild(el('div', 't', r.ticker)); g.appendChild(el('div', 's', fmt(r.units, 7) + ' shares · avg cost ' + usd(r.avg)));
+      var name = el('div', 't');
+      if (parts.length > 1 && hue[r.ticker]) name.appendChild(el('i', 'sw ' + hue[r.ticker]));
+      name.appendChild(el('span', '', r.ticker));
+      if (whole > 0 && r.value > 0) name.appendChild(el('span', 'share', fmt(r.value / whole * 100, 0) + '%'));
+      g.appendChild(name); g.appendChild(el('div', 's', fmt(r.units, 7) + ' shares · avg cost ' + usd(r.avg)));
       var right = el('div', 'r'); right.appendChild(el('div', '', usd(r.value)));
       if (r.pl !== null) right.appendChild(el('div', 's ' + (r.pl >= 0 ? 'pos' : 'neg'), (r.pl >= 0 ? '+' : '−') + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct !== null ? ' (' + fmt(r.plPct * 100, 1) + '%)' : '')));
       row.appendChild(g); row.appendChild(right); h.appendChild(row);
@@ -1127,6 +1197,35 @@ var BOOT = null;
   $('prevDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() - 1); load(ymd(d)); });
   $('nextDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() + 1); load(ymd(d)); });
   $('dateInput').addEventListener('change', function () { if (this.value) load(this.value); });
+  function planOpen() {
+    var c = S.cfg; if (!c || !c.inYear) return;
+    var pl = c.plan || {}, has = pl.amount !== null && pl.amount !== undefined;
+    $('planTitle').textContent = 'Plan for ' + thDate(c.date);
+    $('planAmt').value = has ? String(pl.amount) : '';
+    $('planAmt').placeholder = c.month.perDay === null ? '' : String(Math.max(0, Math.round(c.month.perDay)));
+    $('planClear').style.display = has ? '' : 'none';
+    $('planErr').textContent = '';
+    var t = pl.canSet === false ? 'This day has passed, so a plan here no longer changes the other days. '
+      : 'Set what you mean to spend on this day. The rest of this month\u2019s budget is shared equally by the days without a plan. ';
+    if (pl.free !== null && pl.free !== undefined && pl.freeDays > 0) t += 'Now: ฿' + fmt(Math.round(pl.free)) + ' a day for ' + pl.freeDays + (pl.freeDays === 1 ? ' day' : ' days') + ' without a plan' + (pl.plannedDays ? ', ' + pl.plannedDays + ' planned.' : '.');
+    if (pl.short > 0) t += ' The plans are ฿' + fmt(Math.round(pl.short)) + ' above what is left of the budget.';
+    $('planHint').textContent = t;
+    $('planScrim').className = 'scrim on';
+  }
+  function planClose() { $('planScrim').className = 'scrim'; $('planAmt').blur(); }
+  function planSend(amount) {
+    $('planErr').textContent = '';
+    act(call('setDayPlan', { date: S.date, amount: amount }), 'planErr').then(function (st) { apply(st); planClose(); toast(amount === '' ? 'Plan removed' : 'Plan saved', true); }, function () {});
+  }
+  $('planBtn').addEventListener('click', planOpen);
+  $('planCancel').addEventListener('click', planClose);
+  $('planScrim').addEventListener('click', function (e) { if (e.target === $('planScrim')) planClose(); });
+  $('planClear').addEventListener('click', function () { planSend(''); });
+  $('planSave').addEventListener('click', function () {
+    var raw = $('planAmt').value.replace(/,/g, '').trim(), v = Number(raw);
+    if (raw === '' || !(v >= 0) || v > 10000000) { $('planErr').textContent = 'Enter an amount of 0 or more'; return; }
+    planSend(Math.round(v * 100) / 100);
+  });
   $('budgetEdit').addEventListener('click', function () { S.editBudget = !S.editBudget; $('budgetErr').textContent = ''; renderEntry(); });
   $('billEdit').addEventListener('click', function () { S.editBills = !S.editBills; $('billErr').textContent = ''; renderBills(); });
   $('nbAdd').addEventListener('click', function () {
