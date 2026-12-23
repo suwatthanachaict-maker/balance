@@ -492,10 +492,11 @@ function applyMode() {
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="limTitle">
     <div class="sheetttl" id="limTitle"></div>
     <div class="facts" id="limFacts"></div>
+    <div id="limNameBox"><label class="lb" for="limName">Card name</label><input class="field" id="limName" type="text" maxlength="30" autocomplete="off"></div>
     <label class="lb" for="limAmt">Credit limit (THB)</label>
     <input class="field" id="limAmt" type="text" inputmode="decimal" autocomplete="off">
     <div class="err" id="limErr" style="text-align:left"></div>
-    <div class="actions"><button class="btn fill" id="limSave" type="button">Save</button><button class="btn" id="limCancel" type="button">Close</button></div>
+    <div class="actions"><button class="btn fill" id="limSave" type="button">Save</button><button class="btn danger" id="limDel" type="button">Delete card</button><button class="btn" id="limCancel" type="button">Close</button></div>
   </div>
 </div>
 <div class="scrim" id="allocScrim">
@@ -1269,17 +1270,27 @@ var BOOT = null;
     [['Used', b2(x.used)], ['Limit', x.limit == null ? 'Not set' : b2(x.limit)], ['Left', x.left == null ? '–' : b2(x.left)]].forEach(function (f) {
       var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); });
     $('limAmt').value = x.limit == null ? '' : String(x.limit);
+    var card = x.type === 'Card';   // a card can be renamed and deleted here; pay-later lines are set in the Setup tab
+    $('limNameBox').style.display = card ? '' : 'none'; $('limDel').style.display = card ? '' : 'none'; $('limName').value = x.name;
     $('limScrim').className = 'scrim on';
   }
   function limClose() { $('limScrim').className = 'scrim'; $('limAmt').blur(); LIM = null; }
   $('limCancel').addEventListener('click', limClose);
+  $('limDel').addEventListener('click', function () {
+    var x = LIM;
+    $('limErr').textContent = '';
+    if (!x) return;
+    act(call('removeCard', { account: x.name, stateDate: S.date }), 'limErr').then(function (st) { limClose(); apply(st); toast('Deleted ' + x.name, true); }, function () {});
+  });
   $('limScrim').addEventListener('click', function (ev) { if (ev.target === $('limScrim')) limClose(); });
   $('limSave').addEventListener('click', function () {
     var raw = $('limAmt').value.replace(/,/g, '').trim(), v = Number(raw), x = LIM;
     $('limErr').textContent = '';
     if (!x) return;
     if (raw !== '' && !(v > 0)) { $('limErr').textContent = 'The limit is not valid'; return; }
-    act(call('setCreditLimit', { account: x.name, amount: raw === '' ? '' : v, stateDate: S.date }), 'limErr')
+    var send = { account: x.name, amount: raw === '' ? '' : v, stateDate: S.date };
+    if (x.type === 'Card') { send.name = $('limName').value.trim(); if (!send.name) { $('limErr').textContent = 'Enter the card\u2019s name'; return; } }
+    act(call('setCreditLimit', send), 'limErr')
       .then(function (st) { limClose(); apply(st); toast('Saved', true); }, function () {});
   });
   function trOpen(from, to) {
