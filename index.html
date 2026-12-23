@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Balance">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,28 +17,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
-// The look is chosen on this device and applied before the page paints. Only its own typeface is loaded.
-var LOOKS = {
-  tide:  { name: 'Tide',  dot: 'linear-gradient(140deg,#0A2769,#45A6FF)', bg: '#EFF4FB', font: 'Plus+Jakarta+Sans:wght@400;500;600;700' },
-  ink:   { name: 'Ink',   dot: '#0D1530', bg: '#F2F4F8', font: 'Instrument+Sans:wght@400;500;600;700' },
-  paper: { name: 'Paper', dot: '#FFFFFF', bg: '#FFFFFF', font: 'Geist:wght@400;500;600;700' }
-};
-function setLook(k, remember) {
-  if (!LOOKS[k]) k = 'tide';
-  document.documentElement.setAttribute('data-theme', k);
-  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', LOOKS[k].bg);
-  if (!document.getElementById('font-' + k)) {
-    var l = document.createElement('link'); l.id = 'font-' + k; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=' + LOOKS[k].font + '&display=swap';
-    document.head.appendChild(l);
-  }
-  if (remember) { try { localStorage.setItem('bs2027.look', k); } catch (e) { /* storage not available */ } }
+// The app follows the phone: Tide in Light mode, Night in Dark mode. Applied before the page paints.
+var MODES = { tide: '#EFF4FB', night: '#090E1F' };
+function applyMode() {
+  var dark = false;
+  try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { /* no media queries: stay light */ }
+  var k = dark ? 'night' : 'tide';
+  if (document.documentElement.getAttribute('data-theme') !== k) document.documentElement.setAttribute('data-theme', k);
+  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', MODES[k]);
   return k;
 }
-(function () { var k = 'tide'; try { k = localStorage.getItem('bs2027.look') || k; } catch (e) { /* storage not available */ } setLook(k, false); })();
+(function () {
+  applyMode();
+  var l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+  document.head.appendChild(l);
+  // Follows a change while the app is open, such as the phone switching at sunset.
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyMode); } catch (e) { /* older browsers */ }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) applyMode(); });
+  try { localStorage.removeItem('bs2027.look'); } catch (e) { /* storage not available */ }
+})();
 </script>
 <style>
-  /* Three looks share one layout. Tokens only: a look never changes where things are. */
+  /* Two modes share one layout: Tide in Light mode, Night in Dark mode. :root holds the shared base tokens. */
   :root{
     --font:'Instrument Sans',-apple-system,'Helvetica Neue','Thonburi',sans-serif;
     --bg:#F2F4F8; --card:#FFFFFF; --ink:#0D1530; --muted:#5B6480; --line:#DCE1EB; --soft:#E7EBF2; --faint:#B4BCCD;
@@ -58,14 +60,18 @@ function setLook(k, remember) {
     --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
     --key-down:#D9E6F7;
   }
-  html[data-theme=paper]{
-    --font:'Geist',-apple-system,'Helvetica Neue','Thonburi',sans-serif;
-    --bg:#FFFFFF; --card:#FFFFFF; --ink:#14171F; --muted:#666D7A; --line:#E2E4E9; --soft:#F1F2F5; --faint:#B7BBC4;
-    --accent:#1D4F91; --accent-2:#2E6CB8; --accent-soft:#E5EEF8; --accent-dim:#AFC3DB;
-    --hero-bg:transparent; --hero2-bg:transparent; --hero-ink:#14171F; --hero-sub:#666D7A; --hero-rule:#E2E4E9; --hero-btn:#F1F2F5;
-    --toast:#14171F; --toast-link:#9CC2F0;
-    --r-hero:0px; --r-tile:8px; --r-key:8px; --r-card:10px; --r-field:8px;
-    --key-bg:transparent; --key-line:#E2E4E9; --key-down:#F1F2F5;
+  /* Night keeps Tide's shapes and typeface and takes Ink's navy and cobalt onto a dark ground. */
+  html[data-theme=night]{
+    color-scheme:dark;
+    --font:'Plus Jakarta Sans',-apple-system,'Helvetica Neue','Thonburi',sans-serif;
+    --bg:#090E1F; --card:#121A36; --ink:#EDF1FA; --muted:#98A4C3; --line:#252F50; --soft:#1A2342; --faint:#56628C;
+    --accent:#5477F5; --accent-2:#7B97FF; --accent-soft:#1B2960; --on-accent:#FFFFFF; --accent-dim:#27336A;
+    --hero-bg:linear-gradient(140deg,#131C45 0%,#1E3AA8 62%,#2F55DC 100%); --hero2-bg:linear-gradient(140deg,#111938 0%,#1B2F86 100%);
+    --hero-rule:transparent; --hero-btn:rgba(255,255,255,.14);
+    --pos:#49C99C; --pos-soft:#11352C; --neg:#FF7B70; --warn:#EDB25A; --warn-soft:#382B12;
+    --tabs-bg:rgba(9,14,31,.94); --toast:#26335F; --toast-link:#A9BBFF;
+    --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
+    --key-bg:#121A36; --key-down:#1E2950;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{overflow-anchor:none}
@@ -101,13 +107,9 @@ function setLook(k, remember) {
   .stat .l{font-size:11.5px;color:var(--hero-sub)}
   .stat .v{font-size:21px;font-weight:600;line-height:1.25;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
   .sub{font-size:12px;color:var(--hero-sub);margin-top:7px;line-height:1.45}
-  html[data-theme=tide] .stats{border-top:0;gap:8px}
-  html[data-theme=tide] .stat{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 12px 7px}
-  html[data-theme=tide] .stat+.stat{border-left:0;padding-left:12px}
-  html[data-theme=paper] .hero{padding:4px 0 12px;border-bottom:1px solid var(--line)}
-  html[data-theme=paper] .sticky.compact .hero{padding:2px 0 8px}
-  html[data-theme=paper] .stats{border-top:0;margin-top:4px}
-  html[data-theme=paper] .stat .v{font-size:24px}
+  html[data-theme=tide] .stats,html[data-theme=night] .stats{border-top:0;gap:8px}
+  html[data-theme=tide] .stat,html[data-theme=night] .stat{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 12px 7px}
+  html[data-theme=tide] .stat+.stat,html[data-theme=night] .stat+.stat{border-left:0;padding-left:12px}
 
   .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:var(--r-field);padding:3px;margin:4px 0 0}
   .seg button{border:0;background:none;border-radius:calc(var(--r-field) - 3px);padding:6px 0;font-size:14px;color:var(--muted)}
@@ -152,7 +154,6 @@ function setLook(k, remember) {
   .row.editing .t{color:var(--accent);font-weight:600}
   .hint{font-size:13px;color:var(--muted);padding:0 4px;line-height:1.55}
   .card{background:var(--card);border-radius:var(--r-card);padding:6px 14px}
-  html[data-theme=paper] .card,html[data-theme=paper] details{border:1px solid var(--line)}
   .row{padding:10px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
   .row:last-child{border-bottom:0}.row .grow{flex:1;min-width:0}
   .row .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .s{font-size:12px;color:var(--muted)}
@@ -201,17 +202,12 @@ function setLook(k, remember) {
   .pair p,.pair ol{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0 0 16px}
   .pair ol{padding-left:20px}.pair li{margin-bottom:6px}
   textarea.field{min-height:104px;font-size:13px;line-height:1.45;word-break:break-all;resize:none;display:block}
-  .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .look{border:1px solid var(--line);background:var(--card);border-radius:var(--r-field);padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:8px;min-width:0}
-  .look i{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.08)}
-  .look.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
   @media (prefers-reduced-motion:reduce){.toast,.busy,.busy.on{transition:none}}
 
   /* Phones with a short visible area (an iPhone 13 in Safari shows about 664px): fit the whole keypad without scrolling. */
   @media (max-height:720px){
     .hero .sub{display:none}
     .stat .v{font-size:18px}
-    html[data-theme=paper] .stat .v{font-size:20px}
     .seg button{padding:5px 0}
     .key{height:44px}
     .amount{min-height:40px}.amount .num{font-size:34px}
@@ -275,8 +271,6 @@ function setLook(k, remember) {
     <div class="hint" id="budgetHint" style="display:none;margin-top:6px">Changes here apply to this month only. Leave a box empty to use the amount from the Setup tab. Group names and which category belongs to which group are set in the Setup tab.</div>
     <div class="err" id="budgetErr"></div>
 
-    <h3><span style="font-size:14px">Look</span></h3>
-    <div class="looks" id="looks"></div>
     <div id="unpairRow" style="display:none;margin-top:18px;text-align:center"><button class="link" id="unpair" type="button">Disconnect this phone</button></div>
   </section>
 
@@ -1130,16 +1124,6 @@ var BOOT = null;
   buildPad();
   $('prevDay').appendChild(icon('prev')); $('nextDay').appendChild(icon('next'));
   Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (n) { n.appendChild(icon(n.getAttribute('data-i'))); });
-  function paintLooks() {
-    var cur = document.documentElement.getAttribute('data-theme'), box = $('looks'); box.innerHTML = '';
-    Object.keys(LOOKS).forEach(function (k) {
-      var b = el('button', 'look' + (k === cur ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', k === cur ? 'true' : 'false');
-      var dot = el('i'); dot.style.background = LOOKS[k].dot; b.appendChild(dot); b.appendChild(el('span', '', LOOKS[k].name));
-      b.addEventListener('click', function () { setLook(k, true); paintLooks(); });
-      box.appendChild(b);
-    });
-  }
-  paintLooks();
   $('prevDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() - 1); load(ymd(d)); });
   $('nextDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() + 1); load(ymd(d)); });
   $('dateInput').addEventListener('change', function () { if (this.value) load(this.value); });
