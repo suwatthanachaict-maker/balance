@@ -354,6 +354,8 @@ function applyMode() {
     <h3>Savings</h3>
     <div class="card" id="acSaveList"></div>
     <div id="acCreditBox"><h3>Pay later</h3><div class="card trio" id="acCreditSum"></div><div class="card" id="acCreditList" style="margin-top:8px"></div></div>
+    <h3><span style="font-size:14px">Credit cards</span><button class="hbtn" id="cardAdd" type="button">Add card</button></h3>
+    <div class="card" id="acCardList"></div>
     <h3>Transfers</h3>
     <div class="card" id="trList"></div>
   </section>
@@ -472,9 +474,18 @@ function applyMode() {
 </div>
 <div class="scrim" id="payScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle">
-    <div class="sheetttl" id="payTitle">Pay later with</div>
+    <div class="sheetttl" id="payTitle">Paid with</div>
     <div id="payList"></div>
     <div class="actions"><button class="btn" id="payCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="scrim" id="cardScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+    <div class="sheetttl" id="cardTitle">Add card</div>
+    <label class="lb" for="cardName">Card name</label>
+    <input class="field" id="cardName" type="text" maxlength="30" autocomplete="off">
+    <div class="err" id="cardErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="cardSave" type="button">Add</button><button class="btn" id="cardCancel" type="button">Cancel</button></div>
   </div>
 </div>
 <div class="scrim" id="limScrim">
@@ -970,7 +981,7 @@ var BOOT = null;
         var pct = b.budget ? Math.min(100, b.spent / b.budget * 100) : (b.spent > 0 ? 100 : 0);
         var col = b.spent > b.budget ? 'var(--neg)' : (pct > 80 ? 'var(--warn)' : 'var(--accent)');
         r = el('div'); r.style.padding = '8px 0'; r.style.borderBottom = '1px solid var(--line)';
-        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : ''))); top.appendChild(el('span', '', '฿' + fmt(b.spent) + ' / ' + fmt(b.budget)));
+        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : '') + (b.credit ? ' · credit' : ''))); top.appendChild(el('span', '', '฿' + fmt(b.spent) + ' / ' + fmt(b.budget)));
         var bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; fill.style.background = col; bar.appendChild(fill);
         r.appendChild(top); r.appendChild(bar);
       }
@@ -997,11 +1008,12 @@ var BOOT = null;
   // Under the categories: the account this entry comes out of, and what is in it.
   function acctOf(name) { var a = S.cfg && S.cfg.accounts; return a ? a.list.filter(function (x) { return x.name === name; })[0] : null; }
   function baht(x) { return (x < 0 ? '−' : '') + '฿' + fmt(Math.abs(x), Math.abs(x) % 1 ? 2 : 0); }
+  function isCr(a) { return a.type === 'Credit' || a.type === 'Card'; }   // pay-later lines and credit cards
   function b2(x) { return (x < 0 ? '−' : '') + '฿' + fmt(Math.abs(x), 2); }
   // A category that is paid with a pay-later line can use any of them: the lines to choose from, and the one in use.
   function payLines(catName) {
     var c = S.cfg, cat = c && c.accounts ? c.categories.filter(function (x) { return x.name === catName; })[0] : null, a = cat && acctOf(cat.account);
-    return a && a.type === 'Credit' ? c.accounts.list.filter(function (x) { return x.type === 'Credit'; }) : [];
+    return a && isCr(a) ? c.accounts.list.filter(isCr) : [];
   }
   function payFor(catName) {
     var lines = payLines(catName), cat;
@@ -1017,7 +1029,7 @@ var BOOT = null;
       var row = el('div', 'row tap'), g = el('div', 'grow');
       g.appendChild(el('div', 't' + (a.name === now ? ' strong' : ''), a.name)); g.appendChild(el('div', 's', usedLine(a)));
       row.appendChild(g); if (a.name === now) row.appendChild(el('span', 'pick', 'Selected')); row.appendChild(el('span', 'chev', '›'));
-      tappable(row, 'Pay later with ' + a.name, function () { S.payFrom = a.name; payClose(); paintPaid(); });
+      tappable(row, 'Paid with ' + a.name, function () { S.payFrom = a.name; payClose(); paintPaid(); });
       box.appendChild(row);
     });
     $('payScrim').className = 'scrim on';
@@ -1030,7 +1042,7 @@ var BOOT = null;
     if (c && c.accounts && S.category) {
       if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = i.name + ' · ' + baht(i.balance); }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
-        if (a && a.type === 'Credit') t = a.name + ' · ' + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' left');
+        if (a && isCr(a)) t = a.name + ' · ' + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' left');
         else if (a) t = a.name + ' · ' + baht(a.balance); }
     }
     $('paidHint').textContent = t;
@@ -1086,7 +1098,7 @@ var BOOT = null;
       var hit = c.day.items.filter(function (x) { return x.category === item.category; })[0];
       if (hit) hit.amount += item.amount;
       else { var cat = c.categories.filter(function (x) { return x.name === item.category; })[0]; c.day.items.push({ category: item.category, amount: item.amount }); }
-      c.day.spent += item.amount; c.month.spent += item.amount;
+      if (!item.account) { c.day.spent += item.amount; c.month.spent += item.amount; }   // bought on credit: spending when its bill is paid
     }
     S.lastId = item.id; S.amount = ''; $('note').value = '';
     var label = item.kind === 'income' ? 'Income' : item.category;
@@ -1213,7 +1225,9 @@ var BOOT = null;
     [['Used', b2(cr.used)], ['Left', cr.left == null ? '–' : b2(cr.left)], ['Limit', cr.limit == null ? 'Not set' : b2(cr.limit)]].forEach(function (x, i) {
       var cell = el('div', 'cell'); cell.appendChild(el('div', 'l', x[0])); cell.appendChild(el('div', 'v' + (i === 1 && cr.left != null && cr.left < 0 ? ' neg' : ''), x[1])); sumBox.appendChild(cell);
     });
-    lines.forEach(function (x) {
+    var cards = a.list.filter(function (x) { return x.type === 'Card'; }), cardBox = $('acCardList'); cardBox.innerHTML = '';
+    if (!cards.length) cardBox.appendChild(el('div', 'hint', 'No cards yet'));
+    lines.concat(cards).forEach(function (x) {
       var row = el('div', 'row tap'), g = el('div', 'grow'), right = el('div', 'r');
       g.appendChild(el('div', 't', x.name));
       if (x.limit != null) g.appendChild(el('div', 's', 'Limit ' + b2(x.limit)));
@@ -1224,7 +1238,7 @@ var BOOT = null;
       if (x.left != null) right.appendChild(el('div', 's' + (x.left < 0 ? ' neg' : ''), b2(x.left) + ' left'));
       row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev', '›'));
       tappable(row, x.name + ', ' + usedLine(x) + '. Set the limit', function () { limOpen(x); });
-      box.appendChild(row);
+      (x.type === 'Card' ? cardBox : box).appendChild(row);
     });
     var tl = $('trList'); tl.innerHTML = '';
     if (!a.transfers.length) tl.appendChild(el('div', 'hint', 'No transfers yet'));
@@ -1239,6 +1253,16 @@ var BOOT = null;
       tl.appendChild(row);
     });
   }
+  function cardClose() { $('cardScrim').className = 'scrim'; $('cardName').blur(); }
+  $('cardAdd').addEventListener('click', function () { $('cardName').value = ''; $('cardErr').textContent = ''; $('cardScrim').className = 'scrim on'; });
+  $('cardCancel').addEventListener('click', cardClose);
+  $('cardScrim').addEventListener('click', function (ev) { if (ev.target === $('cardScrim')) cardClose(); });
+  $('cardSave').addEventListener('click', function () {
+    var name = $('cardName').value.trim();
+    $('cardErr').textContent = '';
+    if (!name) { $('cardErr').textContent = 'Enter the card\u2019s name'; return; }
+    act(call('addCard', { name: name, stateDate: S.date }), 'cardErr').then(function (st) { cardClose(); apply(st); toast('Added ' + name, true); }, function () {});
+  });
   var LIM = null;
   function limOpen(x) {
     LIM = x; $('limTitle').textContent = x.name; $('limErr').textContent = '';
