@@ -263,12 +263,7 @@ function applyMode() {
 <div class="busy" id="busy"></div>
 <section class="pair" id="pair" style="display:none">
   <h1>Connect to your sheet</h1>
-  <p>This phone needs a pairing code once. The code is made on the sign-in page of your sheet, where only your Google account gets in.</p>
-  <ol>
-    <li>Open your sheet's sign-in link in Safari and go to Portfolio.</li>
-    <li>Under "Phone app", tap Create pairing code, then Copy.</li>
-    <li>Come back here, paste the code below and tap Connect.</li>
-  </ol>
+  <p>Paste the pairing code from your sheet's sign-in page (Portfolio, Phone app).</p>
   <textarea class="field" id="pairCode" placeholder="Paste the pairing code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
   <div class="err" id="pairErr"></div>
   <button class="btn fill" id="pairGo" type="button" style="width:100%;padding:12px">Connect</button>
@@ -313,7 +308,7 @@ function applyMode() {
 
     <h3><span style="font-size:14px">Budget this month</span><span class="hr"><span id="budgetSum"></span><button class="hbtn" id="budgetEdit" type="button">Edit</button></span></h3>
     <div class="card" id="budgets"></div>
-    <div class="hint" id="budgetHint" style="display:none;margin-top:6px">Changes here apply to this month only. Leave a box empty to use the amount from the Setup tab. Group names and which category belongs to which group are set in the Setup tab.</div>
+    <div class="hint" id="budgetHint" style="display:none;margin-top:6px">This month only. Empty uses the Setup amount.</div>
     <div class="err" id="budgetErr"></div>
 
     <div id="unpairRow" style="display:none;margin-top:18px;text-align:center"><button class="link" id="unpair" type="button">Disconnect this phone</button></div>
@@ -327,7 +322,6 @@ function applyMode() {
         <div class="stat"><div class="l">Unpaid</div><div class="v" id="billsUnpaid">–</div></div>
         <div class="stat"><div class="l">Paid</div><div class="v" id="billsPaid">–</div></div>
       </div>
-      <div class="sub">Tap the circle once a bill is paid. The amount goes to the Bill column on its due date.</div>
     </div>
     <h3><span style="font-size:14px">Bills by due date</span><button class="hbtn" id="billEdit" type="button">Edit</button></h3>
     <div class="card" id="bills"></div>
@@ -339,7 +333,6 @@ function applyMode() {
         <div class="addrow"><input class="field" id="nbDue" type="date" aria-label="Due date"><input class="field" id="nbAmount" inputmode="decimal" placeholder="0.00" aria-label="Amount" style="text-align:right"></div>
         <div class="actions"><button class="btn fill" id="nbAdd" type="button">Add bill</button><button class="btn" id="billRestore" type="button" style="display:none"></button></div>
       </details>
-      <div class="hint" style="margin-top:8px">Removing a bill here takes it out of this month only. Bills that repeat every month are set in the Setup tab.</div>
     </div>
     <h3>Income this month</h3>
     <div class="card" id="incomes"></div>
@@ -360,11 +353,9 @@ function applyMode() {
     <div class="card" id="acSpendList"></div>
     <h3>Savings</h3>
     <div class="card" id="acSaveList"></div>
-    <div id="acCreditBox"><h3>Pay later</h3><div class="card trio" id="acCreditSum"></div><div class="card" id="acCreditList" style="margin-top:8px"></div>
-      <div class="hint" style="margin-top:6px">Tap a line to set this month's limit or to pay it off.</div></div>
+    <div id="acCreditBox"><h3>Pay later</h3><div class="card trio" id="acCreditSum"></div><div class="card" id="acCreditList" style="margin-top:8px"></div></div>
     <h3>Transfers</h3>
     <div class="card" id="trList"></div>
-    <div class="hint" id="acHint" style="margin-top:6px"></div>
   </section>
 
   <section class="view" id="view-port">
@@ -380,7 +371,6 @@ function applyMode() {
     <div id="perfBox" style="display:none">
       <h3><span id="perfTitle">Return</span><span class="hr" id="perfAsOf"></span></h3>
       <div class="card trio" id="perf"></div>
-      <div class="hint" id="perfHint" style="margin-top:6px"></div>
     </div>
 
     <h3>Holdings</h3>
@@ -401,7 +391,7 @@ function applyMode() {
     <div id="dimeDocs">
     <h3>Documents from Dime emails <span id="dimeCount"></span></h3>
     <div id="pwBox" class="card" style="padding:12px 14px">
-      <div class="hint" style="padding:0">Enter the Dime PDF password once (date of birth, 8 digits, DDMMYYYY). It is stored only in your own Google account.</div>
+      <div class="hint" style="padding:0">Dime PDF password: date of birth, DDMMYYYY.</div>
       <div style="display:flex;gap:8px;margin-top:8px"><input class="field" id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="DDMMYYYY" maxlength="16"><button class="btn fill" id="pwSave">Save</button></div>
     </div>
     <div class="actions" style="margin:8px 0">
@@ -415,7 +405,7 @@ function applyMode() {
     <div id="dimeLink" style="display:none">
       <h3><span style="font-size:14px">Documents from Dime emails</span></h3>
       <div class="card" style="padding:12px 14px">
-        <div class="hint" style="padding:0">Confirmation notes and statements are read on the sign-in page of your sheet, because they come from your Gmail.</div>
+        <div class="hint" style="padding:0">Dime documents are read on the sheet's sign-in page.</div>
         <div class="actions"><a class="btn" id="ownerLink" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Open the sign-in page</a></div>
       </div>
     </div>
@@ -442,7 +432,7 @@ function applyMode() {
     <div id="pairOwner" style="display:none">
       <h3><span style="font-size:14px">Phone app</span></h3>
       <div class="card" style="padding:12px 14px">
-        <div class="hint" style="padding:0">The full-screen app on your phone connects with a pairing code. Making a new code disconnects a phone paired before.</div>
+        <div class="hint" style="padding:0">A new code disconnects the phone paired before.</div>
         <div class="actions"><button class="btn fill" id="pairMake" type="button">Create pairing code</button><button class="btn" id="pairCopy" type="button" style="display:none">Copy</button><a class="btn" id="appLink" target="_blank" rel="noopener" style="display:none;text-decoration:none;color:inherit">Open the app page</a></div>
         <textarea class="field" id="pairOut" readonly style="display:none;margin-top:10px" aria-label="Pairing code"></textarea>
         <div class="err" id="pairOwnerErr" style="text-align:left"></div>
@@ -483,7 +473,6 @@ function applyMode() {
 <div class="scrim" id="payScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle">
     <div class="sheetttl" id="payTitle">Pay later with</div>
-    <div class="hint" id="paySub" style="padding:0;margin:4px 0 6px"></div>
     <div id="payList"></div>
     <div class="actions"><button class="btn" id="payCancel" type="button">Cancel</button></div>
   </div>
@@ -493,9 +482,9 @@ function applyMode() {
     <div class="sheetttl" id="limTitle"></div>
     <div class="facts" id="limFacts"></div>
     <label class="lb" for="limAmt">Credit limit (THB)</label>
-    <input class="field" id="limAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Not set">
+    <input class="field" id="limAmt" type="text" inputmode="decimal" autocomplete="off">
     <div class="err" id="limErr" style="text-align:left"></div>
-    <div class="actions"><button class="btn fill" id="limSave" type="button">Save limit</button><button class="btn" id="limPay" type="button">Pay it off</button><button class="btn" id="limCancel" type="button">Close</button></div>
+    <div class="actions"><button class="btn fill" id="limSave" type="button">Save</button><button class="btn" id="limCancel" type="button">Close</button></div>
   </div>
 </div>
 <div class="scrim" id="allocScrim">
@@ -849,7 +838,7 @@ var BOOT = null;
   function paintQueue() {
     var q = qGet();
     $('queue').className = 'queue' + (q.length && !S.flushing ? ' show' : '');
-    $('queueMsg').textContent = q.length + (q.length === 1 ? ' entry' : ' entries') + ' waiting to be sent (not in the sheet yet)';
+    $('queueMsg').textContent = q.length + (q.length === 1 ? ' entry' : ' entries') + ' waiting to be sent';
   }
   function flush() {
     var q = qGet();
@@ -923,7 +912,7 @@ var BOOT = null;
   function renderEntry() {
     var c = S.cfg;
     $('dateLabel').textContent = thDate(c.date);
-    $('dateSub').textContent = c.date === c.today ? 'Today · tap for the calendar' : (c.todayInYear === false && c.inYear ? 'Today is outside ' + c.year + ' · tap for the calendar' : 'Tap to pick a date');
+    $('dateSub').textContent = c.date === c.today ? 'Today' : '';
     $('dayLbl').textContent = c.date === c.today ? 'Spent today' : 'Spent that day';
     $('dayTitle').textContent = c.date === c.today ? "Today's entries" : 'Entries on ' + thDate(c.date, true);
     $('daySpent').textContent = '฿' + fmt(c.day.spent);
@@ -961,7 +950,7 @@ var BOOT = null;
     $('budgetEdit').textContent = S.editBudget ? 'Done' : 'Edit'; $('budgetEdit').style.display = c.inYear && c.budgets.length ? '' : 'none';
     $('budgetHint').style.display = S.editBudget ? '' : 'none';
     var shown = c.budgets.filter(function (b) { return S.editBudget || b.budget != null; });
-    if (!shown.length) bud.appendChild(el('div', 'hint', c.budgets.length ? 'No budgets yet. Tap Edit to set one for this month.' : 'No budget groups in the Setup tab yet'));
+    if (!shown.length) bud.appendChild(el('div', 'hint', c.budgets.length ? 'No budgets yet' : 'No budget groups in the Setup tab yet'));
     shown.forEach(function (b) {
       var r;
       if (S.editBudget) {
@@ -998,11 +987,10 @@ var BOOT = null;
     if (m.carried) from.push('Carried over ฿' + fmt(m.carried));
     (c.income || []).forEach(function (i) { if (i.amount) from.push(i.label + ' ฿' + fmt(i.amount)); });
     if (m.fromDime) from.push('From Dime ฿' + fmt(m.fromDime));
-    [['Money in', m.income, from.join(' · ') || 'No income entered yet', ''], ['Spent', m.spent, m.noSpend + (m.noSpend === 1 ? ' day' : ' days') + ' without spending', ''],
-      ['Left', m.remaining, 'Money in less spent', m.remaining < 0 ? ' neg' : ' strong']]
-      .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, 'Moved to savings and Dime this month', '']] : []).forEach(function (x) {
+    [['Money in', m.income, from.join(' · '), ''], ['Spent', m.spent, '', ''], ['Left', m.remaining, '', m.remaining < 0 ? ' neg' : ' strong']]
+      .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '', '']] : []).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
-      g.appendChild(el('div', 't', x[0])); g.appendChild(el('div', 's multi', x[2]));
+      g.appendChild(el('div', 't', x[0])); if (x[2]) g.appendChild(el('div', 's multi', x[2]));
       row.appendChild(g); row.appendChild(el('div', 'r' + x[3], (x[1] < 0 ? '−' : '') + '฿' + fmt(Math.abs(x[1])))); box.appendChild(row);
     });
   }
@@ -1025,7 +1013,6 @@ var BOOT = null;
   function usedLine(a) { return b2(a.used) + ' used' + (a.limit == null ? '' : ' of ' + b2(a.limit) + ' · ' + b2(a.left) + ' left'); }
   function payOpen(catName) {
     var box = $('payList'), now = payFor(catName); box.innerHTML = '';
-    $('paySub').textContent = 'Which one is this ' + catName + ' entry on?';
     payLines(catName).forEach(function (a) {
       var row = el('div', 'row tap'), g = el('div', 'grow');
       g.appendChild(el('div', 't' + (a.name === now ? ' strong' : ''), a.name)); g.appendChild(el('div', 's', usedLine(a)));
@@ -1041,10 +1028,10 @@ var BOOT = null;
   function paintPaid() {
     var c = S.cfg, t = '';
     if (c && c.accounts && S.category) {
-      if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = 'Goes into ' + i.name + ' · ' + baht(i.balance) + ' there'; }
+      if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = i.name + ' · ' + baht(i.balance); }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
-        if (a && a.type === 'Credit') t = 'Pay later with ' + a.name + ' · ' + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' left');
-        else if (a) t = 'Paid from ' + a.name + (a.refill ? ' · refilled from ' + a.refill + ' when empty' : '') + ' · ' + baht(a.balance) + ' there'; }
+        if (a && a.type === 'Credit') t = a.name + ' · ' + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' left');
+        else if (a) t = a.name + ' · ' + baht(a.balance); }
     }
     $('paidHint').textContent = t;
   }
@@ -1125,8 +1112,8 @@ var BOOT = null;
     $('billsUnpaid').textContent = '฿' + fmt(Math.round(c.billsUnpaid));
     $('billsPaid').textContent = '฿' + fmt(Math.round(paid));
     $('bdgBills').style.display = unpaidCount ? '' : 'none'; $('bdgBills').textContent = unpaidCount;
-    if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a day in ' + c.year + ' on the Entry tab first')); }
-    else if (!c.bills.length) box.appendChild(el('div', 'hint', 'No bills this month. Tap Edit to add one.'));
+    if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a day in ' + c.year)); }
+    else if (!c.bills.length) box.appendChild(el('div', 'hint', 'No bills this month'));
     $('billEdit').textContent = S.editBills ? 'Done' : 'Edit'; $('billEdit').style.display = c.inYear ? '' : 'none';
     $('billTools').style.display = S.editBills && c.inYear ? '' : 'none';
     var first = c.date.slice(0, 8) + '01', lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), last = c.date.slice(0, 8) + ('0' + lastDay).slice(-2);
@@ -1138,7 +1125,11 @@ var BOOT = null;
       var row = el('div', 'row' + (b.paid ? ' paid' : '') + (late ? ' late' : ''));
       var chk = el('button', 'check' + (b.paid ? ' on' : '')); chk.type = 'button'; if (b.paid) chk.appendChild(icon('check'));
       chk.setAttribute('aria-label', (b.paid ? 'Mark unpaid: ' : 'Mark paid: ') + b.name);
-      chk.addEventListener('click', function () { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, paid: !b.paid }), 'billErr').then(apply, function () {}); });
+      chk.addEventListener('click', function () {
+        var send = { date: S.date, row: b.row, paid: !b.paid };
+        if (b.auto && !b.paid) send.amount = b.amount;   // a pay-later bill is paid at the amount shown
+        $('billErr').textContent = ''; act(call('setBill', send), 'billErr').then(apply, function () {});
+      });
       var mid = el('div', 'grow'); mid.appendChild(el('div', 't', b.name));
       if (S.editBills && !b.paid) {
         var di = el('input', 'datemini'); di.type = 'date'; di.value = b.due || ''; di.min = first; di.max = last; di.setAttribute('aria-label', 'Due date for ' + b.name);
@@ -1154,8 +1145,8 @@ var BOOT = null;
       inp.setAttribute('aria-label', 'Amount for ' + b.name);
       inp.addEventListener('change', function () {
         var v = Number(String(inp.value).replace(/,/g, ''));
-        if (inp.value === '' ) v = 0;
-        if (isNaN(v) || v < 0) { $('billErr').textContent = 'The amount for ' + b.name + ' is not valid'; return; }
+        if (inp.value === '' ) v = b.account ? '' : 0;
+        if (v !== '' && (isNaN(v) || v < 0)) { $('billErr').textContent = 'The amount for ' + b.name + ' is not valid'; return; }
         $('billErr').textContent = '';
         act(call('setBill', { date: S.date, row: b.row, amount: v }), 'billErr').then(apply, function () {});
       });
@@ -1206,13 +1197,12 @@ var BOOT = null;
         var row = el('div', 'row'), g = el('div', 'grow');
         g.appendChild(el('div', 't', x.name));
         var sub = [];
-        if (x.name === a.incomeTo) sub.push('Income comes in here');
-        if (x.refill) sub.push('Refilled from ' + x.refill + (x.refilled ? ' · ' + b2(x.refilled) + ' this year' : ''));
-        if (pays(x).length) sub.push('Pays ' + pays(x).join(', '));
+        if (x.name === a.incomeTo) sub.push('Income');
+        if (pays(x).length) sub.push(pays(x).join(', '));
+        if (x.refill) sub.push('from ' + x.refill);
         if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
         row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); box.appendChild(row);
       });
-      if (!box.children.length) box.appendChild(el('div', 'hint', 'None'));
     };
     fill('acSpendList', 'Spending');
     fill('acSaveList', 'Saving');
@@ -1226,14 +1216,14 @@ var BOOT = null;
     lines.forEach(function (x) {
       var row = el('div', 'row tap'), g = el('div', 'grow'), right = el('div', 'r');
       g.appendChild(el('div', 't', x.name));
-      g.appendChild(el('div', 's multi', (x.limit == null ? 'No limit set' : 'Limit ' + b2(x.limit)) + (pays(x).length ? ' · usual for ' + pays(x).join(', ') : '')));
+      if (x.limit != null) g.appendChild(el('div', 's', 'Limit ' + b2(x.limit)));
       if (x.limit != null) {
         var bar = el('div', 'bar'), f = el('i', x.left < 0 ? 'over' : 'cr'); f.style.width = Math.max(0, Math.min(100, x.used / x.limit * 100)) + '%'; bar.appendChild(f); g.appendChild(bar);
       }
       right.appendChild(el('div', '', b2(x.used) + ' used'));
-      right.appendChild(el('div', 's' + (x.left != null && x.left < 0 ? ' neg' : ''), x.left == null ? (x.balance > 0 ? b2(x.balance) + ' in credit' : 'Set a limit') : b2(x.left) + ' left'));
+      if (x.left != null) right.appendChild(el('div', 's' + (x.left < 0 ? ' neg' : ''), b2(x.left) + ' left'));
       row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev', '›'));
-      tappable(row, x.name + ', ' + usedLine(x) + '. Set the limit or pay it off', function () { limOpen(x); });
+      tappable(row, x.name + ', ' + usedLine(x) + '. Set the limit', function () { limOpen(x); });
       box.appendChild(row);
     });
     var tl = $('trList'); tl.innerHTML = '';
@@ -1248,7 +1238,6 @@ var BOOT = null;
       });
       tl.appendChild(row);
     });
-    $('acHint').textContent = 'Balances start from the 1 Jan figures in the Setup tab. To change which account pays a category, pick another one under "Paid from" in the Setup tab. Stocks and USD cash are on the Portfolio tab.';
   }
   var LIM = null;
   function limOpen(x) {
@@ -1257,7 +1246,6 @@ var BOOT = null;
     [['Used', b2(x.used)], ['Limit', x.limit == null ? 'Not set' : b2(x.limit)], ['Left', x.left == null ? '–' : b2(x.left)]].forEach(function (f) {
       var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); });
     $('limAmt').value = x.limit == null ? '' : String(x.limit);
-    $('limPay').style.display = x.used > 0 ? '' : 'none';
     $('limScrim').className = 'scrim on';
   }
   function limClose() { $('limScrim').className = 'scrim'; $('limAmt').blur(); LIM = null; }
@@ -1267,11 +1255,10 @@ var BOOT = null;
     var raw = $('limAmt').value.replace(/,/g, '').trim(), v = Number(raw), x = LIM;
     $('limErr').textContent = '';
     if (!x) return;
-    if (raw !== '' && !(v > 0)) { $('limErr').textContent = 'Enter the limit, or leave it empty for none'; return; }
+    if (raw !== '' && !(v > 0)) { $('limErr').textContent = 'The limit is not valid'; return; }
     act(call('setCreditLimit', { account: x.name, amount: raw === '' ? '' : v, stateDate: S.date }), 'limErr')
-      .then(function (st) { limClose(); apply(st); toast(raw === '' ? 'Limit removed' : x.name + ' limit ' + b2(v), true); }, function () {});
+      .then(function (st) { limClose(); apply(st); toast('Saved', true); }, function () {});
   });
-  $('limPay').addEventListener('click', function () { var x = LIM; limClose(); if (x) { trOpen(S.cfg.accounts.incomeTo, x.name); $('trAmt').value = String(x.used); } });
   function trOpen(from, to) {
     var a = S.cfg && S.cfg.accounts; if (!a) return;
     var names = a.list.map(function (x) { return x.name; }).concat([a.usd]);
@@ -1288,9 +1275,7 @@ var BOOT = null;
   function trPaint() {
     var a = S.cfg.accounts, f = $('trFrom').value, t = $('trTo').value, fx = f === a.usd || t === a.usd, to = acctOf(t);
     $('trUsdBox').style.display = fx ? '' : 'none';
-    $('trHint').textContent = t === a.usd ? 'Baht changed into dollars at Dime. Enter both amounts as Dime shows them.'
-      : (f === a.usd ? 'Dollars changed back into baht. Enter both amounts as Dime shows them.'
-      : (to && to.refill ? 'A top-up. The money stays in ' + to.name + ' until it is spent; without a top-up it is refilled from ' + to.refill + ' by what was spent.' : ''));
+    $('trHint').textContent = fx ? 'Enter both amounts as Dime shows them.' : '';
   }
   function trClose() { $('trScrim').className = 'scrim'; }
   $('trFrom').addEventListener('change', trPaint); $('trTo').addEventListener('change', trPaint);
@@ -1335,7 +1320,7 @@ var BOOT = null;
   function renderAlloc(parts, hue, cash, whole, p) {
     var box = $('alloc'); box.innerHTML = ''; ALLOC = null;
     box.removeAttribute('role'); box.removeAttribute('tabindex'); box.className = 'card alloc';
-    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero: a conversion from baht is missing. Add it with "Convert to USD".' : 'Tap the ring to see every part in full. Deposit moves baht from a bank account to Dime. Convert to USD records the exchange. Withdraw sends baht back to a bank account.';
+    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero. Add the missing Convert to USD.' : '';
     var list = [], rest = 0;
     parts.forEach(function (r, i) { if (i < SERIES) list.push({ name: r.ticker, cls: hue[r.ticker], value: r.value, units: r.units }); else rest += r.value; });
     if (rest > 0) list.push({ name: 'Other stocks', cls: 'sx', value: rest });
@@ -1362,9 +1347,9 @@ var BOOT = null;
       var row = el('div', 'row'), g = el('div', 'grow'), right = el('div', 'r'), name = el('div', 't'), thb = x.thb !== undefined ? x.thb : (a.p.usdthb ? x.value * a.p.usdthb : null);
       name.appendChild(el('i', 'sw ' + x.cls)); name.appendChild(el('span', '', x.name));
       g.appendChild(name);
-      g.appendChild(el('div', 's multi', (x.value > 0 ? fmt(x.value / a.whole * 100, 1) : '0') + '% of the total' + (x.units ? ' · ' + fmt(x.units, 7) + ' shares' : '') + (x.where ? ' · baht in ' + x.where : '')));
+      g.appendChild(el('div', 's multi', (x.value > 0 ? fmt(x.value / a.whole * 100, 1) : '0') + '%' + (x.units ? ' · ' + fmt(x.units, 7) + ' shares' : '') + (x.where ? ' · ' + x.where : '')));
       right.appendChild(el('div', '', x.thb !== undefined ? b2(x.thb) : money(x.value)));
-      right.appendChild(el('div', 's', x.thb !== undefined ? 'about ' + money(x.value) : (thb == null ? '' : b2(thb))));
+      right.appendChild(el('div', 's', x.thb !== undefined ? money(x.value) : (thb == null ? '' : b2(thb))));
       row.appendChild(g); row.appendChild(right); rows.appendChild(row);
     });
     var tot = el('div', 'row'), tg = el('div', 'grow'), tr = el('div', 'r');
@@ -1416,8 +1401,6 @@ var BOOT = null;
       var d = el('div', 'cell'); d.appendChild(el('div', 'l', x[0]));
       d.appendChild(el('div', 'v' + (x[1] > 0 ? ' pos' : (x[1] < 0 ? ' neg' : '')), signedPct(x[1]))); box.appendChild(d);
     });
-    $('perfHint').textContent = pf.days < 2 ? 'Tracking started on ' + thDate(pf.since, true) + '. A new point is added each morning; the chart is in the Performance tab of the sheet.'
-      : 'Your figure leaves out money you put in or took out, so it compares fairly with the indexes.';
   }
   function renderPort() {
     var c = S.cfg, p = c.portfolio || {};
@@ -1483,7 +1466,7 @@ var BOOT = null;
         infoOpen(TH[r.type] || r.type, [['Date', thDate(r.date)], ['USD', r.usd == null ? 'Not entered' : usd(r.usd)], ['THB', r.thb == null ? '–' : '฿' + fmt(r.thb, 2)],
           ['Rate', r.usd && r.thb ? fmt(r.thb / r.usd, 4) + ' THB per USD' : '–'], ['Bank account', r.account || '–'], ['Note', r.note || '–'],
           ['Source', r.mine ? 'Added in the app' : 'Read from a bank email']], r.mine ? function () { return call('removeCashflow', { sid: r.sid, stateDate: S.date }); } : null,
-          r.mine ? '' : 'This row comes from an email, so it cannot be deleted here. If it is not from Dime, mark it under "Cash to confirm".');
+          r.mine ? '' : 'From an email, so it cannot be deleted here.');
       });
       cf.appendChild(row);
     });
@@ -1549,7 +1532,7 @@ var BOOT = null;
         });
       });
       return chain;
-    }).then(function () { busy(false); $('dimeMsg').textContent = 'Done. Check the items below, then save them.'; },
+    }).then(function () { busy(false); $('dimeMsg').textContent = 'Done. Check, then save.'; },
       function (e) { busy(false); $('dimeMsg').textContent = errText(e); });
   }
   function reviewOk(r) {
@@ -1668,10 +1651,9 @@ var BOOT = null;
     $('planAmt').placeholder = c.month.perDay == null ? '' : String(Math.max(0, Math.round(c.month.perDay)));
     $('planClear').style.display = has ? '' : 'none';
     $('planErr').textContent = '';
-    var t = pl.canSet === false ? 'This day has passed, so a plan here no longer changes the other days. '
-      : 'Set what you mean to spend on this day. The rest of this month\u2019s budget is shared equally by the days without a plan. ';
-    if (pl.free != null && pl.free !== undefined && pl.freeDays > 0) t += 'Now: ฿' + fmt(Math.round(pl.free)) + ' a day for ' + pl.freeDays + (pl.freeDays === 1 ? ' day' : ' days') + ' without a plan' + (pl.plannedDays ? ', ' + pl.plannedDays + ' planned.' : '.');
-    if (pl.short > 0) t += ' The plans are ฿' + fmt(Math.round(pl.short)) + ' above what is left of the budget.';
+    var t = pl.canSet === false ? 'This day has passed. ' : '';
+    if (pl.free != null && pl.free !== undefined && pl.freeDays > 0) t += 'Other days: ฿' + fmt(Math.round(pl.free)) + ' a day for ' + pl.freeDays + (pl.freeDays === 1 ? ' day' : ' days') + (pl.plannedDays ? ', ' + pl.plannedDays + ' planned.' : '.');
+    if (pl.short > 0) t += ' Plans are ฿' + fmt(Math.round(pl.short)) + ' over the budget left.';
     $('planHint').textContent = t;
     $('planScrim').className = 'scrim on';
   }
