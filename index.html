@@ -191,6 +191,7 @@ function applyMode() {
   .seg.three{grid-template-columns:1fr 1fr 1fr}
   .row.sub{padding:7px 0 7px 14px}.row.sub .t{font-size:13px}.row.head{border-bottom-color:var(--line)}
   .strong{font-weight:600}.row .s.multi{white-space:normal}
+  .tlist{margin-top:2px}.tlist .row{padding:8px 0}.tlist .row .t{font-size:13px}
   .row.tap{cursor:pointer}.row .chev{color:var(--faint);font-size:18px;line-height:1;flex:none}
   .btn.danger{color:var(--neg);border-color:var(--neg)}
   .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calhead .sheetttl{text-align:center;flex:1}
@@ -384,6 +385,7 @@ function applyMode() {
     <div class="hint" id="cashHint" style="margin-top:6px"></div>
 
     <h3>Trade log</h3>
+    <div class="card trio" id="logSum" style="margin-bottom:8px"></div>
     <div class="seg three" id="logSeg"><button type="button" data-log="stock" class="on">By stock</button><button type="button" data-log="date">By date</button><button type="button" data-log="profit">By profit</button></div>
     <div class="card" id="tradeLog" style="margin-top:8px"></div>
 
@@ -1179,11 +1181,12 @@ var BOOT = null;
   }
   /* ---------- details of one line, with Delete when it can be deleted ---------- */
   var INFO_DEL = null;
-  function infoOpen(title, facts, del, why) {
+  function infoOpen(title, facts, del, why, extra) {
     $('infoTitle').textContent = title; $('infoErr').textContent = '';
     var b = $('infoBody'); b.innerHTML = '';
-    facts.forEach(function (f) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); });
+    facts.forEach(function (f) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v' + (f[2] || ''), f[1])); b.appendChild(r); });
     if (why) b.appendChild(el('div', 'hint', why));
+    if (extra) b.appendChild(extra);
     INFO_DEL = del; $('infoDel').style.display = del ? '' : 'none';
     $('infoScrim').className = 'scrim on';
   }
@@ -1396,33 +1399,68 @@ var BOOT = null;
   $('alloc').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); allocOpen(); } });
   $('allocClose').addEventListener('click', allocClose);
   $('allocScrim').addEventListener('click', function (ev) { if (ev.target === $('allocScrim')) allocClose(); });
-  // The trade log, three ways: per stock with its trades in date order, every trade newest first, or stocks by profit.
-  function tradeRow(t, indent) {
-    var row = el('div', 'row' + (indent ? ' sub' : '')), g = el('div', 'grow');
-    g.appendChild(el('div', 't', t.label + (indent ? '' : ' ' + t.ticker)));
-    g.appendChild(el('div', 's', thDate(t.date, true) + ' ' + t.date.slice(0, 4) + ' · ' + fmt(t.units, 7) + (t.price != null ? ' × ' + usd(t.price) : '')));
-    var right = el('div', 'r'); right.appendChild(el('div', '', money(t.net)));
-    if (t.pl != null) right.appendChild(el('div', 's' + tone(t.pl), 'profit ' + signed(t.pl)));
-    row.appendChild(g); row.appendChild(right); return row;
+  // The trade log: one line per stock or per trade, the figures behind it on tap.
+  function kind(t) { return t.type === 'OPEN' ? 'Carried over' : t.label; }
+  function shares(u) { return Number(u || 0).toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' shares'; }
+  function tradeFacts(t) {
+    var f = [['Date', thDate(t.date)], ['Shares', fmt(t.units, 7)]];
+    if (t.pl == null) { if (t.price != null) f.push(['Price', usd(t.price)]); f.push([t.type === 'REW' ? 'Value' : 'Cost', money(t.net)]); return f; }
+    var cost = t.net - t.pl;
+    if (t.price != null) f.push(['Sold at', usd(t.price)]);
+    f.push(['Sold for', money(t.net)]);
+    if (t.units > 0) f.push(['Average cost', usd(cost / t.units)]);
+    f.push(['Cost', money(cost)]);
+    f.push(['Profit', signed(t.pl) + (cost > 0 ? ' (' + signedPct(t.pl / cost) + ')' : ''), tone(t.pl)]);
+    return f;
+  }
+  function tradeRow(t, inStock) {
+    var row = el('div', 'row' + (inStock ? '' : ' tap')), g = el('div', 'grow'), day = thDate(t.date, true) + ' ' + t.date.slice(0, 4);
+    g.appendChild(el('div', 't' + (inStock ? '' : ' strong'), inStock ? kind(t) : t.ticker));
+    g.appendChild(el('div', 's', inStock ? day + ' · ' + shares(t.units) + (t.price != null ? ' at ' + usd(t.price) : '') : day + ' · ' + kind(t)));
+    var right = el('div', 'r');
+    if (t.pl != null) { right.appendChild(el('div', 'strong' + tone(t.pl), signed(t.pl))); right.appendChild(el('div', 's', money(t.net))); }
+    else right.appendChild(el('div', '', money(t.net)));
+    row.appendChild(g); row.appendChild(right);
+    if (!inStock) { row.appendChild(el('span', 'chev', '›')); row.addEventListener('click', function () { infoOpen(kind(t) + ' ' + t.ticker, tradeFacts(t)); }); }
+    return row;
+  }
+  function stockProfit(x) { return (x.realized || 0) + (x.unrealized || 0); }
+  function stockOpen(x, p) {
+    var h = (p.rows || []).filter(function (r) { return r.ticker === x.ticker; })[0], held = x.units > 0, f = [['Shares', held ? fmt(x.units, 7) : 'Sold out']];
+    if (held && h && h.avg != null) f.push(['Average cost', usd(h.avg)]);
+    if (held && h && h.cost != null) f.push(['Cost', money(h.cost)]);
+    if (held && x.value != null) f.push(['Value', money(x.value)]);
+    if (held && x.unrealized != null) f.push(['Unrealized', signed(x.unrealized), tone(x.unrealized)]);
+    if (x.sold > 0) { f.push(['Sold for', money(x.sold)]); f.push(['Realized', signed(x.realized || 0), tone(x.realized || 0)]); }
+    if (x.sold > 0 && held && x.unrealized != null) f.push(['Profit', signed(stockProfit(x)), tone(stockProfit(x))]);
+    var list = el('div', 'tlist');
+    (p.trades || []).filter(function (t) { return t.ticker === x.ticker; }).reverse().forEach(function (t) { list.appendChild(tradeRow(t, true)); });
+    infoOpen(x.ticker, f, null, null, list);
   }
   function renderLog(p) {
-    var box = $('tradeLog'), trades = p.trades || [], by = p.byTicker || []; box.innerHTML = '';
+    var box = $('tradeLog'), sum = $('logSum'), trades = p.trades || [], by = p.byTicker || []; box.innerHTML = ''; sum.innerHTML = '';
     Array.prototype.forEach.call($('logSeg').children, function (b) { b.className = b.getAttribute('data-log') === S.log ? 'on' : ''; });
+    sum.style.display = trades.length ? '' : 'none';
     if (!trades.length) { box.appendChild(el('div', 'hint', 'No trades in the Trades tab yet')); return; }
-    var total = function (x) { return (x.realized || 0) + (x.unrealized || 0); };
-    var head = function (x) {
-      var row = el('div', 'row head'), g = el('div', 'grow');
-      g.appendChild(el('div', 't strong', x.ticker));
-      g.appendChild(el('div', 's', (x.units > 0 ? fmt(x.units, 7) + ' held' : 'Sold out') + ' · sold ' + signed(x.realized || 0) + (x.unrealized != null ? ' · held ' + signed(x.unrealized) : '')));
-      var right = el('div', 'r'); right.appendChild(el('div', 'strong' + tone(total(x)), signed(total(x)))); right.appendChild(el('div', 's', 'profit'));
-      row.appendChild(g); row.appendChild(right); return row;
-    };
-    if (S.log === 'date') trades.forEach(function (t) { box.appendChild(tradeRow(t, false)); });
-    else if (S.log === 'profit') by.slice().sort(function (a, b) { return total(b) - total(a); }).forEach(function (x) { box.appendChild(head(x)); });
-    else by.forEach(function (x) {
-      box.appendChild(head(x));
-      trades.filter(function (t) { return t.ticker === x.ticker; }).reverse().forEach(function (t) { box.appendChild(tradeRow(t, true)); });
+    var real = by.reduce(function (a, x) { return a + (x.realized || 0); }, 0);
+    [['Realized', real], ['Unrealized', p.unrealized], ['Total', p.unrealized == null ? null : real + p.unrealized]].forEach(function (x) {
+      var d = el('div', 'cell'); d.appendChild(el('div', 'l', x[0]));
+      d.appendChild(el('div', 'v' + (x[1] == null ? '' : tone(x[1])), x[1] == null ? '–' : signed(x[1]))); sum.appendChild(d);
     });
+    var stockRow = function (x) {
+      var row = el('div', 'row tap'), g = el('div', 'grow'), right = el('div', 'r');
+      g.appendChild(el('div', 't strong', x.ticker));
+      g.appendChild(el('div', 's', x.units > 0 ? shares(x.units) : 'Sold out'));
+      right.appendChild(el('div', 'strong' + tone(stockProfit(x)), signed(stockProfit(x))));
+      row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev', '›'));
+      row.addEventListener('click', function () { stockOpen(x, p); });
+      return row;
+    };
+    if (S.log === 'date') {
+      var done = trades.filter(function (t) { return t.type !== 'OPEN'; });
+      if (!done.length) box.appendChild(el('div', 'hint', 'No buys or sells yet'));
+      done.forEach(function (t) { box.appendChild(tradeRow(t, false)); });
+    } else (S.log === 'profit' ? by.slice().sort(function (a, b) { return stockProfit(b) - stockProfit(a); }) : by).forEach(function (x) { box.appendChild(stockRow(x)); });
   }
   function signedPct(x) { return x == null || x === undefined ? '–' : (x > 0 ? '+' : (x < 0 ? '−' : '')) + fmt(Math.abs(x) * 100, 1) + '%'; }
   function renderPerf(pf) {

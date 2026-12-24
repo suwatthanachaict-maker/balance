@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone so it opens without a connection.
 // Entries made offline wait in the app's queue; calls to the sheet are never cached here.
-const CACHE = 'balance-493538a40190';
+const CACHE = 'balance-23d797e6f443';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
