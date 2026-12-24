@@ -145,7 +145,7 @@ function applyMode() {
   h3 span{font-size:12px}
   h3 .hbtn{border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;padding:0 0 0 12px}
   h3 .hr{display:flex;align-items:baseline}
-  .datemini{border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px;background:var(--bg);outline:none;margin-top:4px;max-width:150px}
+  .datemini{display:block;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--bg);outline:none;margin-top:4px;max-width:150px}
   .addrow{display:grid;grid-template-columns:1fr 92px;gap:8px;margin-top:8px}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
   .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-variant-numeric:tabular-nums}
@@ -169,7 +169,9 @@ function applyMode() {
   .mini{width:92px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;font-size:14px;background:var(--bg);outline:none;font-variant-numeric:tabular-nums}
   .mini:focus{border-color:var(--accent-2);background:var(--card)}
   .link{border:0;background:none;padding:4px 0 0;font-size:12px;color:var(--accent);text-decoration:underline}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.grid2>div{min-width:0}
+  button.datef{display:block;text-align:left;font-family:inherit;color:var(--ink);line-height:normal;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
+  button.datef.empty{color:var(--muted)}
   .pos{color:var(--pos)}.neg{color:var(--neg)}
   button.stat{border:0;margin:0;text-align:left;color:inherit;font:inherit;background:none;min-width:0;border-radius:0}
   button.stat:disabled{opacity:1}
@@ -341,7 +343,7 @@ function applyMode() {
       <details open>
         <summary>Add a bill for this month only</summary>
         <input class="field" id="nbName" placeholder="Bill name" maxlength="40" autocomplete="off" style="margin-top:10px">
-        <div class="addrow"><input class="field" id="nbDue" type="date" aria-label="Due date"><input class="field" id="nbAmount" inputmode="decimal" placeholder="0.00" aria-label="Amount" style="text-align:right"></div>
+        <div class="addrow"><input type="hidden" id="nbDue"><button class="field datef" id="nbDueBtn" type="button" data-for="nbDue" data-ph="Due date" aria-haspopup="dialog"></button><input class="field" id="nbAmount" inputmode="decimal" placeholder="0.00" aria-label="Amount" style="text-align:right"></div>
         <div class="actions"><button class="btn fill" id="nbAdd" type="button">Add bill</button><button class="btn" id="billRestore" type="button" style="display:none"></button></div>
       </details>
     </div>
@@ -426,18 +428,18 @@ function applyMode() {
     </div>
 
     <details>
-      <summary>Add a Dime cash movement manually</summary>
+      <summary>Add a cash movement the emails missed</summary>
       <label class="lb">Type</label>
       <select class="field" id="cfType">
-        <option value="Cash out to bank">Cash out to bank (THB)</option>
-        <option value="Dividend (USD)">Dividend (USD)</option>
-        <option value="Other USD adjustment">Other USD adjustment</option>
+        <option value="Cash out to bank" id="cfOptOut">Cash out: USD to THB</option>
+        <option value="Dividend (USD)">Dividend received in USD</option>
+        <option value="Other USD adjustment">Other change in USD cash</option>
       </select>
       <div class="grid2">
-        <div><label class="lb">Date</label><input class="field" type="date" id="cfDate"></div>
-        <div><label class="lb">USD</label><input class="field" id="cfUsd" inputmode="decimal" placeholder="0.00"></div>
+        <div><label class="lb" id="cfDateLb">Date</label><input type="hidden" id="cfDate"><button class="field datef" id="cfDateBtn" type="button" data-for="cfDate" data-ph="Pick a date" aria-haspopup="dialog" aria-labelledby="cfDateLb cfDateBtn"></button></div>
+        <div><label class="lb" for="cfUsd" id="cfUsdLb">USD</label><input class="field" id="cfUsd" inputmode="decimal" placeholder="0.00"></div>
       </div>
-      <label class="lb">THB (if any)</label><input class="field" id="cfThb" inputmode="decimal" placeholder="0.00">
+      <div id="cfThbBox"><label class="lb" for="cfThb">THB received</label><input class="field" id="cfThb" inputmode="decimal" placeholder="0.00"></div>
       <div class="actions"><button class="btn fill" id="cfSave">Add</button></div>
       <div class="err" id="cfErr" style="text-align:left"></div>
     </details>
@@ -479,7 +481,7 @@ function applyMode() {
     <div class="two"><div><label class="lb" for="trFrom">From</label><select class="field" id="trFrom"></select></div><div><label class="lb" for="trTo">To</label><select class="field" id="trTo"></select></div></div>
     <div class="two"><div><label class="lb" for="trAmt">Amount (THB)</label><input class="field" id="trAmt" type="text" inputmode="decimal" autocomplete="off"></div>
       <div id="trUsdBox"><label class="lb" for="trUsd">Amount (USD)</label><input class="field" id="trUsd" type="text" inputmode="decimal" autocomplete="off"></div></div>
-    <div class="two"><div><label class="lb" for="trDate">Date</label><input class="field" id="trDate" type="date"></div><div><label class="lb" for="trNote">Note</label><input class="field" id="trNote" maxlength="200" autocomplete="off"></div></div>
+    <div class="two"><div><label class="lb" id="trDateLb">Date</label><input type="hidden" id="trDate"><button class="field datef" id="trDateBtn" type="button" data-for="trDate" data-ph="Pick a date" aria-haspopup="dialog" aria-labelledby="trDateLb trDateBtn"></button></div><div><label class="lb" for="trNote">Note</label><input class="field" id="trNote" maxlength="200" autocomplete="off"></div></div>
     <div class="hint" id="trHint" style="padding:0;margin-top:10px"></div>
     <div class="err" id="trErr" style="text-align:left"></div>
     <div class="actions"><button class="btn fill" id="trSave" type="button">Transfer</button><button class="btn" id="trCancel" type="button">Cancel</button></div>
@@ -532,7 +534,7 @@ function applyMode() {
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="calTitle">
     <div class="calhead"><button class="calnav" id="calPrev" type="button" aria-label="Previous month">‹</button><div class="sheetttl" id="calTitle"></div><button class="calnav" id="calNext" type="button" aria-label="Next month">›</button></div>
     <div class="calgrid" id="calGrid"></div>
-    <div class="actions"><button class="btn" id="calToday" type="button">Today</button><button class="btn" id="calCancel" type="button">Cancel</button></div>
+    <div class="actions"><button class="btn" id="calToday" type="button">Today</button><button class="btn" id="calNone" type="button">No date</button><button class="btn" id="calCancel" type="button">Cancel</button></div>
   </div>
 </div>
 <div class="scrim" id="actScrim">
@@ -806,6 +808,11 @@ var BOOT = null;
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function parse(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function thDate(s, short) { if (!s) return ''; var d = parse(s); return (short ? '' : DAYS[d.getDay()] + ' ') + d.getDate() + ' ' + MONTHS[d.getMonth()] + (short ? '' : ' ' + d.getFullYear()); }
+  function setDate(id, v) {
+    var b = $(id + 'Btn'), d = v ? parse(v) : null; $(id).value = v || '';
+    b.textContent = d ? d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() : b.getAttribute('data-ph');
+    b.className = 'field datef' + (d ? '' : ' empty');
+  }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function busy(on) { S.busy = Math.max(0, S.busy + (on ? 1 : -1)); $('busy').className = 'busy' + (S.busy ? ' on' : ''); }
   function errText(e) {
@@ -1144,6 +1151,7 @@ var BOOT = null;
     $('billTools').style.display = S.editBills && c.inYear ? '' : 'none';
     var first = c.date.slice(0, 8) + '01', lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), last = c.date.slice(0, 8) + ('0' + lastDay).slice(-2);
     $('nbDue').min = first; $('nbDue').max = last;
+    if ($('nbDue').value && ($('nbDue').value < first || $('nbDue').value > last)) setDate('nbDue', '');
     $('billRestore').style.display = c.billsRemoved ? '' : 'none';
     $('billRestore').textContent = 'Bring back ' + c.billsRemoved + ' removed';
     c.bills.forEach(function (b) {
@@ -1158,8 +1166,10 @@ var BOOT = null;
       });
       var mid = el('div', 'grow'); mid.appendChild(el('div', 't', b.name));
       if (S.editBills && !b.paid) {
-        var di = el('input', 'datemini'); di.type = 'date'; di.value = b.due || ''; di.min = first; di.max = last; di.setAttribute('aria-label', 'Due date for ' + b.name);
-        di.addEventListener('change', function () { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, due: di.value || '' }), 'billErr').then(apply, function () {}); });
+        var di = el('button', 'datemini', b.due ? 'Due ' + thDate(b.due, true) : 'Set a due date'); di.type = 'button'; di.setAttribute('aria-haspopup', 'dialog'); di.setAttribute('aria-label', 'Due date for ' + b.name + (b.due ? ', ' + thDate(b.due) : ', not set'));
+        di.addEventListener('click', function () {
+          calOpen({ sel: b.due || '', lo: first, hi: last, none: !!b.due, pick: function (key) { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, due: key || '' }), 'billErr').then(apply, function () {}); } });
+        });
         mid.appendChild(di);
         var rm = el('button', 'link', 'Remove this month'); rm.type = 'button'; rm.style.display = 'block';
         rm.addEventListener('click', function () { $('billErr').textContent = ''; act(call('removeBill', { date: S.date, row: b.row }), 'billErr').then(function (st) { apply(st); toast('Removed ' + b.name + ' from this month', true); }, function () {}); });
@@ -1317,7 +1327,7 @@ var BOOT = null;
       sel.value = x[1];
     });
     $('trAmt').value = ''; $('trUsd').value = ''; $('trNote').value = ''; $('trErr').textContent = '';
-    $('trDate').value = S.cfg.inYear ? S.date : ''; trPaint();
+    setDate('trDate', S.cfg.inYear ? S.date : ''); trPaint();
     $('trScrim').className = 'scrim on';
   }
   function trPaint() {
@@ -1627,7 +1637,8 @@ var BOOT = null;
     var n = S.pending.length + c.pendingUsd.length;
     $('bdgPort').style.display = n ? '' : 'none'; $('bdgPort').textContent = n;
     $('ver').textContent = 'Version ' + (c.version || '');
-    if (!$('cfDate').value) $('cfDate').value = c.today;
+    if (!$('cfDate').value) setDate('cfDate', c.today);
+    cfPaint();
     renderReviews();
   }
 
@@ -1761,32 +1772,45 @@ var BOOT = null;
   $('prevDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() - 1); load(ymd(d)); });
   $('nextDay').addEventListener('click', function () { var d = parse(S.date); d.setDate(d.getDate() + 1); load(ymd(d)); });
   /* ---------- calendar: tap the date to jump to any day of the year ---------- */
-  var CAL = { y: 0, m: 0 };
+  /* One calendar for every date in the app. A native date field follows the phone's calendar setting
+     (a Thai iPhone shows the Buddhist year), so dates are picked here and always shown in CE. */
+  var CAL = { y: 0, m: 0, sel: '', lo: '', hi: '', none: false, pick: null };
+  function calOk(key) { return !(CAL.lo && key < CAL.lo) && !(CAL.hi && key > CAL.hi); }
   function calPaint() {
-    var c = S.cfg, year = c.year, first = new Date(CAL.y, CAL.m, 1), dim = new Date(CAL.y, CAL.m + 1, 0).getDate();
+    var c = S.cfg, first = new Date(CAL.y, CAL.m, 1), dim = new Date(CAL.y, CAL.m + 1, 0).getDate();
     $('calTitle').textContent = MONTHS[CAL.m] + ' ' + CAL.y;
-    $('calPrev').disabled = CAL.y < year || (CAL.y === year && CAL.m === 0);
-    $('calNext').disabled = CAL.y > year || (CAL.y === year && CAL.m === 11);
+    $('calPrev').disabled = !!CAL.lo && ymd(first) <= CAL.lo;
+    $('calNext').disabled = !!CAL.hi && ymd(new Date(CAL.y, CAL.m + 1, 1)) > CAL.hi;
     var g = $('calGrid'); g.innerHTML = '';
     DAYS.forEach(function (d) { g.appendChild(el('div', 'wd', d.slice(0, 2))); });
     for (var i = 0; i < first.getDay(); i++) g.appendChild(el('div', 'gap', ''));
     for (var d = 1; d <= dim; d++) (function (d) {
-      var key = ymd(new Date(CAL.y, CAL.m, d)), b = el('button', 'cd' + (key === c.date ? ' on' : '') + (key === c.today ? ' today' : ''), String(d));
-      b.type = 'button'; b.disabled = CAL.y !== year; b.setAttribute('aria-label', thDate(key) + (key === c.today ? ', today' : ''));
-      if (key === c.date) b.setAttribute('aria-current', 'date');
-      b.addEventListener('click', function () { calClose(); load(key); });
+      var key = ymd(new Date(CAL.y, CAL.m, d)), b = el('button', 'cd' + (key === CAL.sel ? ' on' : '') + (key === c.today ? ' today' : ''), String(d));
+      b.type = 'button'; b.disabled = !calOk(key); b.setAttribute('aria-label', thDate(key) + (key === c.today ? ', today' : ''));
+      if (key === CAL.sel) b.setAttribute('aria-current', 'date');
+      b.addEventListener('click', function () { calClose(); CAL.pick(key); });
       g.appendChild(b);
     })(d);
-    var t = parse(c.today); $('calToday').style.display = t.getFullYear() === year ? '' : 'none';
+    $('calToday').style.display = calOk(c.today) ? '' : 'none'; $('calNone').style.display = CAL.none ? '' : 'none';
   }
-  function calOpen() { if (!S.cfg) return; var d = parse(S.cfg.date); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); calPaint(); $('calScrim').className = 'scrim on'; }
+  function calOpen(o) {
+    if (!S.cfg) return;
+    CAL.sel = o.sel || ''; CAL.lo = o.lo || ''; CAL.hi = o.hi || ''; CAL.none = !!o.none; CAL.pick = o.pick;
+    var d = parse(CAL.sel || (calOk(S.cfg.today) ? S.cfg.today : (CAL.lo || S.cfg.today)));
+    CAL.y = d.getFullYear(); CAL.m = d.getMonth(); calPaint(); $('calScrim').className = 'scrim on';
+  }
   function calClose() { $('calScrim').className = 'scrim'; }
   function calStep(n) { var d = new Date(CAL.y, CAL.m + n, 1); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); calPaint(); }
-  $('dateBtn').addEventListener('click', calOpen);
+  $('dateBtn').addEventListener('click', function () { if (S.cfg) calOpen({ sel: S.cfg.date, lo: S.cfg.year + '-01-01', hi: S.cfg.year + '-12-31', pick: load }); });
+  Array.prototype.forEach.call(document.querySelectorAll('.datef'), function (b) {
+    var id = b.getAttribute('data-for'); setDate(id, $(id).value);
+    b.addEventListener('click', function () { calOpen({ sel: $(id).value, lo: $(id).min, hi: $(id).max, none: id === 'nbDue' && !!$(id).value, pick: function (key) { setDate(id, key); } }); });
+  });
   $('calPrev').addEventListener('click', function () { calStep(-1); });
   $('calNext').addEventListener('click', function () { calStep(1); });
   $('calCancel').addEventListener('click', calClose);
-  $('calToday').addEventListener('click', function () { calClose(); load(S.cfg.today); });
+  $('calToday').addEventListener('click', function () { calClose(); CAL.pick(S.cfg.today); });
+  $('calNone').addEventListener('click', function () { calClose(); CAL.pick(''); });
   $('calScrim').addEventListener('click', function (ev) { if (ev.target === $('calScrim')) calClose(); });
   function planOpen() {
     var c = S.cfg; if (!c || !c.inYear) return;
@@ -1827,7 +1851,7 @@ var BOOT = null;
     if (isNaN(v) || v < 0) { $('billErr').textContent = 'The amount is not valid'; return; }
     $('billErr').textContent = '';
     act(call('addBill', { date: S.date, name: name, amount: v, due: $('nbDue').value || '' }), 'billErr')
-      .then(function (st) { $('nbName').value = ''; $('nbAmount').value = ''; $('nbDue').value = ''; apply(st); toast('Added ' + name, true); }, function () {});
+      .then(function (st) { $('nbName').value = ''; $('nbAmount').value = ''; setDate('nbDue', ''); apply(st); toast('Added ' + name, true); }, function () {});
   });
   $('billRestore').addEventListener('click', function () { $('billErr').textContent = ''; act(call('restoreBills', { date: S.date }), 'billErr').then(apply, function () {}); });
   // Shrink the entry header once the page is scrolled. Its place in the page keeps the same
@@ -1857,14 +1881,25 @@ var BOOT = null;
     if (!S.cfg.hasPdfPassword) { $('dimeMsg').textContent = 'Enter the PDF password first'; return; }
     act(call('dimeLatest')).then(function (files) { if (!files.length) { $('dimeMsg').textContent = 'No Dime emails in the last 120 days'; return; } readFiles(files, true); }, function () {});
   });
+  /* The manual cash form: field names say what to type for the chosen kind of movement. */
+  function cfPaint() {
+    var t = $('cfType').value, out = t === 'Cash out to bank', to = S.cfg && S.cfg.accounts && S.cfg.accounts.cashoutTo;
+    $('cfOptOut').textContent = 'Cash out: USD to THB' + (to ? ' in ' + to : '');
+    $('cfUsdLb').textContent = out ? 'USD converted' : (t === 'Dividend (USD)' ? 'USD received' : 'USD (+ or −)');
+    $('cfThbBox').style.display = out ? '' : 'none';
+  }
+  $('cfType').addEventListener('change', function () { $('cfErr').textContent = ''; cfPaint(); });
   $('cfSave').addEventListener('click', function () {
     $('cfErr').textContent = '';
-    var u = $('cfUsd').value.replace(/,/g, ''), t = $('cfThb').value.replace(/,/g, '');
+    var type = $('cfType').value, out = type === 'Cash out to bank';
+    var u = $('cfUsd').value.replace(/,/g, ''), t = out ? $('cfThb').value.replace(/,/g, '') : '';
     if (!$('cfDate').value) { $('cfErr').textContent = 'Pick a date first'; return; }
-    if ((u === '' && t === '') || (u !== '' && isNaN(Number(u))) || (t !== '' && isNaN(Number(t)))) { $('cfErr').textContent = 'Enter a valid amount'; return; }
-    act(call('addCashflow', { id: uid(), type: $('cfType').value, date: $('cfDate').value, usd: u, thb: t, stateDate: S.date }), 'cfErr')
+    if (u === '' || isNaN(Number(u)) || Number(u) === 0 || (type !== 'Other USD adjustment' && Number(u) < 0)) { $('cfErr').textContent = 'Enter the amount in USD'; return; }
+    if (out && (t === '' || !(Number(t) > 0))) { $('cfErr').textContent = 'Enter the baht received'; return; }
+    act(call('addCashflow', { id: uid(), type: type, date: $('cfDate').value, usd: u, thb: t, stateDate: S.date }), 'cfErr')
       .then(function (state) { $('cfUsd').value = ''; $('cfThb').value = ''; apply(state); toast('Added', true); }, function () {});
   });
+
 
   /* ---------- pairing ---------- */
   function showPair(on, msg) {
