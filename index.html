@@ -187,7 +187,7 @@ function applyMode() {
   .alloc.tap{cursor:pointer}.donut.big{width:216px;height:216px;display:block;margin:10px auto 6px}
   .bar i.cr{background:var(--accent)}.bar i.over{background:var(--neg)}.row .pick{font-size:12px;color:var(--accent);flex:none}
   #acCreditList .row .r .s{font-size:12px}
-  .row .t .day{font-size:12px;margin-left:8px;font-variant-numeric:tabular-nums;color:var(--muted)}.row .t .day.pos{color:var(--pos)}.row .t .day.neg{color:var(--neg)}
+  .row .t .day{font-size:12px;margin-left:8px;font-variant-numeric:tabular-nums;color:var(--muted)}.row .r .pl{font-size:13px;font-weight:700}
   .seg.three{grid-template-columns:1fr 1fr 1fr}
   .row.sub{padding:7px 0 7px 14px}.row.sub .t{font-size:13px}.row.head{border-bottom-color:var(--line)}
   .strong{font-weight:600}.row .s.multi{white-space:normal}
@@ -1466,7 +1466,7 @@ var BOOT = null;
   function renderPerf(pf) {
     $('perfBox').style.display = pf ? '' : 'none';
     if (!pf) return;
-    $('perfTitle').textContent = 'Return since ' + thDate(pf.since, true);
+    $('perfTitle').textContent = String(pf.since).slice(0, 4) === String(S.cfg.year) ? 'Year to date' : 'Return since ' + thDate(pf.since, true);
     $('perfAsOf').textContent = 'as of ' + thDate(pf.asOf, true);
     var box = $('perf'); box.innerHTML = '';
     [['Your stocks', pf.you], ['Nasdaq-100', pf.nasdaq], ['S&P 500', pf.sp]].forEach(function (x) {
@@ -1494,13 +1494,11 @@ var BOOT = null;
       var name = el('div', 't');
       if (hue[r.ticker]) name.appendChild(el('i', 'sw ' + hue[r.ticker]));
       name.appendChild(el('span', '', r.ticker));
-      if (r.dayPct != null && r.dayPct !== undefined) {
-        // Up or down today: a triangle and a sign, so the colour is not the only cue.
-        name.appendChild(el('span', 'day ' + (r.dayPct > 0 ? 'pos' : (r.dayPct < 0 ? 'neg' : '')), (r.dayPct > 0 ? '▲ ' : (r.dayPct < 0 ? '▼ ' : '')) + fmt(Math.abs(r.dayPct) * 100, 2) + '% today'));
-      }
+      // Today's move is a plain signed note; the arrow belongs to the profit since buying.
+      if (r.dayPct != null) name.appendChild(el('span', 'day', (r.dayPct > 0 ? '+' : (r.dayPct < 0 ? '−' : '')) + fmt(Math.abs(r.dayPct) * 100, 2) + '% today'));
       g.appendChild(name); g.appendChild(el('div', 's', fmt(r.units, 7) + ' shares · avg cost ' + usd(r.avg)));
       var right = el('div', 'r'); right.appendChild(el('div', '', usd(r.value)));
-      if (r.pl != null) right.appendChild(el('div', 's ' + (r.pl >= 0 ? 'pos' : 'neg'), (r.pl >= 0 ? '+' : '−') + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct != null ? ' (' + fmt(r.plPct * 100, 1) + '%)' : '')));
+      if (r.pl != null) right.appendChild(el('div', 'pl' + tone(r.pl), (r.pl > 0 ? '▲ ' : (r.pl < 0 ? '▼ ' : '')) + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct != null ? ' (' + fmt(Math.abs(r.plPct) * 100, 1) + '%)' : '')));
       row.appendChild(g); row.appendChild(right); h.appendChild(row);
     });
     renderAlloc(parts, hue, cash, whole, p);
