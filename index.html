@@ -214,7 +214,12 @@ function applyMode() {
   .calgrid .cd{border:1px solid transparent;background:none;color:var(--ink);height:42px;border-radius:12px;font-size:15px;font-family:inherit;font-variant-numeric:tabular-nums}
   .calgrid .cd.today{border-color:var(--accent)}.calgrid .cd.on{background:var(--accent);color:#fff;font-weight:600}
   .calgrid .cd:disabled{color:var(--faint)}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>div{min-width:0}.sheet select.field{appearance:auto;-webkit-appearance:menulist;height:42px;padding:6px 10px;color:var(--ink)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>div{min-width:0}
+  .swaprow{display:grid;grid-template-columns:1fr 42px 1fr;gap:8px;align-items:end}.swaprow>div{min-width:0}
+  .swap{height:42px;width:42px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--accent,var(--ink));display:grid;place-items:center;padding:0;margin:0;cursor:pointer}
+  .swap .i{width:20px;height:20px}
+  .swap:active{transform:rotate(180deg);transition:transform .2s}
+  @media (prefers-reduced-motion:reduce){.swap:active{transform:none}}.sheet select.field{appearance:auto;-webkit-appearance:menulist;height:42px;padding:6px 10px;color:var(--ink)}
   .facts{margin:8px 0 4px}.fact{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
   .fact .k{color:var(--muted);flex:none}.fact .v{text-align:right;min-width:0;overflow-wrap:anywhere}.fact:last-of-type{border-bottom:0}
   .paid{min-height:17px;font-size:12px;color:var(--muted);text-align:center;margin:-2px 0 6px}
@@ -394,7 +399,7 @@ function applyMode() {
 
     <h3>Stocks and cash</h3>
     <div class="card alloc" id="alloc"></div>
-    <div class="actions"><button class="btn" id="pfDeposit" type="button">Deposit</button><button class="btn" id="pfConvert" type="button">Convert to USD</button><button class="btn" id="pfWithdraw" type="button">Withdraw</button></div>
+    <div class="actions"><button class="btn" id="pfDeposit" type="button">Deposit</button><button class="btn" id="pfConvert" type="button">Convert</button><button class="btn" id="pfWithdraw" type="button">Withdraw</button></div>
     <div class="hint" id="cashHint" style="margin-top:6px"></div>
 
     <h3>Trade log</h3>
@@ -428,18 +433,16 @@ function applyMode() {
     </div>
 
     <details>
-      <summary>Add a cash movement the emails missed</summary>
+      <summary>Add a dividend or correct USD cash</summary>
       <label class="lb">Type</label>
       <select class="field" id="cfType">
-        <option value="Cash out to bank" id="cfOptOut">Cash out: USD to THB</option>
         <option value="Dividend (USD)">Dividend received in USD</option>
-        <option value="Other USD adjustment">Other change in USD cash</option>
+        <option value="Other USD adjustment">Correct USD cash to match Dime</option>
       </select>
       <div class="grid2">
         <div><label class="lb" id="cfDateLb">Date</label><input type="hidden" id="cfDate"><button class="field datef" id="cfDateBtn" type="button" data-for="cfDate" data-ph="Pick a date" aria-haspopup="dialog" aria-labelledby="cfDateLb cfDateBtn"></button></div>
         <div><label class="lb" for="cfUsd" id="cfUsdLb">USD</label><input class="field" id="cfUsd" inputmode="decimal" placeholder="0.00"></div>
       </div>
-      <div id="cfThbBox"><label class="lb" for="cfThb">THB received</label><input class="field" id="cfThb" inputmode="decimal" placeholder="0.00"></div>
       <div class="actions"><button class="btn fill" id="cfSave">Add</button></div>
       <div class="err" id="cfErr" style="text-align:left"></div>
     </details>
@@ -478,7 +481,7 @@ function applyMode() {
 <div class="scrim" id="trScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="trTitle">
     <div class="sheetttl" id="trTitle">Transfer money</div>
-    <div class="two"><div><label class="lb" for="trFrom">From</label><select class="field" id="trFrom"></select></div><div><label class="lb" for="trTo">To</label><select class="field" id="trTo"></select></div></div>
+    <div class="swaprow"><div><label class="lb" for="trFrom">From</label><select class="field" id="trFrom"></select></div><button class="swap" id="trSwap" type="button" aria-label="Swap from and to" data-i="swap"></button><div><label class="lb" for="trTo">To</label><select class="field" id="trTo"></select></div></div>
     <div class="two"><div><label class="lb" for="trAmt">Amount (THB)</label><input class="field" id="trAmt" type="text" inputmode="decimal" autocomplete="off"></div>
       <div id="trUsdBox"><label class="lb" for="trUsd">Amount (USD)</label><input class="field" id="trUsd" type="text" inputmode="decimal" autocomplete="off"></div></div>
     <div class="two"><div><label class="lb" id="trDateLb">Date</label><input type="hidden" id="trDate"><button class="field datef" id="trDateBtn" type="button" data-for="trDate" data-ph="Pick a date" aria-haspopup="dialog" aria-labelledby="trDateLb trDateBtn"></button></div><div><label class="lb" for="trNote">Note</label><input class="field" id="trNote" maxlength="200" autocomplete="off"></div></div>
@@ -793,7 +796,7 @@ var BOOT = null;
     wallet: 'M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h1.5',
     check: 'M5 12.5l4.5 4.5L19 7.5',
     back: 'M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-6-6 6-6zM12 10l4 4M16 10l-4 4',
-    prev: 'M14.5 6l-6 6 6 6', next: 'M9.5 6l6 6-6 6',
+    prev: 'M14.5 6l-6 6 6 6', next: 'M9.5 6l6 6-6 6', swap: 'M7 8h12l-3-3M17 16H5l3 3',
     dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
   };
   var CAT_ICON = { 'Meal': 'meal', 'Drink': 'drink', '7/11': 'store', 'Water': 'water', 'Fare': 'fare', 'Braces': 'tooth', 'Skincare': 'bottle', 'Utilities': 'bolt',
@@ -1327,14 +1330,25 @@ var BOOT = null;
       sel.value = x[1];
     });
     $('trAmt').value = ''; $('trUsd').value = ''; $('trNote').value = ''; $('trErr').textContent = '';
+    $('trDate').min = S.cfg.year + '-01-01'; $('trDate').max = S.cfg.year + '-12-31';
     setDate('trDate', S.cfg.inYear ? S.date : ''); trPaint();
     $('trScrim').className = 'scrim on';
   }
   function trPaint() {
     var a = S.cfg.accounts, f = $('trFrom').value, t = $('trTo').value, fx = f === a.usd || t === a.usd, to = acctOf(t);
     $('trUsdBox').style.display = fx ? '' : 'none';
+    $('trTitle').textContent = fx ? (t === a.usd ? 'Convert THB to USD' : 'Convert USD to THB') : 'Transfer money';
+    $('trSave').textContent = fx ? 'Convert' : 'Transfer';
     $('trHint').textContent = fx ? 'Enter both amounts as Dime shows them.' : '';
   }
+  /* Swap: the same sheet does a conversion or a transfer in either direction. */
+  $('trSwap').addEventListener('click', function () {
+    var f = $('trFrom'), t = $('trTo'), fv = f.value, tv = t.value;
+    [[f, tv], [t, fv]].forEach(function (x) {
+      if (x[1] === '' && !x[0].querySelector('option[value=""]')) { var o = el('option', '', 'Choose'); o.value = ''; x[0].insertBefore(o, x[0].firstChild); }
+      x[0].value = x[1];
+    }); $('trErr').textContent = ''; trPaint();
+  });
   function trClose() { $('trScrim').className = 'scrim'; }
   $('trFrom').addEventListener('change', trPaint); $('trTo').addEventListener('change', trPaint);
   $('trOpen').addEventListener('click', function () { trOpen(); });
@@ -1350,7 +1364,7 @@ var BOOT = null;
     if (bad) { $('trErr').textContent = bad; return; }
     $('trErr').textContent = '';
     act(call('addTransfer', { id: uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date }), 'trErr')
-      .then(function (st) { trClose(); apply(st); toast('Transferred ' + b2(amt), true); }, function () {});
+      .then(function (st) { trClose(); apply(st); toast((fx ? 'Converted ' : 'Transferred ') + b2(amt), true); }, function () {});
   });
   var SERIES = 4;   // stock colours in a fixed order; stocks past the fourth share one neutral, the two kinds of cash have their own
   var NS = 'http://www.w3.org/2000/svg';
@@ -1378,7 +1392,7 @@ var BOOT = null;
   function renderAlloc(parts, hue, cash, whole, p) {
     var box = $('alloc'); box.innerHTML = ''; ALLOC = null;
     box.removeAttribute('role'); box.removeAttribute('tabindex'); box.className = 'card alloc';
-    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero. Add the missing Convert to USD.' : '';
+    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero. Add the missing Convert.' : '';
     var list = [], rest = 0;
     parts.forEach(function (r, i) { if (i < SERIES) list.push({ name: r.ticker, cls: hue[r.ticker], value: r.value, units: r.units }); else rest += r.value; });
     if (rest > 0) list.push({ name: 'Other stocks', cls: 'sx', value: rest });
@@ -1881,23 +1895,16 @@ var BOOT = null;
     if (!S.cfg.hasPdfPassword) { $('dimeMsg').textContent = 'Enter the PDF password first'; return; }
     act(call('dimeLatest')).then(function (files) { if (!files.length) { $('dimeMsg').textContent = 'No Dime emails in the last 120 days'; return; } readFiles(files, true); }, function () {});
   });
-  /* The manual cash form: field names say what to type for the chosen kind of movement. */
-  function cfPaint() {
-    var t = $('cfType').value, out = t === 'Cash out to bank', to = S.cfg && S.cfg.accounts && S.cfg.accounts.cashoutTo;
-    $('cfOptOut').textContent = 'Cash out: USD to THB' + (to ? ' in ' + to : '');
-    $('cfUsdLb').textContent = out ? 'USD converted' : (t === 'Dividend (USD)' ? 'USD received' : 'USD (+ or −)');
-    $('cfThbBox').style.display = out ? '' : 'none';
-  }
+  /* The manual cash form: a dividend, or a correction when USD cash here differs from Dime. Conversions go through Convert. */
+  function cfPaint() { $('cfUsdLb').textContent = $('cfType').value === 'Dividend (USD)' ? 'USD received' : 'USD (+ or −)'; }
   $('cfType').addEventListener('change', function () { $('cfErr').textContent = ''; cfPaint(); });
   $('cfSave').addEventListener('click', function () {
     $('cfErr').textContent = '';
-    var type = $('cfType').value, out = type === 'Cash out to bank';
-    var u = $('cfUsd').value.replace(/,/g, ''), t = out ? $('cfThb').value.replace(/,/g, '') : '';
+    var type = $('cfType').value, u = $('cfUsd').value.replace(/,/g, '');
     if (!$('cfDate').value) { $('cfErr').textContent = 'Pick a date first'; return; }
-    if (u === '' || isNaN(Number(u)) || Number(u) === 0 || (type !== 'Other USD adjustment' && Number(u) < 0)) { $('cfErr').textContent = 'Enter the amount in USD'; return; }
-    if (out && (t === '' || !(Number(t) > 0))) { $('cfErr').textContent = 'Enter the baht received'; return; }
-    act(call('addCashflow', { id: uid(), type: type, date: $('cfDate').value, usd: u, thb: t, stateDate: S.date }), 'cfErr')
-      .then(function (state) { $('cfUsd').value = ''; $('cfThb').value = ''; apply(state); toast('Added', true); }, function () {});
+    if (u === '' || isNaN(Number(u)) || Number(u) === 0 || (type === 'Dividend (USD)' && Number(u) < 0)) { $('cfErr').textContent = 'Enter the amount in USD'; return; }
+    act(call('addCashflow', { id: uid(), type: type, date: $('cfDate').value, usd: u, thb: '', stateDate: S.date }), 'cfErr')
+      .then(function (state) { $('cfUsd').value = ''; apply(state); toast('Added', true); }, function () {});
   });
 
 
