@@ -192,6 +192,16 @@ function applyMode() {
   .row.sub{padding:7px 0 7px 14px}.row.sub .t{font-size:13px}.row.head{border-bottom-color:var(--line)}
   .strong{font-weight:600}.row .s.multi{white-space:normal}
   .tlist{margin-top:2px}.tlist .row{padding:8px 0}.tlist .row .t{font-size:13px}
+  .trio.tap{cursor:pointer}.trio .chev{align-self:center;color:var(--faint);font-size:18px;line-height:1;transition:transform .2s ease}.trio.open .chev{transform:rotate(90deg)}
+  .chartbox{max-height:0;overflow:hidden;opacity:0;padding:0 14px;margin-top:0;transition:max-height .3s ease,opacity .2s ease,padding .3s ease,margin-top .3s ease}
+  .chartbox.on{max-height:360px;opacity:1;padding:12px 14px 6px;margin-top:8px}
+  .chartbox svg{display:block;width:100%;height:auto;touch-action:pan-y}.chartbox .hint{padding:4px 0}
+  .cleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-bottom:6px}.cleg b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-left:5px}
+  .cleg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.cleg .cd{margin-left:auto}
+  .cgrid{stroke:var(--line);stroke-width:1}.czero{stroke:var(--faint);stroke-width:1}.clab{font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+  .cline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.cline.main{stroke-width:2.6}.cdot{stroke:var(--card);stroke-width:2}
+  .cdot.seg-s1{fill:var(--s1)}.cdot.seg-s2{fill:var(--s2)}.cdot.seg-s3{fill:var(--s3)}.ccross{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+  @media (prefers-reduced-motion:reduce){.chartbox,.trio .chev{transition:none}}
   .row.tap{cursor:pointer}.row .chev{color:var(--faint);font-size:18px;line-height:1;flex:none}
   .btn.danger{color:var(--neg);border-color:var(--neg)}
   .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calhead .sheetttl{text-align:center;flex:1}
@@ -373,7 +383,8 @@ function applyMode() {
 
     <div id="perfBox" style="display:none">
       <h3><span id="perfTitle">Return</span><span class="hr" id="perfAsOf"></span></h3>
-      <div class="card trio" id="perf"></div>
+      <div class="card trio tap" id="perf" role="button" tabindex="0" aria-expanded="false" aria-controls="perfChart"></div>
+      <div class="card chartbox" id="perfChart"></div>
     </div>
 
     <h3>Holdings</h3>
@@ -1473,6 +1484,70 @@ var BOOT = null;
       var d = el('div', 'cell'); d.appendChild(el('div', 'l', x[0]));
       d.appendChild(el('div', 'v' + (x[1] > 0 ? ' pos' : (x[1] < 0 ? ' neg' : '')), signedPct(x[1]))); box.appendChild(d);
     });
+    box.appendChild(el('span', 'chev', '›'));
+    perfOpen(S.chartOpen);
+    renderChart(pf);
+  }
+  function perfOpen(on) {
+    S.chartOpen = !!on;
+    $('perf').className = 'card trio tap' + (on ? ' open' : ''); $('perf').setAttribute('aria-expanded', on ? 'true' : 'false');
+    $('perfChart').className = 'card chartbox' + (on ? ' on' : '');
+  }
+  // Three lines from the first day of the year: the portfolio and the two indexes, one point a day.
+  var LINES = [['Your stocks', 's1', 1], ['Nasdaq-100', 's2', 2], ['S&P 500', 's3', 3]];
+  function svg(tag, attrs) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function renderChart(pf) {
+    var box = $('perfChart'), pts = (pf && pf.series) || []; box.innerHTML = '';
+    if (pts.length < 2) { box.appendChild(el('div', 'hint', 'The chart starts once there are two days of data')); return; }
+    var W = 340, H = 176, L = 36, R = 10, T = 8, B = 22, DAY = 86400000;
+    var t0 = parse(pts[0][0]).getTime(), days = pts.map(function (p) { return Math.round((parse(p[0]).getTime() - t0) / DAY); }), span = Math.max(1, days[days.length - 1]);
+    var lo = 0, hi = 0;
+    pts.forEach(function (p) { for (var k = 1; k <= 3; k++) if (p[k] != null) { lo = Math.min(lo, p[k]); hi = Math.max(hi, p[k]); } });
+    var step = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1].filter(function (s) { return (hi - lo) / s <= 4; })[0] || 2;
+    lo = Math.floor(lo / step - 1e-9) * step; hi = Math.ceil(hi / step + 1e-9) * step; if (hi === lo) hi = lo + step;
+    var X = function (d) { return L + (W - L - R) * d / span; }, Y = function (v) { return T + (H - T - B) * (hi - v) / (hi - lo); };
+    // legend and readout: names stay in text ink, the swatch carries the colour
+    var leg = el('div', 'cleg'), vals = [], when = el('span', 'cd');
+    LINES.forEach(function (l) { var it = el('span'); it.appendChild(el('i', l[1])); it.appendChild(document.createTextNode(l[0])); var b = el('b'); vals.push(b); it.appendChild(b); leg.appendChild(it); });
+    leg.appendChild(when); box.appendChild(leg);
+    var g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Return since ' + thDate(pts[0][0], true) + ': your stocks, Nasdaq-100 and S&P 500' });
+    for (var v = lo; v <= hi + 1e-9; v += step) {
+      var zero = Math.abs(v) < 1e-9;
+      g.appendChild(svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), 'class': zero ? 'czero' : 'cgrid' }));
+      var lab = svg('text', { x: L - 6, y: Y(v) + 3, 'text-anchor': 'end', 'class': 'clab' }); lab.textContent = (v > 1e-9 ? '+' : (v < -1e-9 ? '−' : '')) + fmt(Math.abs(v) * 100, step < 0.01 ? 1 : 0) + '%'; g.appendChild(lab);
+    }
+    // x labels: two dates while short, month names up to half a year, quarters after that
+    var first = parse(pts[0][0]), last = parse(pts[pts.length - 1][0]), ticks = [];
+    if (span < 45) ticks = [[0, thDate(pts[0][0], true), 'start'], [span, thDate(pts[pts.length - 1][0], true), 'end']];
+    else {
+      var byQuarter = span > 190, m = new Date(first.getFullYear(), first.getMonth(), 1);
+      for (; m <= last; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+        var d = Math.round((m.getTime() - t0) / DAY); if (d < 0) continue;
+        if (byQuarter) { if (m.getMonth() % 3 === 0) ticks.push([d, 'Q' + (m.getMonth() / 3 + 1), 'start']); } else ticks.push([d, MONTHS[m.getMonth()], 'start']);
+      }
+    }
+    ticks.forEach(function (t) { var x = svg('text', { x: X(t[0]), y: H - 6, 'text-anchor': t[2], 'class': 'clab' }); x.textContent = t[1]; g.appendChild(x); if (t[0] > 0 && t[0] < span) g.appendChild(svg('line', { x1: X(t[0]), x2: X(t[0]), y1: H - B, y2: H - B + 4, 'class': 'cgrid' })); });
+    LINES.slice().reverse().forEach(function (l) {
+      var k = l[2], path = '', lastPt = null;
+      pts.forEach(function (p, i) { if (p[k] == null) return; path += (path ? 'L' : 'M') + X(days[i]).toFixed(1) + ' ' + Y(p[k]).toFixed(1); lastPt = [X(days[i]), Y(p[k])]; });
+      if (!path) return;
+      g.appendChild(svg('path', { d: path, 'class': 'cline seg-' + l[1] + (k === 1 ? ' main' : '') }));
+      g.appendChild(svg('circle', { cx: lastPt[0], cy: lastPt[1], r: 3, 'class': 'cdot seg-' + l[1] }));
+    });
+    var cross = svg('line', { x1: 0, x2: 0, y1: T, y2: H - B, 'class': 'ccross' }); cross.style.display = 'none'; g.appendChild(cross);
+    var hit = svg('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent' }); g.appendChild(hit);
+    var show = function (i) {
+      var p = pts[i]; when.textContent = thDate(p[0], true);
+      vals.forEach(function (b, n) { b.textContent = signedPct(p[n + 1]); });
+    };
+    var move = function (ev) {
+      var r = g.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, want = (x - L) / (W - L - R) * span, best = 0;
+      days.forEach(function (d, i) { if (Math.abs(d - want) < Math.abs(days[best] - want)) best = i; });
+      cross.setAttribute('x1', X(days[best])); cross.setAttribute('x2', X(days[best])); cross.style.display = ''; show(best);
+    };
+    var leave = function () { cross.style.display = 'none'; show(pts.length - 1); };
+    hit.addEventListener('pointerdown', move); hit.addEventListener('pointermove', move); hit.addEventListener('pointerleave', leave); hit.addEventListener('pointercancel', leave);
+    box.appendChild(g); show(pts.length - 1);
   }
   function renderPort() {
     var c = S.cfg, p = c.portfolio || {};
@@ -1732,6 +1807,8 @@ var BOOT = null;
     $('planErr').textContent = '';
     act(call('setDayPlan', { date: S.date, amount: amount }), 'planErr').then(function (st) { apply(st); planClose(); toast(amount === '' ? 'Plan removed' : 'Plan saved', true); }, function () {});
   }
+  $('perf').addEventListener('click', function () { perfOpen(!S.chartOpen); });
+  $('perf').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); perfOpen(!S.chartOpen); } });
   $('logSeg').addEventListener('click', function (ev) { var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-log'); if (k) { S.log = k; if (S.cfg && S.cfg.portfolio) renderLog(S.cfg.portfolio); } });
   $('planBtn').addEventListener('click', planOpen);
   $('planCancel').addEventListener('click', planClose);
