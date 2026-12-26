@@ -282,6 +282,8 @@ function applyMode() {
   .tlink{border:0;background:none;padding:5px 0;font-size:12.5px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
   .slide{display:block;width:100%;height:26px;margin:6px 0 0;accent-color:var(--accent)}.slide:disabled{opacity:.35}
   .tnote{padding:10px 0}.row .t.wrapt{white-space:normal}
+  html[data-theme=tide] .stat.warn,html[data-theme=night] .stat.warn{background:rgba(255,112,100,.36)}
+  .stat.warn .l{color:var(--hero-ink)}.row .s.short{color:var(--neg);font-weight:600}
 
 </style>
 </head>
@@ -347,6 +349,8 @@ function applyMode() {
       <div class="stats">
         <div class="stat"><div class="l">Unpaid</div><div class="v" id="billsUnpaid">–</div></div>
         <div class="stat"><div class="l">Paid</div><div class="v" id="billsPaid">–</div></div>
+        <button class="stat" id="billsCashBtn" type="button" style="display:none"><div class="l">Cash on hand</div><div class="v" id="billsCash">–</div></button>
+        <div class="stat" id="billsAfterBox" style="display:none"><div class="l" id="billsAfterL">After bills</div><div class="v" id="billsAfter">–</div></div>
       </div>
     </div>
     <h3><span style="font-size:14px">Bills by due date</span><button class="hbtn" id="billEdit" type="button">Edit</button></h3>
@@ -1363,6 +1367,16 @@ var BOOT = null;
     c.bills.forEach(function (b) { if (b.paid) paid += b.amount; else if (b.amount > 0) unpaidCount++; });
     $('billsUnpaid').textContent = '฿' + fmt(Math.round(c.billsUnpaid));
     $('billsPaid').textContent = '฿' + fmt(Math.round(paid));
+    // Cash on hand is what the spending accounts hold. Going down the unpaid bills in the order shown, the first one it cannot cover is marked.
+    var showCash = !!(c.inYear && c.accounts && c.date.slice(0, 7) >= c.today.slice(0, 7)), cash = showCash ? c.accounts.spendable : 0, run = cash, shortRow = null, shortBy = 0;
+    if (showCash) c.bills.forEach(function (b) { if (b.paid || !(b.amount > 0)) return; run -= b.amount; if (run < -0.005 && shortRow === null) { shortRow = b.row; shortBy = -run; } });
+    $('billsCashBtn').style.display = $('billsAfterBox').style.display = showCash ? '' : 'none';
+    if (showCash) {
+      var after = cash - c.billsUnpaid, isShort = after < -0.5;
+      $('billsCash').textContent = (cash < 0 ? '−' : '') + '฿' + fmt(Math.round(Math.abs(cash)));
+      $('billsAfterL').textContent = isShort ? 'Short' : 'After bills'; $('billsAfter').textContent = '฿' + fmt(Math.round(Math.abs(after)));
+      $('billsAfterBox').className = 'stat' + (isShort ? ' warn' : '');
+    }
     $('bdgBills').style.display = unpaidCount ? '' : 'none'; $('bdgBills').textContent = unpaidCount;
     if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a day in ' + c.year)); }
     else if (!c.bills.length) box.appendChild(el('div', 'hint', 'No bills this month'));
@@ -1384,6 +1398,7 @@ var BOOT = null;
         $('billErr').textContent = ''; act(call('setBill', send), 'billErr').then(apply, function () {});
       });
       var mid = el('div', 'grow'); mid.appendChild(el('div', 't', b.name));
+      if (shortRow === b.row) mid.appendChild(el('div', 's short', 'Cash runs out here, short ฿' + fmt(Math.round(shortBy))));
       if (S.editBills && !b.paid) {
         var di = el('button', 'datemini', b.due ? 'Due ' + thDate(b.due, true) : 'Set a due date'); di.type = 'button'; di.setAttribute('aria-haspopup', 'dialog'); di.setAttribute('aria-label', 'Due date for ' + b.name + (b.due ? ', ' + thDate(b.due) : ', not set'));
         di.addEventListener('click', function () {
@@ -1456,7 +1471,12 @@ var BOOT = null;
         if (x.name === a.incomeTo) sub.push('Income');
         if (pays(x).length) sub.push(pays(x).join(', '));
         if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
-        row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); box.appendChild(row);
+        row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); row.appendChild(el('span', 'chev', '›')); box.appendChild(row);
+        row.className = 'row tap'; row.setAttribute('role', 'button'); row.tabIndex = 0;
+        row.addEventListener('click', function () {
+          taxAmt({ title: x.name, label: 'Balance now (THB)', value: x.balance, hint: 'As the bank shows it. What is already recorded stays as it is.',
+            send: function (v) { return act(call('setBalance', { account: x.name, balance: v, stateDate: S.date }), 'taErr').then(apply); } });
+        });
       });
     };
     fill('acSpendList', 'Spending');
@@ -1973,6 +1993,15 @@ var BOOT = null;
   }
 
   /* ---------- shared ---------- */
+  /* ---------- cash on hand, from the Bills page ---------- */
+  $('billsCashBtn').addEventListener('click', function () {
+    var a = S.cfg.accounts, facts = [], none = true;
+    a.list.forEach(function (x) { if (x.type === 'Spending') { facts.push([x.name, b2(x.balance), x.balance < 0 ? ' neg' : '']); if (x.balance) none = false; } });
+    facts.push(['Cash on hand', b2(a.spendable), ' strong']);
+    a.list.forEach(function (x) { if (x.type === 'Saving') facts.push([x.name + ', savings, not counted', b2(x.balance)]); });
+    infoOpen('Cash on hand', facts, null, none ? 'Tap an account on the Accounts page to set what it holds.' : '');
+  });
+
   /* ---------- tax ---------- */
   // TX.d is what the sheet holds; TX.plan is the plan on screen, which may be ahead of the sheet until it is saved.
   var TX = { d: null, plan: {}, at: 0, loading: false }, TA = null, TI = null;
@@ -2138,6 +2167,7 @@ var BOOT = null;
     var o = TA; if (!o) return;
     if (v !== '' && !(v >= 0 && v <= 1000000000)) { $('taErr').textContent = 'The amount is not valid'; return; }
     if (o.local) { o.local(v); taClose(); return; }
+    if (o.send) { if (v === '') { $('taErr').textContent = 'The amount is not valid'; return; } o.send(v).then(taClose, function () {}); return; }
     taxSave(o.save(v), 'taErr').then(taClose, function () {});
   }
   $('taSave').addEventListener('click', function () { taDone(numIn('taAmt')); });
