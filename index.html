@@ -1263,7 +1263,7 @@ var BOOT = null;
     if (bud.lastChild && bud.lastChild.style) bud.lastChild.style.borderBottom = '0';
     var ts = c.tagSpend || [], tl = $('tagList'); tl.innerHTML = ''; $('tagBox').style.display = ts.length ? '' : 'none';
     if (ts.length) $('tagTitle').textContent = c.tags.category + ' by kind';
-    ts.forEach(function (x) { var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.tag || 'No kind')); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(x.amount))); tl.appendChild(row); });
+    ts.forEach(function (x) { var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.tag || 'No kind')); row.appendChild(g); row.appendChild(el('div', 'r', baht(x.amount))); tl.appendChild(row); });
     paintAmount();
   }
   // What came in, what went out and what is left this month, with where the income came from.
@@ -1281,7 +1281,7 @@ var BOOT = null;
       .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '', '']] : []).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
       g.appendChild(el('div', 't', x[0])); if (x[2]) g.appendChild(el('div', 's multi', x[2]));
-      row.appendChild(g); row.appendChild(el('div', 'r' + x[3], (x[1] < 0 ? '−' : '') + '฿' + fmt(Math.abs(x[1])))); box.appendChild(row);
+      row.appendChild(g); row.appendChild(el('div', 'r' + x[3], baht(Math.round(x[1] * 100) / 100))); box.appendChild(row);
     });
   }
   // Under the categories: the account this entry comes out of, and what is in it.
@@ -1474,7 +1474,7 @@ var BOOT = null;
       if (!(sums[k] > 0)) return;
       var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', k));
       if (earned > 0) g.appendChild(el('div', 's', Math.round(sums[k] / earned * 100) + '% of income'));
-      row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(sums[k]))); kl.appendChild(row);
+      row.appendChild(g); row.appendChild(el('div', 'r', baht(Math.round(sums[k] * 100) / 100))); kl.appendChild(row);
     });
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
