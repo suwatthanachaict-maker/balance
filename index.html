@@ -284,6 +284,13 @@ function applyMode() {
   .tnote{padding:10px 0}.row .t.wrapt{white-space:normal}
   html[data-theme=tide] .stat.warn,html[data-theme=night] .stat.warn{background:rgba(255,112,100,.36)}
   .stat.warn .l{color:var(--hero-ink)}.row .s.short{color:var(--neg);font-weight:600}
+  /* kinds under the catch-all category: one row that scrolls sideways, so the keypad stays where it is */
+  .tags{position:relative;display:flex;gap:6px;overflow-x:auto;margin:-1px 0 7px;padding:1px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tags.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  .tags::-webkit-scrollbar{display:none}
+  .tag{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;line-height:1.3;color:var(--ink);font-family:inherit}
+  .tag:active{background:var(--key-down)}.tag.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  select.datemini{appearance:auto;max-width:190px}
 
 </style>
 </head>
@@ -321,6 +328,7 @@ function applyMode() {
     <div class="editbar" id="editBar"><span id="editMsg"></span><button class="link" id="editCancel" type="button">Cancel</button></div>
     <div class="amount" id="amountBox"><span class="cur">฿</span><span class="num empty" id="amt">0</span></div>
     <div class="cats" id="cats"></div>
+    <div class="tags" id="tags" style="display:none"></div>
     <div class="paid" id="paidHint"></div>
     <input class="field" id="note" placeholder="Note (optional)" autocomplete="off" maxlength="200">
     <div class="pad" id="pad"></div>
@@ -338,6 +346,7 @@ function applyMode() {
     <div class="card" id="budgets"></div>
     <div class="hint" id="budgetHint" style="display:none;margin-top:6px">This month only. Empty uses the Setup amount.</div>
     <div class="err" id="budgetErr"></div>
+    <div id="tagBox" style="display:none"><h3 id="tagTitle"></h3><div class="card" id="tagList"></div></div>
 
     <div id="unpairRow" style="display:none;margin-top:18px;text-align:center"><button class="link" id="unpair" type="button">Disconnect this phone</button></div>
   </section>
@@ -364,6 +373,7 @@ function applyMode() {
         <div class="actions"><button class="btn fill" id="nbAdd" type="button">Add bill</button><button class="btn" id="billRestore" type="button" style="display:none"></button></div>
       </details>
     </div>
+    <div id="kindBox" style="display:none"><h3>Bills by kind</h3><div class="card" id="kindList"></div></div>
     <h3>Income this month</h3>
     <div class="card" id="incomes"></div>
   </section>
@@ -373,11 +383,12 @@ function applyMode() {
     <div class="hero v">
       <div class="daterow"><div class="herottl">Accounts</div><div class="heroside" id="acAsOf"></div></div>
       <div class="stats">
-        <div class="stat"><div class="l">To spend</div><div class="v" id="acSpend">–</div></div>
+        <div class="stat"><div class="l">Cash on hand</div><div class="v" id="acSpend">–</div></div>
         <div class="stat"><div class="l">Savings</div><div class="v" id="acSave">–</div></div>
       </div>
       <div class="sub" id="acLine"></div>
     </div>
+    <div id="worthBox" style="display:none"><h3>Net worth</h3><div class="card trio tap" id="worth" role="button" tabindex="0" aria-haspopup="dialog"></div></div>
     <div class="actions"><button class="btn fill" id="trOpen" type="button">Transfer money</button></div>
     <h3>Spending accounts</h3>
     <div class="card" id="acSpendList"></div>
@@ -985,7 +996,7 @@ var BOOT = null;
 (function () {
   'use strict';
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-  var S = { log: 'stock', cfg: null, date: null, amount: '', category: null, mode: 'expense', tab: 'entry', lastId: null, pending: [], reviews: [], busy: 0, flushing: false, editBudget: false, editBills: false, editing: null };
+  var S = { log: 'stock', cfg: null, date: null, amount: '', category: null, tag: null, mode: 'expense', tab: 'entry', lastId: null, pending: [], reviews: [], busy: 0, flushing: false, editBudget: false, editBills: false, editing: null };
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var $ = function (id) { return document.getElementById(id); };
@@ -1148,7 +1159,7 @@ var BOOT = null;
     $('saveBtn').disabled = !(Number(S.amount) > 0 && S.category);
     $('saveBtn').lastChild.textContent = S.editing ? 'Update' : (S.mode === 'income' ? 'Add' : 'Save');
   }
-  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; renderCats(); paintAmount(); }
+  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = null; S.tag = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; renderCats(); paintAmount(); }
   function renderCats() {
     var c = S.cfg, box = $('cats'); box.innerHTML = '';
     var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
@@ -1157,13 +1168,31 @@ var BOOT = null;
       var b = el('button', 'cat' + (S.category === x.name ? ' on' : '')); b.type = 'button';
       var ic = el('div', 'ic'); ic.appendChild(icon(CAT_ICON[x.name])); b.appendChild(ic); b.appendChild(el('div', 'nm', x.label));
       b.addEventListener('click', function () {
-        if (S.category !== x.name) S.payFrom = null;
+        if (S.category !== x.name) { S.payFrom = null; S.tag = null; }
         S.category = x.name; paintPaid(); $('err').textContent = ''; renderCats(); paintAmount();
         if (S.mode === 'expense' && payLines(x.name).length > 1) payOpen(x.name);
       });
       box.appendChild(b);
     });
+    // The catch-all category can say what kind of thing it was: one tap, or none.
+    var tg = $('tags'), kinds = tagsFor(S.category), keep = tg.scrollLeft; tg.innerHTML = ''; tg.style.display = kinds.length ? '' : 'none';
+    kinds.forEach(function (k) {
+      var t = el('button', 'tag' + (S.tag === k ? ' on' : ''), k); t.type = 'button'; t.setAttribute('aria-pressed', S.tag === k ? 'true' : 'false');
+      t.addEventListener('click', function () { S.tag = S.tag === k ? null : k; renderCats(); });
+      tg.appendChild(t);
+    });
+    // The row scrolls sideways: it stays where it was, the chosen kind is kept in view, and a fading edge says there is more.
+    if (kinds.length) {
+      tg.scrollLeft = keep;
+      var on = tg.querySelector('.on');
+      if (on && (on.offsetLeft < tg.scrollLeft || on.offsetLeft + on.offsetWidth > tg.scrollLeft + tg.clientWidth)) tg.scrollLeft = Math.max(0, on.offsetLeft - 24);
+      tagFade();
+    }
   }
+  function tagFade() { var tg = $('tags'); tg.className = 'tags' + (tg.scrollWidth - tg.clientWidth - tg.scrollLeft > 4 ? ' more' : ''); }
+  $('tags').addEventListener('scroll', tagFade);
+  function tagsFor(cat) { var t = S.cfg && S.cfg.tags; return S.mode === 'expense' && t && cat && t.category === cat ? (t.list || []) : []; }
+  function tagOf(cat) { return S.tag && tagsFor(cat).indexOf(S.tag) >= 0 ? S.tag : ''; }
   function renderEntry() {
     var c = S.cfg;
     $('dateLabel').textContent = thDate(c.date);
@@ -1190,7 +1219,7 @@ var BOOT = null;
     list.forEach(function (e) {
       var row = el('div', 'row' + (S.editing && S.editing.id === e.id ? ' editing' : '')), g = el('div', 'grow');
       g.appendChild(el('div', 't', entryLabel(e)));
-      var under = [e.account, e.note].filter(function (x) { return x; }).join(' · '); if (under) g.appendChild(el('div', 's', under));
+      var under = [e.tag, e.account, e.note].filter(function (x) { return x; }).join(' · '); if (under) g.appendChild(el('div', 's', under));
       row.setAttribute('role', 'button'); row.tabIndex = 0; row.className += ' tap';
       row.setAttribute('aria-label', entryLabel(e) + ' ' + fmt(e.amount) + ' baht. Edit or delete');
       row.addEventListener('click', function () { actOpen(e); });
@@ -1232,6 +1261,9 @@ var BOOT = null;
       bud.appendChild(r);
     });
     if (bud.lastChild && bud.lastChild.style) bud.lastChild.style.borderBottom = '0';
+    var ts = c.tagSpend || [], tl = $('tagList'); tl.innerHTML = ''; $('tagBox').style.display = ts.length ? '' : 'none';
+    if (ts.length) $('tagTitle').textContent = c.tags.category + ' by kind';
+    ts.forEach(function (x) { var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.tag || 'No kind')); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(x.amount))); tl.appendChild(row); });
     paintAmount();
   }
   // What came in, what went out and what is left this month, with where the income came from.
@@ -1242,7 +1274,10 @@ var BOOT = null;
     if (m.carried) from.push('Carried over ฿' + fmt(m.carried));
     (c.income || []).forEach(function (i) { if (i.amount) from.push(i.label + ' ฿' + fmt(i.amount)); });
     if (m.fromDime) from.push('From Dime ฿' + fmt(m.fromDime));
-    [['Money in', m.income, from.join(' · '), ''], ['Spent', m.spent, '', ''], ['Left', m.remaining, '', m.remaining < 0 ? ' neg' : ' strong']]
+    // What is left is before the bills not yet paid; with those taken off it is what the month really has left.
+    var due = c.billsUnpaid || 0, after = m.remaining - due;
+    [['Money in', m.income, from.join(' · '), ''], ['Spent', m.spent, '', ''], ['Left', m.remaining, '', m.remaining < 0 ? ' neg' : (due > 0 ? '' : ' strong')]]
+      .concat(due > 0 ? [['Bills to pay', due, '', ''], ['Left after bills', after, '', after < 0 ? ' neg' : ' strong']] : [])
       .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '', '']] : []).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
       g.appendChild(el('div', 't', x[0])); if (x[2]) g.appendChild(el('div', 's multi', x[2]));
@@ -1314,13 +1349,13 @@ var BOOT = null;
   }
   // Editing puts the entry back on the keypad; saving then replaces it in the sheet.
   function startEdit(e) {
-    S.editing = e; S.mode = e.kind; S.category = e.category; S.payFrom = e.account || null; S.amount = String(e.amount); $('note').value = e.note || ''; $('err').textContent = '';
+    S.editing = e; S.mode = e.kind; S.category = e.category; S.tag = e.tag || null; S.payFrom = e.account || null; S.amount = String(e.amount); $('note').value = e.note || ''; $('err').textContent = '';
     $('segExp').className = e.kind === 'expense' ? 'on' : ''; $('segInc').className = e.kind === 'income' ? 'on' : '';
     renderEntry(); paintAmount(); window.scrollTo(0, 0);
   }
   function stopEdit() {
     if (!S.editing) return;
-    S.editing = null; S.amount = ''; S.category = null; S.payFrom = null; $('note').value = '';
+    S.editing = null; S.amount = ''; S.category = null; S.tag = null; S.payFrom = null; $('note').value = '';
     if (S.cfg) { renderEntry(); paintAmount(); }
   }
   function save() {
@@ -1330,12 +1365,13 @@ var BOOT = null;
     if (!S.cfg.inYear) { $('err').textContent = 'This file only takes ' + S.cfg.year + ' dates. Tap the date at the top to change it.'; return; }
     if (S.editing) {
       var was = S.editing;
-      act(call('editEntry', { id: was.id, newId: uid(), category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: payFor(S.category) }), 'err')
-        .then(function (st) { S.editing = null; S.amount = ''; S.category = null; $('note').value = ''; apply(st); paintAmount(); toast('Updated', true); }, function () {});
+      act(call('editEntry', { id: was.id, newId: uid(), category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: payFor(S.category), tag: tagOf(S.category) }), 'err')
+        .then(function (st) { S.editing = null; S.amount = ''; S.category = null; S.tag = null; $('note').value = ''; apply(st); paintAmount(); toast('Updated', true); }, function () {});
       return;
     }
     var item = { id: uid(), kind: S.mode, date: S.date, category: S.category, amount: Number(S.amount), note: $('note').value.trim() };
     if (item.kind === 'expense' && payFor(S.category)) item.account = payFor(S.category);
+    if (tagOf(S.category)) item.tag = tagOf(S.category);
     // show it at once, then send
     var c = S.cfg;
     if (item.kind === 'expense') {
@@ -1344,8 +1380,8 @@ var BOOT = null;
       else { var cat = c.categories.filter(function (x) { return x.name === item.category; })[0]; c.day.items.push({ category: item.category, amount: item.amount }); }
       if (!item.account) { c.day.spent += item.amount; c.month.spent += item.amount; }   // bought on credit: spending when its bill is paid
     }
-    S.lastId = item.id; S.amount = ''; $('note').value = '';
-    var label = item.kind === 'income' ? 'Income' : item.category;
+    S.lastId = item.id; S.amount = ''; S.tag = null; $('note').value = '';
+    var label = item.kind === 'income' ? 'Income' : item.category + (item.tag ? ' · ' + item.tag : '');
     qSet(qGet().concat([item])); render();
     toast('Saved ฿' + fmt(item.amount) + ' · ' + label);
     flush();
@@ -1368,7 +1404,9 @@ var BOOT = null;
     $('billsUnpaid').textContent = '฿' + fmt(Math.round(c.billsUnpaid));
     $('billsPaid').textContent = '฿' + fmt(Math.round(paid));
     // Cash on hand is what the spending accounts hold. Going down the unpaid bills in the order shown, the first one it cannot cover is marked.
-    var showCash = !!(c.inYear && c.accounts && c.date.slice(0, 7) >= c.today.slice(0, 7)), cash = showCash ? c.accounts.spendable : 0, run = cash, shortRow = null, shortBy = 0;
+    // Shown for the month we are in (January while the year has not started): for any other month it would not be what is in the bank now.
+    var nowMonth = c.todayInYear ? c.today.slice(0, 7) : (c.today < c.year + '-01-01' ? c.year + '-01' : '');
+    var showCash = !!(c.inYear && c.accounts && c.date.slice(0, 7) === nowMonth), cash = showCash ? c.accounts.spendable : 0, run = cash, shortRow = null, shortBy = 0;
     if (showCash) c.bills.forEach(function (b) { if (b.paid || !(b.amount > 0)) return; run -= b.amount; if (run < -0.005 && shortRow === null) { shortRow = b.row; shortBy = -run; } });
     $('billsCashBtn').style.display = $('billsAfterBox').style.display = showCash ? '' : 'none';
     if (showCash) {
@@ -1405,6 +1443,12 @@ var BOOT = null;
           calOpen({ sel: b.due || '', lo: first, hi: last, none: !!b.due, pick: function (key) { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, due: key || '' }), 'billErr').then(apply, function () {}); } });
         });
         mid.appendChild(di);
+        if (b.kind && !b.oneOff && c.billKinds) {
+          var ks = el('select', 'datemini'); ks.setAttribute('aria-label', 'Kind of bill for ' + b.name);
+          c.billKinds.forEach(function (k) { var o = el('option', '', k); o.value = k; if (k === b.kind) o.selected = true; ks.appendChild(o); });
+          ks.addEventListener('change', function () { $('billErr').textContent = ''; act(call('setBillKind', { date: S.date, row: b.row, kind: ks.value }), 'billErr').then(apply, function () {}); });
+          mid.appendChild(ks);
+        }
         var rm = el('button', 'link', 'Remove this month'); rm.type = 'button'; rm.style.display = 'block';
         rm.addEventListener('click', function () { $('billErr').textContent = ''; act(call('removeBill', { date: S.date, row: b.row }), 'billErr').then(function (st) { apply(st); toast('Removed ' + b.name + ' from this month', true); }, function () {}); });
         mid.appendChild(rm);
@@ -1421,6 +1465,16 @@ var BOOT = null;
         act(call('setBill', { date: S.date, row: b.row, amount: v }), 'billErr').then(apply, function () {});
       });
       row.appendChild(chk); row.appendChild(mid); row.appendChild(inp); box.appendChild(row);
+    });
+    // The month's bills by what they are for, each against the income that came in this month.
+    var kl = $('kindList'), sums = {}, earned = (c.month.income || 0) - (c.month.carried || 0), named = false; kl.innerHTML = '';
+    c.bills.forEach(function (b) { if (!b.kind || !(b.amount > 0)) return; sums[b.kind] = (sums[b.kind] || 0) + b.amount; if (b.kind !== 'Other') named = true; });
+    $('kindBox').style.display = named ? '' : 'none';
+    if (named) (c.billKinds || []).forEach(function (k) {
+      if (!(sums[k] > 0)) return;
+      var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', k));
+      if (earned > 0) g.appendChild(el('div', 's', Math.round(sums[k] / earned * 100) + '% of income'));
+      row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt(sums[k]))); kl.appendChild(row);
     });
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
@@ -1461,6 +1515,16 @@ var BOOT = null;
     $('acSpend').textContent = b2(a.spendable);
     $('acSave').textContent = b2(a.savings);
     $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left == null ? '' : ' · ' + b2(cr.left) + ' left') : '';
+    var w = c.worth, wb = $('worth'); wb.innerHTML = ''; $('worthBox').style.display = w ? '' : 'none';
+    if (w) {
+      var b0 = function (x) { return (x < 0 ? '−' : '') + '฿' + fmt(Math.round(Math.abs(x))); };
+      [['Assets', b0(w.assets), ''], ['Debts', b0(w.debts), ''], ['Net worth', b0(w.net), w.net < 0 ? ' neg' : '']].forEach(function (x) {
+        var cell = el('div', 'cell'); cell.appendChild(el('div', 'l', x[0])); cell.appendChild(el('div', 'v' + x[2], x[1])); wb.appendChild(cell);
+      });
+      wb.appendChild(el('span', 'chev', '›'));
+      wb.setAttribute('aria-label', 'Net worth ' + b2(w.net) + '. Details');
+    }
+    var day = a.asOf === c.today ? 'now' : 'on ' + thDate(a.asOf, true) + ' ' + a.asOf.slice(0, 4);
     var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
     var fill = function (id, type) {
       var box = $(id), rows = a.list.filter(function (x) { return x.type === type; }); box.innerHTML = '';
@@ -1474,7 +1538,7 @@ var BOOT = null;
         row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); row.appendChild(el('span', 'chev', '›')); box.appendChild(row);
         row.className = 'row tap'; row.setAttribute('role', 'button'); row.tabIndex = 0;
         row.addEventListener('click', function () {
-          taxAmt({ title: x.name, label: 'Balance now (THB)', value: x.balance, hint: 'As the bank shows it. What is already recorded stays as it is.',
+          taxAmt({ title: x.name, label: 'Balance ' + day + ' (THB)', value: x.balance, hint: 'As the bank shows it. What is already recorded stays as it is.',
             send: function (v) { return act(call('setBalance', { account: x.name, balance: v, stateDate: S.date }), 'taErr').then(apply); } });
         });
       });
@@ -1992,6 +2056,15 @@ var BOOT = null;
     }, function () { /* quiet: the entry page still works */ });
   }
 
+  /* ---------- net worth, from the Accounts page ---------- */
+  function worthOpen() {
+    var w = S.cfg && S.cfg.worth; if (!w) return;
+    infoOpen('Net worth', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Dime account', b2(w.dime)], ['Assets', b2(w.assets), ' strong'],
+      ['Pay later and cards', b2(w.owed)], ['Student loan', b2(w.loan)], ['Debts', b2(w.debts), ' strong'], ['Net worth', b2(w.net), w.net < 0 ? ' neg strong' : ' strong']], null, '');
+  }
+  $('worth').addEventListener('click', worthOpen);
+  $('worth').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); worthOpen(); } });
+
   /* ---------- shared ---------- */
   /* ---------- cash on hand, from the Bills page ---------- */
   $('billsCashBtn').addEventListener('click', function () {
@@ -2213,7 +2286,7 @@ var BOOT = null;
   function render() { if (!S.cfg) return; renderEntry(); renderBills(); renderAcct(); renderPort(); paintQueue(); }
   function apply(state) {
     if (!state) return;
-    if (S.editing && !(state.recent || []).some(function (e) { return e.id === S.editing.id; })) { S.editing = null; S.amount = ''; S.category = null; $('note').value = ''; }
+    if (S.editing && !(state.recent || []).some(function (e) { return e.id === S.editing.id; })) { S.editing = null; S.amount = ''; S.category = null; S.tag = null; $('note').value = ''; }
     S.cfg = state; S.date = state.date; render(); paintAmount();
     if (MODE === 'pwa') { try { localStorage.setItem('bs2027.state', JSON.stringify(state)); } catch (e) { /* storage not available */ } }
   }
