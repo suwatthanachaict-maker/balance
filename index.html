@@ -238,7 +238,7 @@ function applyMode() {
 
   .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tabs-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
     display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:4}
-  .tabs .in{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:480px}
+  .tabs .in{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:480px}
   .tab{border:0;background:none;padding:6px 0 4px;color:var(--muted);font-size:11.5px;position:relative}
   .tab .ic{display:block;height:24px}.tab .ic svg.i{width:22px;height:22px;margin:0 auto}
   .tab.on{color:var(--accent);font-weight:600}
@@ -274,6 +274,14 @@ function applyMode() {
     #note{padding:6px 14px}
   }
   @media (max-height:600px){.key{height:40px}}
+  .taxsub{font-size:12px;color:var(--hero-sub);margin-top:8px;min-height:16px}
+  .trow{padding:11px 0 8px;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}
+  .thead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .thead .t{font-size:14px}.thead .r{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .tfoot{display:flex;align-items:center;gap:16px;font-size:12.5px;color:var(--muted)}.tfoot .sp{margin-left:auto;font-variant-numeric:tabular-nums}
+  .tlink{border:0;background:none;padding:5px 0;font-size:12.5px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+  .slide{display:block;width:100%;height:26px;margin:6px 0 0;accent-color:var(--accent)}.slide:disabled{opacity:.35}
+  .tnote{padding:10px 0}.row .t.wrapt{white-space:normal}
 
 </style>
 </head>
@@ -460,6 +468,30 @@ function applyMode() {
     </div>
     <div class="hint" style="margin-top:14px" id="ver"></div>
   </section>
+
+  <!-- ===================== tax ===================== -->
+  <section class="view" id="view-tax">
+    <div class="hero">
+      <div class="daterow"><div class="herottl" id="taxTitle">Tax</div></div>
+      <div class="stats">
+        <div class="stat"><div class="l" id="taxNowL">Now</div><div class="v" id="taxNow">–</div></div>
+        <div class="stat"><div class="l" id="taxPlanL">With the plan</div><div class="v" id="taxPlan">–</div></div>
+      </div>
+      <div class="taxsub" id="taxSub"></div>
+    </div>
+    <div class="err" id="taxErr"></div>
+    <div id="taxBody" style="display:none">
+      <h3>Income<button class="hbtn" id="taxAddInc" type="button">Add</button></h3>
+      <div class="card" id="taxIncome"></div>
+      <h3>Allowances<button class="hbtn" id="taxPlanSave" type="button" style="display:none">Save plan</button></h3>
+      <div class="card" id="taxDed"></div>
+      <h3>Next</h3>
+      <div class="card" id="taxNext"></div>
+      <h3>Documents</h3>
+      <div class="card" id="taxDocs"></div>
+      <div class="hint" style="margin-top:14px">An estimate. The figure on Revenue Department e-Filing is the one that counts.</div>
+    </div>
+  </section>
 </div>
 
 <nav class="tabs"><div class="in">
@@ -467,6 +499,7 @@ function applyMode() {
   <button class="tab" data-tab="acct"><span class="ic" data-i="wallet"></span>Accounts</button>
   <button class="tab" data-tab="bills"><span class="ic" data-i="bill"></span>Bills<span class="badge" id="bdgBills" style="display:none"></span></button>
   <button class="tab" data-tab="port"><span class="ic" data-i="chart"></span>Portfolio<span class="badge" id="bdgPort" style="display:none"></span></button>
+  <button class="tab" data-tab="tax"><span class="ic" data-i="tax"></span>Tax</button>
 </div></nav>
 <div class="scrim" id="planScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="planTitle">
@@ -545,6 +578,28 @@ function applyMode() {
     <div class="sheetttl" id="actTitle"></div>
     <div class="hint" id="actSub" style="padding:0;margin:4px 0 14px"></div>
     <div class="actions"><button class="btn fill" id="actEdit" type="button">Edit</button><button class="btn danger" id="actDel" type="button">Delete</button><button class="btn" id="actCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="scrim" id="taScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="taTitle">
+    <div class="sheetttl" id="taTitle"></div>
+    <label class="lb" for="taAmt" id="taLb">Amount (THB)</label>
+    <input class="field" id="taAmt" type="text" inputmode="decimal" autocomplete="off">
+    <div class="hint" id="taHint" style="padding:0;margin-top:8px"></div>
+    <div class="err" id="taErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="taSave" type="button">Save</button><button class="btn" id="taClear" type="button">Clear</button><button class="btn" id="taCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="scrim" id="tiScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tiTitle">
+    <div class="sheetttl" id="tiTitle">Add income</div>
+    <label class="lb" for="tiType">Kind</label><select class="field" id="tiType"></select>
+    <div class="two"><div><label class="lb" for="tiAmt">Amount (THB)</label><input class="field" id="tiAmt" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="lb" for="tiWht">Tax withheld (THB)</label><input class="field" id="tiWht" type="text" inputmode="decimal" autocomplete="off"></div></div>
+    <div id="tiExpBox"><label class="lb" for="tiExp">Expenses (THB)</label><input class="field" id="tiExp" type="text" inputmode="decimal" autocomplete="off"></div>
+    <label class="lb" for="tiNote">Note</label><input class="field" id="tiNote" maxlength="60" autocomplete="off">
+    <div class="err" id="tiErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="tiSave" type="button">Save</button><button class="btn danger" id="tiDel" type="button">Remove</button><button class="btn" id="tiCancel" type="button">Cancel</button></div>
   </div>
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
@@ -759,6 +814,166 @@ if (typeof module !== 'undefined') module.exports = DimeParser;
 
 </script>
 <script>
+/**
+ * Balance Sheet 2027 - Thai personal income tax, worked out from the rules held on the Tax tab.
+ *
+ * Pure functions with no sheet or page access: the phone app, both Apps Script projects and the
+ * tests all run this same file, so the figure on the phone and the figure written to the sheet
+ * cannot drift apart. Every limit and rate comes in through the rules argument.
+ */
+var TAX = (function () {
+  // Income entered by type. rate: the standard share deducted as expenses.
+  //   wage    shares the salary expense limit (section 40(1) and 40(2) together)
+  //   own     a limit of its own on the standard deduction
+  //   choice  taxed at source; counted in the return only when the owner chooses to
+  //   half    counts towards the half-year return (income under section 40(5) to 40(8))
+  var TYPES = [
+    { key: 'freelance', label: 'Freelance or commission', sec: '40(2)', rate: 0.5, wage: true },
+    { key: 'royalty', label: 'Royalties or copyright', sec: '40(3)', rate: 0.5, own: 100000 },
+    { key: 'rent', label: 'Rent', sec: '40(5)', rate: 0.3, half: true },
+    { key: 'profession', label: 'Professional fees', sec: '40(6)', rate: 0.3, half: true },
+    { key: 'contract', label: 'Contract work with materials', sec: '40(7)', rate: 0.6, half: true },
+    { key: 'business', label: 'Selling or other business', sec: '40(8)', rate: 0.6, half: true },
+    { key: 'interest', label: 'Interest', sec: '40(4)(a)', rate: 0, choice: 'int' },
+    { key: 'dividend', label: 'Dividends from Thai companies', sec: '40(4)(b)', rate: 0, choice: 'div' }
+  ];
+  // Allowances, in the order of part 4 of the Tax tab. find: how the row starts there. plan: can be bought or raised on purpose.
+  var DED = [
+    { key: 'ss', label: 'Social security', find: 'Social security' },
+    { key: 'pvd', label: 'Provident fund', find: 'Provident fund', plan: true },
+    { key: 'life', label: 'Life insurance', find: 'Life insurance', plan: true },
+    { key: 'health', label: 'Health insurance', find: 'Health insurance, own', plan: true },
+    { key: 'parentHealth', label: 'Health insurance for parents', find: 'Health insurance for parents', plan: true },
+    { key: 'parents', label: 'Parent allowance', find: 'Parent allowance' },
+    { key: 'rmf', label: 'RMF', find: 'RMF', plan: true },
+    { key: 'esg', label: 'Thai ESG', find: 'Thai ESG', plan: true },
+    { key: 'pension', label: 'Pension insurance', find: 'Pension life insurance', plan: true },
+    { key: 'mortgage', label: 'Mortgage interest', find: 'Mortgage interest' },
+    { key: 'donation', label: 'Donations', find: 'Donations', plan: true },
+    { key: 'other', label: 'Other allowance', find: 'Other measure' }
+  ];
+  // Rules read from part 7 of the Tax tab: how the row starts, and the name used here.
+  var RULES = [
+    ['Expense rate on salary', 'expRate'], ['Expense limit', 'expCap'], ['Personal allowance', 'personal'],
+    ['Social security limit', 'ssCap'], ['Life insurance limit', 'lifeCap'], ['Health insurance limit', 'healthCap'],
+    ['Life and health insurance together', 'lifeHealthCap'], ['Parents health insurance limit', 'parentHealthCap'],
+    ['Parent allowance limit', 'parentsCap'], ['Provident fund rate', 'pvdRate'], ['RMF rate', 'rmfRate'], ['RMF limit', 'rmfCap'],
+    ['Thai ESG rate', 'esgRate'], ['Thai ESG limit', 'esgCap'], ['Pension insurance rate', 'pensionRate'],
+    ['Pension insurance limit', 'pensionCap'], ['Retirement group shared limit', 'retireCap'],
+    ['Mortgage interest limit', 'mortgageCap'], ['Donation limit', 'donationRate']
+  ];
+  // Not on the Tax tab: the company tax rate behind the dividend credit, and the second method of section 48(2).
+  var FIXED = { divCredit: 0.2, altFrom: 120000, altRate: 0.005, altFloor: 5000 };
+
+  function n(v) { v = Number(v); return isFinite(v) ? v : 0; }
+  function pos(v) { return Math.max(0, n(v)); }
+  function blank(v) { return v === '' || v === null || v === undefined; }
+  function typeOf(key) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i].key === key) return TYPES[i]; return null; }
+
+  function bandTax(net, bands) {
+    var t = 0;
+    bands.forEach(function (b) { var hi = blank(b.to) ? Infinity : b.to; if (net > b.from) t += (Math.min(net, hi) - b.from) * b.rate; });
+    return t;
+  }
+  // The band that net income falls in: its rate, where it starts, and the rate of the band below.
+  function bandOf(net, bands) {
+    var o = { rate: 0, from: 0, below: 0 };
+    bands.forEach(function (b) { if (net > b.from) { o.below = o.rate; o.rate = b.rate; o.from = b.from; } });
+    return o;
+  }
+
+  /**
+   * inp: salary, withheld, other, foreign, credits, lines[{type, amount, withheld, expenses}], paid{}, plan{}, incDiv, incInt
+   * R:   the rules (see RULES) and bands[{from, to, rate}]
+   * withPlan: add the planned amounts to what has been paid
+   */
+  function compute(inp, R, withPlan) {
+    var div = blank(R.divCredit) ? FIXED.divCredit : R.divCredit;
+    var salary = pos(inp.salary), other = pos(inp.other), foreign = pos(inp.foreign);
+    var wage = salary, income = salary + other + foreign, nonSalary = other + foreign;
+    var exp = 0, withheld = pos(inp.withheld), credit = pos(inp.credits), ownUsed = 0, atSource = 0, half = 0, left = 0;
+    var lines = (inp.lines || []).map(function (l) {
+      var t = typeOf(l.type) || typeOf('business'), amt = pos(l.amount);
+      var o = { type: t.key, amount: amt, withheld: pos(l.withheld), counted: true, expense: 0, credit: 0 };
+      if (t.choice) {
+        o.counted = !!(t.choice === 'div' ? inp.incDiv : inp.incInt);
+        if (!o.counted) { atSource += o.withheld; left += amt; return o; }
+        if (t.choice === 'div') { o.credit = amt * div / (1 - div); credit += o.credit; income += o.credit; }
+      } else if (t.wage) {
+        wage += amt; o.expense = null;
+      } else if (blank(l.expenses)) {
+        o.expense = amt * t.rate;
+        if (t.own) { o.expense = Math.min(o.expense, Math.max(0, t.own - ownUsed)); ownUsed += o.expense; }
+        exp += o.expense;
+      } else {
+        o.expense = Math.min(amt, pos(l.expenses)); exp += o.expense;
+      }
+      if (t.half) half += amt;
+      income += amt; nonSalary += amt; withheld += o.withheld;
+      return o;
+    });
+    var wageExp = Math.min(wage * R.expRate, R.expCap); exp += wageExp;
+
+    var d = {}, lim = {}, cnt = {};
+    DED.forEach(function (x) { d[x.key] = pos((inp.paid || {})[x.key]) + (withPlan ? pos((inp.plan || {})[x.key]) : 0); });
+    function capped(key, cap) { lim[key] = Math.max(0, cap); cnt[key] = Math.min(d[key], lim[key]); }
+    capped('ss', R.ssCap);
+    capped('life', R.lifeCap);
+    capped('health', Math.min(R.healthCap, R.lifeHealthCap - cnt.life));
+    capped('parentHealth', R.parentHealthCap);
+    capped('parents', R.parentsCap);
+    capped('mortgage', R.mortgageCap);
+    capped('esg', Math.min(R.esgRate * income, R.esgCap));
+    // Provident fund, RMF and pension insurance each have a limit and share one more between them.
+    var own = { pvd: Math.min(R.pvdRate * salary, R.retireCap), rmf: Math.min(R.rmfRate * income, R.rmfCap), pension: Math.min(R.pensionRate * income, R.pensionCap) };
+    var grp = ['pvd', 'rmf', 'pension'], sum = 0;
+    grp.forEach(function (k) { cnt[k] = Math.min(d[k], Math.max(0, own[k])); sum += cnt[k]; });
+    var excess = Math.max(0, sum - R.retireCap);
+    grp.forEach(function (k) { lim[k] = Math.max(0, Math.min(own[k], R.retireCap - (sum - cnt[k]))); });
+    var before = exp + R.personal + cnt.ss + cnt.life + cnt.health + cnt.parentHealth + cnt.parents + cnt.mortgage + cnt.esg + sum - excess;
+    capped('donation', R.donationRate * (income - before));
+    lim.other = null; cnt.other = d.other;
+    var allow = before - exp + cnt.donation + cnt.other;
+    var net = Math.max(0, income - exp - allow);
+
+    var tax1 = bandTax(net, R.bands), tax2 = nonSalary >= FIXED.altFrom ? nonSalary * FIXED.altRate : 0;
+    var method = tax2 > FIXED.altFloor && tax2 > tax1 ? 2 : 1, tax = method === 2 ? tax2 : tax1;
+    var band = bandOf(net, R.bands);
+    return {
+      income: income, expenses: exp, wageExp: wageExp, allowances: allow, net: net, tax: tax, method: method,
+      withheld: withheld, credit: credit, due: tax - withheld - credit, atSource: atSource, left: left, half: half,
+      rate: method === 1 ? band.rate : null, toLower: method === 1 && band.rate > 0 ? net - band.from : 0, lowerRate: band.below,
+      amount: d, lim: lim, cnt: cnt, excess: excess, lines: lines
+    };
+  }
+
+  // The estimate as things stand, the estimate with the plan, and what the plan saves.
+  function both(inp, R) {
+    var now = compute(inp, R, false), after = compute(inp, R, true), total = 0;
+    DED.forEach(function (x) { if (x.plan) total += pos((inp.plan || {})[x.key]); });
+    return { now: now, after: after, saves: now.due - after.due, planned: total };
+  }
+
+  // How much the result changes when income taxed at source is counted in the return. A minus figure means less to pay.
+  function choice(inp, R, which) {
+    var a = {}, b = {}, k;
+    for (k in inp) { a[k] = inp[k]; b[k] = inp[k]; }
+    a[which] = true; b[which] = false;
+    return compute(a, R, true).due - compute(b, R, true).due;
+  }
+
+  // The engine's input, from what the sheet holds. The 50 Tawi figure is used once it is filled in, as on the Tax tab.
+  function input(o) {
+    return { salary: blank(o.salary50) ? o.salaryRec : o.salary50, withheld: o.withheld50, other: o.other, foreign: o.foreign, credits: o.credits,
+      lines: o.lines || [], paid: o.paid || {}, plan: o.plan || {}, incDiv: !!o.incDiv, incInt: !!o.incInt };
+  }
+
+  return { input: input, TYPES: TYPES, DED: DED, RULES: RULES, FIXED: FIXED, typeOf: typeOf, bandTax: bandTax, bandOf: bandOf, compute: compute, both: both, choice: choice };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = TAX;
+
+</script>
+<script>
 var MODE = 'pwa';
 var BOOT = null;
 </script>
@@ -795,6 +1010,7 @@ var BOOT = null;
     chart: 'M4 20h16M5 15l4-5 4 3 6-8',
     wallet: 'M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h1.5',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    tax: 'M19 5L5 19M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
     back: 'M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-6-6 6-6zM12 10l4 4M16 10l-4 4',
     prev: 'M14.5 6l-6 6 6 6', next: 'M9.5 6l6 6-6 6', swap: 'M7 8h12l-3-3M17 16H5l3 3',
     dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
@@ -1757,6 +1973,213 @@ var BOOT = null;
   }
 
   /* ---------- shared ---------- */
+  /* ---------- tax ---------- */
+  // TX.d is what the sheet holds; TX.plan is the plan on screen, which may be ahead of the sheet until it is saved.
+  var TX = { d: null, plan: {}, at: 0, loading: false }, TA = null, TI = null;
+  function tb(x) { return '฿' + fmt(Math.round(Math.abs(x))); }
+  function pct(r) { return Math.round(r * 100) + '%'; }
+  function numIn(id) { var raw = $(id).value.replace(/,/g, '').trim(); return raw === '' ? '' : Number(raw); }
+  function taxInput() { var i = TAX.input(TX.d); i.plan = TX.plan; return i; }
+  function taxDirty() { var k; if (!TX.d) return false; for (k in TX.plan) if (Math.round(TX.plan[k]) !== Math.round(TX.d.plan[k] || 0)) return true; return false; }
+  function taxApply(d, keepPlan) {
+    var old = TX.plan; TX.d = d; TX.at = Date.now(); TX.plan = {};
+    TAX.DED.forEach(function (x) { if (x.plan) TX.plan[x.key] = keepPlan && old[x.key] !== undefined ? old[x.key] : (d.plan[x.key] || 0); });
+    renderTax();
+  }
+  function taxLoad() {
+    if (TX.loading) return;
+    TX.loading = true; $('taxErr').textContent = '';
+    act(call('getTax'), 'taxErr').then(function (d) { TX.loading = false; taxApply(d, taxDirty()); }, function () {
+      TX.loading = false;
+      if (/Unknown call|not a function/.test($('taxErr').textContent)) $('taxErr').textContent = 'Tax needs version 3.13 of the sheet scripts.';
+    });
+  }
+  function taxOpen() { if (!TX.d || (!taxDirty() && Date.now() - TX.at > 120000)) taxLoad(); else renderTax(); }
+  // Saves one part. A plan still being tried on screen stays as it is unless the plan itself was saved.
+  function taxSave(part, errId) {
+    $(errId || 'taxErr').textContent = '';
+    return act(call('setTax', part), errId || 'taxErr').then(function (d) { taxApply(d, !part.plan); return d; });
+  }
+  function taxRow(title, sub, right, onTap) {
+    var row = el('div', 'row' + (onTap ? ' tap' : '')), mid = el('div', 'grow');
+    mid.appendChild(el('div', 't', title)); if (sub) mid.appendChild(el('div', 's', sub));
+    row.appendChild(mid); if (right !== undefined && right !== null) row.appendChild(el('div', 'r', right));
+    if (onTap) { row.appendChild(el('span', 'chev', '›')); row.setAttribute('role', 'button'); row.tabIndex = 0; row.addEventListener('click', onTap); }
+    return row;
+  }
+  function taxSwitch(title, sub, on, flag) {
+    var row = el('div', 'row'), chk = el('button', 'check' + (on ? ' on' : '')), mid = el('div', 'grow');
+    chk.type = 'button'; if (on) chk.appendChild(icon('check')); chk.setAttribute('aria-pressed', on ? 'true' : 'false'); chk.setAttribute('aria-label', title);
+    chk.addEventListener('click', function () { var p = {}; p[flag] = !on; taxSave(p); });
+    mid.appendChild(el('div', 't', title)); mid.appendChild(el('div', 's', sub));
+    row.appendChild(chk); row.appendChild(mid); return row;
+  }
+  function renderTax() {
+    var d = TX.d; if (!d) return;
+    var R = d.rules, b = TAX.both(taxInput(), R), clipped = false;
+    // A plan beyond what still counts is cut back to the limit, so the plan never shows money that changes nothing.
+    TAX.DED.forEach(function (x) {
+      if (!x.plan) return;
+      var max = Math.max(0, Math.floor(b.after.lim[x.key] - (d.paid[x.key] || 0)));
+      if (TX.plan[x.key] > max) { TX.plan[x.key] = max; clipped = true; }
+    });
+    if (clipped) b = TAX.both(taxInput(), R);
+    var now = b.now, af = b.after, side = function (due) { var a = Math.round(due); return a < 0 ? ' · refund' : a > 0 ? ' · to pay' : ''; };
+    $('taxBody').style.display = '';
+    $('taxTitle').textContent = 'Tax ' + d.year;
+    $('taxNowL').textContent = 'Now' + side(now.due); $('taxNow').textContent = tb(now.due);
+    $('taxPlanL').textContent = 'With the plan' + side(af.due); $('taxPlan').textContent = tb(af.due);
+    var sub = [];
+    if (b.planned > 0) sub.push('The plan saves ' + tb(b.saves));
+    if (af.rate !== null) sub.push('Top rate ' + (now.rate !== null && now.rate !== af.rate ? pct(now.rate) + ' to ' + pct(af.rate) : pct(af.rate)));
+    else sub.push('Taxed at 0.5% of income');
+    $('taxSub').textContent = sub.join(' · ');
+
+    // income
+    var box = $('taxIncome'); box.innerHTML = '';
+    var has50 = d.salary50 !== null && d.salary50 !== undefined;
+    box.appendChild(taxRow('Salary', has50 ? 'From the 50 Tawi' : 'As recorded', tb(has50 ? d.salary50 : d.salaryRec), function () {
+      taxAmt({ title: 'Salary on the 50 Tawi', value: has50 ? d.salary50 : '', hint: 'Recorded so far: ' + tb(d.salaryRec) + '. Clear to use the recorded figure.', clear: has50, save: function (v) { return { salary50: v }; } });
+    }));
+    box.appendChild(taxRow('Tax withheld on salary', '', tb(d.withheld50), function () {
+      taxAmt({ title: 'Tax withheld on salary', value: d.withheld50 || '', hint: 'From the payslips or the 50 Tawi.', save: function (v) { return { withheld50: v }; } });
+    }));
+    if (d.other > 0) box.appendChild(taxRow('Other income', 'Recorded without a kind', tb(d.other)));
+    if (d.foreign > 0) box.appendChild(taxRow('Foreign income brought in', 'From Dime', tb(d.foreign)));
+    var kinds = {};
+    d.lines.forEach(function (l, i) {
+      var t = TAX.typeOf(l.type), o = now.lines[i], s = l.note || '';
+      kinds[t.choice || ''] = true;
+      if (t.choice) s = (s ? s + ' · ' : '') + (o.counted ? 'In the return' : 'Taxed at source');
+      else if (!t.wage) s = (s ? s + ' · ' : '') + 'Expenses ' + tb(o.expense);
+      box.appendChild(taxRow(t.label, s, tb(l.amount), function () { taxInc(i); }));
+    });
+    [['div', 'incDiv', 'Count dividends in the return'], ['int', 'incInt', 'Count interest in the return']].forEach(function (c) {
+      if (!kinds[c[0]]) return;
+      var diff = TAX.choice(taxInput(), R, c[1]), a = Math.round(Math.abs(diff));
+      box.appendChild(taxSwitch(c[2], a === 0 ? 'No change to the tax' : tb(diff) + (diff < 0 ? ' less to pay when counted' : ' more to pay when counted'), !!d[c[1]], c[1]));
+    });
+
+    // allowances
+    box = $('taxDed'); box.innerHTML = '';
+    TAX.DED.forEach(function (x) {
+      var k = x.key, paid = d.paid[k] || 0, lim = af.lim[k], row = el('div', 'trow'), head = el('div', 'thead'), foot = el('div', 'tfoot');
+      head.appendChild(el('span', 't', x.label)); head.appendChild(el('span', 'r', tb(lim === null ? af.cnt[k] : Math.min(af.cnt[k], lim))));
+      row.appendChild(head);
+      var pb = el('button', 'tlink', 'Paid ' + tb(paid)); pb.type = 'button';
+      pb.addEventListener('click', function () {
+        taxAmt({ title: x.label, label: 'Paid so far (THB)', value: paid || '', hint: lim === null ? '' : 'Counts up to ' + tb(lim) + '.', save: function (v) { var p = { paid: {} }; p.paid[k] = v === '' ? 0 : v; return p; } });
+      });
+      foot.appendChild(pb);
+      if (x.plan) {
+        var max = Math.max(0, Math.floor(lim - paid)), step = max > 20000 ? 500 : 100, plan = TX.plan[k] || 0;
+        var sl = document.createElement('input'); sl.type = 'range'; sl.className = 'slide'; sl.min = 0; sl.max = Math.max(max, 1); sl.step = step; sl.value = plan; sl.disabled = max < 1;
+        sl.setAttribute('aria-label', 'Plan to add: ' + x.label);
+        sl.addEventListener('input', function () { var v = Number(sl.value); if (v + step > max) v = max; TX.plan[k] = v; renderTaxLive(); });
+        sl.addEventListener('change', function () { renderTax(); });
+        row.appendChild(sl);
+        var qb = el('button', 'tlink', 'Plan +' + tb(plan)); qb.type = 'button'; qb.id = 'tp-' + k;
+        qb.addEventListener('click', function () {
+          taxAmt({ title: x.label, label: 'Plan to add (THB)', value: TX.plan[k] || '', hint: 'Up to ' + tb(max) + ' more counts.', local: function (v) { TX.plan[k] = Math.min(max, v === '' ? 0 : v); renderTax(); } });
+        });
+        foot.appendChild(qb);
+        foot.appendChild(el('span', 'sp', 'Room ' + tb(Math.max(0, max - plan))));
+      } else if (lim !== null) foot.appendChild(el('span', 'sp', 'Limit ' + tb(lim)));
+      row.appendChild(foot); box.appendChild(row);
+    });
+    $('taxPlanSave').style.display = taxDirty() ? '' : 'none';
+
+    // next
+    box = $('taxNext'); box.innerHTML = '';
+    if (af.rate > 0 && af.toLower > 0) box.appendChild(taxRow('Down to the ' + pct(af.lowerRate) + ' rate', 'More in allowances', tb(Math.ceil(af.toLower))));
+    if (b.planned > 0) {
+      var t0 = parse(d.today), left = t0.getFullYear() < d.year ? 12 : t0.getFullYear() > d.year ? 0 : 12 - t0.getMonth();
+      box.appendChild(taxRow('The plan in all', '', tb(b.planned)));
+      if (left > 0) box.appendChild(taxRow('A month', left === 12 ? 'January to December' : MONTHS[12 - left] + ' to Dec', tb(b.planned / left)));
+    }
+    if (af.half > 0) box.appendChild(el('div', 'hint tnote', 'Rent, fees, contract or business income over ฿60,000 from January to June needs a half-year return (ภ.ง.ด.94) by 30 September.'));
+    if (af.method === 2) box.appendChild(el('div', 'hint tnote', 'Tax is 0.5% of income other than salary here, because that is more than the tax on net income.'));
+    if (!box.firstChild) box.appendChild(el('div', 'hint tnote', af.tax > 0 ? 'Nothing planned yet.' : 'No tax on this income.'));
+
+    // documents
+    box = $('taxDocs'); box.innerHTML = '';
+    d.docs.forEach(function (doc) {
+      var row = el('div', 'row'), chk = el('button', 'check' + (doc.have ? ' on' : '')), mid = el('div', 'grow');
+      chk.type = 'button'; if (doc.have) chk.appendChild(icon('check')); chk.setAttribute('aria-label', (doc.have ? 'Not yet: ' : 'Have it: ') + doc.label);
+      chk.addEventListener('click', function () { taxSave({ docs: [{ row: doc.row, have: !doc.have }] }); });
+      mid.appendChild(el('div', 't wrapt', doc.label)); row.appendChild(chk); row.appendChild(mid); box.appendChild(row);
+    });
+  }
+  // While a slider moves only the figures change, so the slider under the finger is not rebuilt.
+  function renderTaxLive() {
+    var d = TX.d, b = TAX.both(taxInput(), d.rules), side = function (due) { var a = Math.round(due); return a < 0 ? ' · refund' : a > 0 ? ' · to pay' : ''; };
+    $('taxPlanL').textContent = 'With the plan' + side(b.after.due); $('taxPlan').textContent = tb(b.after.due);
+    var sub = [];
+    if (b.planned > 0) sub.push('The plan saves ' + tb(b.saves));
+    if (b.after.rate !== null) sub.push('Top rate ' + (b.now.rate !== null && b.now.rate !== b.after.rate ? pct(b.now.rate) + ' to ' + pct(b.after.rate) : pct(b.after.rate)));
+    $('taxSub').textContent = sub.join(' · ');
+    TAX.DED.forEach(function (x) { var q = $('tp-' + x.key); if (q) q.textContent = 'Plan +' + tb(TX.plan[x.key] || 0); });
+    $('taxPlanSave').style.display = taxDirty() ? '' : 'none';
+  }
+  $('taxPlanSave').addEventListener('click', function () {
+    var p = {}; TAX.DED.forEach(function (x) { if (x.plan) p[x.key] = TX.plan[x.key] || 0; });
+    taxSave({ plan: p }).then(function () { toast('Plan saved', true); }, function () {});
+  });
+
+  /* one amount: salary, tax withheld, what has been paid, or an exact plan figure */
+  function taxAmt(o) {
+    TA = o; $('taTitle').textContent = o.title; $('taLb').textContent = o.label || 'Amount (THB)';
+    $('taAmt').value = o.value === '' || o.value === null || o.value === undefined ? '' : fmt(o.value);
+    $('taHint').textContent = o.hint || ''; $('taErr').textContent = ''; $('taClear').style.display = o.clear ? '' : 'none';
+    $('taScrim').className = 'scrim on';
+  }
+  function taClose() { $('taScrim').className = 'scrim'; $('taAmt').blur(); TA = null; }
+  function taDone(v) {
+    var o = TA; if (!o) return;
+    if (v !== '' && !(v >= 0 && v <= 1000000000)) { $('taErr').textContent = 'The amount is not valid'; return; }
+    if (o.local) { o.local(v); taClose(); return; }
+    taxSave(o.save(v), 'taErr').then(taClose, function () {});
+  }
+  $('taSave').addEventListener('click', function () { taDone(numIn('taAmt')); });
+  $('taClear').addEventListener('click', function () { taDone(''); });
+  $('taCancel').addEventListener('click', taClose);
+  $('taScrim').addEventListener('click', function (e) { if (e.target === $('taScrim')) taClose(); });
+
+  /* one line of income by kind */
+  TAX.TYPES.forEach(function (t) { var op = el('option', '', t.label); op.value = t.key; $('tiType').appendChild(op); });
+  function tiPaint() {
+    var t = TAX.typeOf($('tiType').value), a = numIn('tiAmt'), plain = !t.wage && !t.choice;
+    $('tiExpBox').style.display = plain ? '' : 'none';
+    $('tiExp').placeholder = plain ? 'Standard ' + pct(t.rate) + (a > 0 ? ': ' + fmt(Math.round(a * t.rate)) : '') : '';
+  }
+  function taxInc(i) {
+    var l = i === null ? null : TX.d.lines[i];
+    TI = { i: i }; $('tiTitle').textContent = l ? 'Income' : 'Add income'; $('tiErr').textContent = '';
+    $('tiType').value = l ? l.type : 'freelance'; $('tiAmt').value = l ? fmt(l.amount) : ''; $('tiWht').value = l && l.withheld ? fmt(l.withheld) : '';
+    $('tiExp').value = l && l.expenses !== '' && l.expenses !== null && l.expenses !== undefined ? fmt(l.expenses) : ''; $('tiNote').value = l ? l.note || '' : '';
+    $('tiDel').style.display = l ? '' : 'none'; tiPaint();
+    $('tiScrim').className = 'scrim on';
+  }
+  function tiClose() { $('tiScrim').className = 'scrim'; $('tiAmt').blur(); TI = null; }
+  function tiSend(lines) { taxSave({ lines: lines }, 'tiErr').then(tiClose, function () {}); }
+  $('tiType').addEventListener('change', tiPaint); $('tiAmt').addEventListener('input', tiPaint);
+  $('taxAddInc').addEventListener('click', function () {
+    if (!TX.d) return;
+    if (TX.d.lines.length >= 12) { $('taxErr').textContent = 'Up to 12 lines of other income'; return; }
+    taxInc(null);
+  });
+  $('tiSave').addEventListener('click', function () {
+    var a = numIn('tiAmt'), w = numIn('tiWht'), x = numIn('tiExp'), lines = TX.d.lines.slice();
+    if (!(a > 0 && a <= 1000000000)) { $('tiErr').textContent = 'The amount is not valid'; return; }
+    if ((w !== '' && !(w >= 0 && w <= a)) || (x !== '' && !(x >= 0 && x <= a))) { $('tiErr').textContent = 'Tax withheld and expenses cannot be more than the amount'; return; }
+    var l = { type: $('tiType').value, amount: a, withheld: w === '' ? 0 : w, expenses: x, note: $('tiNote').value.trim() };
+    if (TI.i === null) lines.push(l); else lines[TI.i] = l;
+    tiSend(lines);
+  });
+  $('tiDel').addEventListener('click', function () { var lines = TX.d.lines.slice(); lines.splice(TI.i, 1); tiSend(lines); });
+  $('tiCancel').addEventListener('click', tiClose);
+  $('tiScrim').addEventListener('click', function (e) { if (e.target === $('tiScrim')) tiClose(); });
+
   function render() { if (!S.cfg) return; renderEntry(); renderBills(); renderAcct(); renderPort(); paintQueue(); }
   function apply(state) {
     if (!state) return;
@@ -1767,10 +2190,11 @@ var BOOT = null;
   function load(date) { return act(call('getState', date || null), 'err').then(apply, function () {}); }
   function show(tab) {
     S.tab = tab;
-    ['entry', 'bills', 'acct', 'port'].forEach(function (t) { $('view-' + t).className = 'view' + (t === tab ? ' on' : ''); });
+    ['entry', 'bills', 'acct', 'port', 'tax'].forEach(function (t) { $('view-' + t).className = 'view' + (t === tab ? ' on' : ''); });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.className = 'tab' + (b.getAttribute('data-tab') === tab ? ' on' : ''); });
     window.scrollTo(0, 0);
     setTimeout(onScroll, 0);
+    if (tab === 'tax') taxOpen();
   }
   var tt;
   function toast(msg, noUndo) {
