@@ -282,8 +282,8 @@ function applyMode() {
   .tlink{border:0;background:none;padding:5px 0;font-size:12.5px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
   .slide{display:block;width:100%;height:26px;margin:6px 0 0;accent-color:var(--accent)}.slide:disabled{opacity:.35}
   .tnote{padding:10px 0}.row .t.wrapt{white-space:normal}
-  html[data-theme=tide] .stat.warn,html[data-theme=night] .stat.warn{background:rgba(255,112,100,.36)}
-  .stat.warn .l{color:var(--hero-ink)}.row .s.short{color:var(--neg);font-weight:600}
+  html[data-theme=tide] .stat.warn,html[data-theme=night] .stat.warn{background:#FFFFFF}
+  .stat.warn .l,.stat.warn .v{color:#C2362B}.row .s.short{color:var(--neg);font-weight:600}
   /* kinds under the catch-all category: one row that scrolls sideways, so the keypad stays where it is */
   .tags{position:relative;display:flex;gap:6px;overflow-x:auto;margin:-1px 0 7px;padding:1px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .tags.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
@@ -1282,11 +1282,8 @@ var BOOT = null;
     if (m.carried) from.push(['Carried over', m.carried, '']);
     (c.income || []).forEach(function (i) { if (i.amount) from.push([i.label, i.amount, '']); });
     if (m.fromDime) from.push(['From Dime', m.fromDime, '']);
-    // What is left is before the bills not yet paid; with those taken off it is what the month really has left.
-    var due = c.billsUnpaid || 0, after = m.remaining - due;
     (S.mode === 'income' ? from.concat([['Money in', m.income, ' strong']])
-      : [['Spent', m.spent, ''], ['Left', m.remaining, m.remaining < 0 ? ' neg' : (due > 0 ? '' : ' strong')]]
-        .concat(due > 0 ? [['Bills to pay', due, ''], ['Left after bills', after, after < 0 ? ' neg' : ' strong']] : [])
+      : [['Spent', m.spent, ''], ['Left', m.remaining, m.remaining < 0 ? ' neg' : ' strong']]   // unpaid bills are on the Bills page
         .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '']] : [])).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
       g.appendChild(el('div', 't', x[0]));
