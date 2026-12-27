@@ -204,6 +204,7 @@ function applyMode() {
   .cline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.cline.main{stroke-width:2.6}.cdot{stroke:var(--card);stroke-width:2}
   .cdot.seg-s1{fill:var(--s1)}.cdot.seg-s2{fill:var(--s2)}.cdot.seg-s3{fill:var(--s3)}.ccross{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
   @media (prefers-reduced-motion:reduce){.chartbox,.trio .chev{transition:none}}
+  .btap{cursor:pointer}.btap .chev{color:var(--faint);font-size:16px;line-height:1;margin-left:8px}.btap:active,.row.tap:active{opacity:.65}#budgetErr:empty{display:none}.dlist{margin-top:4px}
   .row.tap{cursor:pointer}.row .chev{color:var(--faint);font-size:18px;line-height:1;flex:none}
   .btn.danger{color:var(--neg);border-color:var(--neg)}
   .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calhead .sheetttl{text-align:center;flex:1}
@@ -1283,7 +1284,8 @@ var BOOT = null;
         var pct = b.budget ? Math.min(100, b.spent / b.budget * 100) : (b.spent > 0 ? 100 : 0);
         var col = b.spent > b.budget ? 'var(--neg)' : (pct > 80 ? 'var(--warn)' : 'var(--accent)');
         r = el('div'); r.style.padding = '8px 0'; r.style.borderBottom = '1px solid var(--line)';
-        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : '') + (b.credit ? ' · credit' : ''))); top.appendChild(el('span', '', '฿' + fmt2(b.spent) + ' / ' + fmt2(b.budget)));
+        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : '') + (b.credit ? ' · credit' : ''))); var fig = el('span', '', '฿' + fmt2(b.spent) + ' / ' + fmt2(b.budget)); top.appendChild(fig);
+        if (c.month.items) { r.className = 'btap'; fig.appendChild(el('span', 'chev', '›')); tappable(r, b.group + ', ' + b2(b.spent) + ' of ' + b2(b.budget), function () { budgetDetail(b); }); }
         var bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; fill.style.background = col; bar.appendChild(fill);
         r.appendChild(top); r.appendChild(bar);
       }
@@ -1292,7 +1294,9 @@ var BOOT = null;
     if (bud.lastChild && bud.lastChild.style) bud.lastChild.style.borderBottom = '0';
     var ts = c.tagSpend || [], tl = $('tagList'); tl.innerHTML = ''; $('tagBox').style.display = ts.length ? '' : 'none';
     if (ts.length) $('tagTitle').textContent = c.tags.category + ' by kind';
-    ts.forEach(function (x) { var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.tag || 'No kind')); row.appendChild(g); row.appendChild(el('div', 'r', baht(x.amount))); tl.appendChild(row); });
+    ts.forEach(function (x) { var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.tag || 'No kind')); row.appendChild(g); row.appendChild(el('div', 'r', baht(x.amount)));
+      if (c.month.items) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, (x.tag || 'No kind') + ', ' + b2(x.amount), function () { kindDetail(x); }); }
+      tl.appendChild(row); });
     paintAmount();
   }
   // This month: where the money came from on the income side, what went out and what is left on the expense side.
@@ -1312,6 +1316,54 @@ var BOOT = null;
       row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100)));
       box.appendChild(row);
     });
+  }
+  /* ---------- one figure of the month opened up: every entry and bill behind it, newest first ---------- */
+  function monthName() { var d = parse(S.cfg.date); return MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+  function entryLine(e) { return { d: e.d, name: e.c + (e.t ? ' · ' + e.t : ''), more: [e.a, e.n].filter(function (x) { return x; }).join(' · '), amount: e.x }; }
+  function billLine(b, amount, more) { return { d: b.due || '', name: b.name, more: more || (b.paid ? 'Paid' : 'Not paid yet'), amount: amount == null ? b.amount : amount, bill: true }; }
+  function detailOpen(title, facts, list, total) {
+    var sum = list.reduce(function (a, x) { return a + x.amount; }, 0), box = el('div', 'dlist'), over = Math.round((total - sum) * 100) / 100;
+    list.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+    if (over > 0.005) list.push({ d: '', name: 'Typed in the sheet', more: '', amount: over });
+    list.forEach(function (x) {
+      var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.name));
+      g.appendChild(el('div', 's', [x.d ? (x.bill ? 'Due ' + thDate(x.d, true) : DAYS[parse(x.d).getDay()] + ' ' + thDate(x.d, true)) : '', x.more].filter(function (t) { return t; }).join(' · ')));
+      row.appendChild(g); row.appendChild(el('div', 'r', b2(x.amount)));
+      if (x.bill || x.d) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, x.name + ', ' + b2(x.amount) + (x.bill ? '. Go to the bills' : '. Go to that day'), function () {
+        infoClose(); kindClose();
+        if (x.bill) { show('bills'); return; }
+        show('entry'); var there = function () { $('dayTitle').scrollIntoView({ block: 'center' }); };
+        if (x.d === S.date) there(); else load(x.d).then(there);
+      }); }
+      box.appendChild(row);
+    });
+    if (!list.length) box.appendChild(el('div', 'hint', 'Nothing yet this month'));
+    infoOpen(title + ' · ' + monthName(), facts, null, '', box);
+  }
+  function budgetDetail(b) {
+    var c = S.cfg, names = c.categories.filter(function (x) { return x.group === b.group; }).map(function (x) { return x.name; }), over = b.spent > b.budget;
+    // a group without categories of its own on the page is the one the bills belong to
+    var list = names.length ? c.month.items.filter(function (e) { return names.indexOf(e.c) >= 0; }).map(entryLine) : c.bills.filter(function (x) { return x.paid && x.amount > 0; }).map(function (x) { return billLine(x); });
+    detailOpen(b.group, [['Budget', b2(b.budget)], [b.credit ? 'Bought' : 'Spent', b2(b.spent)], [over ? 'Over budget' : 'Remaining', b2(Math.abs(b.budget - b.spent)), over ? ' neg' : ' strong']], list, b.spent);
+  }
+  function kindDetail(x) {
+    var c = S.cfg, kinds = c.tags.list || [];
+    detailOpen(x.tag || 'No kind', [['Total', b2(x.amount), ' strong']], c.month.items.filter(function (e) { return e.c === c.tags.category && (x.tag ? e.t === x.tag : kinds.indexOf(e.t) < 0); }).map(entryLine), x.amount);
+  }
+  // A part of the month's ring: the entries under its names, and the bills of its kinds.
+  function partDetail(which, x) {
+    var c = S.cfg, names = (x.of || [x]).map(function (o) { return o.name; }), has = function (n) { return names.indexOf(n) >= 0; }, used = which === 'used', list = [];
+    var label = function (b) { return b.kind === 'Other' ? 'Other bills' : b.kind; };
+    c.month.items.forEach(function (e) {
+      var credit = payLines(e.c).length > 0, to = e.c; if (credit && !used) return;
+      if (credit && e.t) to = c.categories.some(function (k) { return k.name === e.t; }) ? e.t : (c.later && c.later.kinds.indexOf(e.t) >= 0 ? c.tags.category : e.c);
+      if (has(to)) list.push(entryLine(e));
+    });
+    c.bills.forEach(function (b) {
+      if (b.amount > 0 && has(label(b)) && (used ? b.kind !== 'Debt repayment' : b.paid && String(b.due || '').slice(0, 7) === c.date.slice(0, 7))) list.push(billLine(b));
+      if (used && b.paid && b.over > 0 && has('Interest or unrecorded')) list.push(billLine(b, b.over, 'Above what was recorded'));
+    });
+    detailOpen(x.name, [[used ? 'Used' : 'Spent', b2(x.value), ' strong']], list, x.value);
   }
   /* ---------- this month: what was spent, or what was used, by what it went to ---------- */
   // The parts are the budget groups of the Setup tab, the month's bills and paying off debt. A part keeps its colour from month to month.
@@ -1343,6 +1395,7 @@ var BOOT = null;
       if (!used) flowEnds(from, to, m.carried);
       return flowSvg(from, to);
     };
+    if (m.items) X.open = function (x) { partDetail(which, x); };
     if (!used) X.last = { name: 'Balance', value: cents(m.remaining) };
     // the month on screen from the figures on screen, so an entry just made is in it before the sheet answers
     if (c.trend) X.months = c.trend.map(function (t) { var on = t.m === d.getMonth() + 1; return { m: t.m, parts: monthParts(c, which, on ? null : used ? t.by : t.went) }; });
@@ -1506,6 +1559,7 @@ var BOOT = null;
       if (c.month.used != null) c.month.used += item.amount;   // the rest of the breakdown comes with the answer from the sheet
       if (!item.account) { c.day.spent += item.amount; c.month.spent += item.amount; c.month.remaining -= item.amount; }   // bought on credit: spending when its bill is paid
       var plus = function (l, name) { var h = (l || []).filter(function (x) { return x.name === name; })[0]; if (h) h.amount += item.amount; else if (l) l.push({ name: name, amount: item.amount }); };
+      if (c.month.items) c.month.items.push({ id: item.id, d: item.date, c: item.category, x: item.amount, n: item.note, t: item.tag || '', a: item.account || '' });
       if (!item.account) plus(c.month.went, item.category);
       plus(c.month.by, item.account && item.tag ? (c.later && c.later.kinds.indexOf(item.tag) >= 0 ? c.tags.category : item.tag) : item.category);
     }
@@ -1689,7 +1743,8 @@ var BOOT = null;
   // A chart opened up: the ring with every part underneath, or the flow. The same dialog for the bills and for the month.
   function kindChart() {
     var d = parse(KIND.c.date);
-    return { title: 'Bills and income · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), parts: KIND.parts, all: KIND.all, base: KIND.earned > 0 ? KIND.earned : 0, ofAll: 'of bills', ofBase: 'of income', ring: kindRing, flow: kindFlow, note: '', key: 'bills', over: 'Bills by month',
+    return { title: 'Bills and income · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), parts: KIND.parts, all: KIND.all, base: KIND.earned > 0 ? KIND.earned : 0, ofAll: 'of bills', ofBase: 'of income', ring: kindRing, flow: kindFlow, note: '', key: 'bills',
+      open: KIND.c.month.items ? function (x) { detailOpen(x.name, [['Total', b2(x.value), ' strong']], KIND.c.bills.filter(function (b) { return b.kind === x.name && b.amount > 0; }).map(function (b) { return billLine(b); }), x.value); } : null, over: 'Bills by month',
       months: KIND.c.trend ? KIND.c.trend.map(function (t) { return { m: t.m, parts: t.m === d.getMonth() + 1 ? KIND.parts : t.bills.map(function (b) { return { name: b.name, cls: KCLS[b.name] || 'sx', value: b.amount }; }) }; }) : null };
   }
   function chartOpen(get) { CHART = get; chartPaint(); $('kindScrim').className = 'scrim on'; }
@@ -1709,7 +1764,9 @@ var BOOT = null;
         if (share) g.appendChild(el('div', 's', share));
         // what a part is made of, unless it is just itself
         if (x.of && !(x.of.length === 1 && x.of[0].name === x.name)) g.appendChild(el('div', 's', x.of.map(function (o) { return o.name + ' ' + b2(o.amount); }).join(' · ')));
-        row.appendChild(g); row.appendChild(el('div', 'r' + (x.value < 0 ? ' neg' : strong ? ' strong' : ''), b2(x.value))); rows.appendChild(row);
+        row.appendChild(g); row.appendChild(el('div', 'r' + (x.value < 0 ? ' neg' : strong ? ' strong' : ''), b2(x.value)));
+        if (X.open && x.cls) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, x.name + ', ' + b2(x.value), function () { X.open(x); }); }
+        rows.appendChild(row);
       };
       X.parts.forEach(function (x) { line(x); }); line({ name: 'Total', value: X.all }, true); if (X.last) line(X.last, true, true);
     } else big.appendChild(X.flow());
