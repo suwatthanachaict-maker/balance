@@ -295,9 +295,19 @@ function applyMode() {
 
 .totline{display:flex;justify-content:space-between;padding:10px 0 2px;font-size:13px;color:var(--muted)}
   .seg-rest{stroke:var(--soft)}
+  .mtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:var(--r-field);padding:3px;margin:12px 0 0}
+  .mt{border:0;background:none;border-radius:calc(var(--r-field) - 3px);padding:7px 6px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;font:inherit}.mt .l{font-size:13px}.mt .v{font-size:16px;font-variant-numeric:tabular-nums}
+  .mt.on{background:var(--card);color:var(--ink)}.mt.on .l{font-weight:600}.mt.on .v{font-weight:700}
+  .mhint{font-size:12px;color:var(--muted);text-align:center;margin-top:7px}.mchart{padding:12px 0;border-bottom:1px solid var(--line)}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .thead{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 6px}.thead .l{font-size:12px;color:var(--muted)}.thead .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .trend{width:100%;display:block}.trend .thit{cursor:pointer}.tsel{fill:var(--soft)}.clab.on{fill:var(--ink);font-weight:700}.tavg{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:5 4}
+  .tkey{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:4px 0 2px}.tkey .dash{width:20px;border-top:1.6px dashed var(--ink)}.tkey .link{margin-left:auto;font-size:13px}
+  .row.tick{cursor:pointer}.tbox{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--faint);flex:none;display:flex;align-items:center;justify-content:center;color:var(--on-accent)}.tbox svg.i{width:14px;height:14px;stroke-width:2.8}
+  .tbox:not(.on){background:none}.tbox.on{border-color:transparent}.tbox.on.s1{background:var(--s1)}.tbox.on.s2{background:var(--s2)}.tbox.on.s3{background:var(--s3)}.tbox.on.s4{background:var(--s4)}.tbox.on.s5{background:var(--s5)}.tbox.on.s6{background:var(--s6)}.tbox.on.s7{background:var(--s7)}.tbox.on.sx{background:var(--faint)}
   .flow{width:100%;display:block;margin:16px 0 4px}.flow .fn{font-size:11.5px;font-weight:600;fill:var(--ink)}.flow .fv{font-size:11px;fill:var(--ink);font-variant-numeric:tabular-nums}
   .flow text{paint-order:stroke;stroke:var(--card);stroke-width:2.5px;stroke-linejoin:round;stroke-opacity:.7}.flow .fband{opacity:.24}.f-in{fill:var(--pos)}.f-over{fill:var(--neg)}.f-day{fill:var(--muted)}.f-mid{fill:var(--ink)}
-  .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-s7{fill:var(--s7)}.f-sx{fill:var(--faint)}
+  .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-s6{fill:var(--s6)}.f-s7{fill:var(--s7)}.f-sx{fill:var(--faint)}
 
 </style>
 </head>
@@ -586,7 +596,7 @@ function applyMode() {
 <div class="scrim" id="kindScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kindTitle">
     <div class="sheetttl" id="kindTitle">Bills and income</div>
-    <div class="seg" id="kindTabs" style="margin-top:12px"><button id="kindRingTab" type="button">Ring</button><button id="kindFlowTab" type="button">Sankey</button></div>
+    <div class="seg" id="kindTabs" style="margin-top:12px"><button id="kindRingTab" type="button">Ring</button><button id="kindFlowTab" type="button">Sankey</button><button id="kindTrendTab" type="button">By month</button></div>
     <div id="kindBig"></div>
     <div id="kindRows"></div>
     <div class="actions"><button class="btn" id="kindClose" type="button">Close</button></div>
@@ -1247,7 +1257,7 @@ var BOOT = null;
     $('editBar').className = 'editbar' + (S.editing ? ' on' : '');
     if (S.editing) $('editMsg').textContent = 'Changing ' + entryLabel(S.editing) + ' ฿' + fmt2(S.editing.amount);
     var bud = $('budgets'); bud.innerHTML = '';
-    $('budgetSum').textContent = c.month.budget ? '฿' + fmt2(c.month.budgetLeft) + ' left' : '';
+    $('budgetSum').textContent = c.month.budget ? '฿' + fmt2(c.month.budgetLeft) + ' remaining' : '';
     $('budgetEdit').textContent = S.editBudget ? 'Done' : 'Edit'; $('budgetEdit').style.display = c.inYear && c.budgets.length ? '' : 'none';
     $('budgetHint').style.display = S.editBudget ? '' : 'none';
     var shown = c.budgets.filter(function (b) { return S.editBudget || b.budget != null; });
@@ -1288,26 +1298,77 @@ var BOOT = null;
     var box = $('monthBox'); box.innerHTML = '';
     if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a date in ' + c.year)); return; }
     var m = c.month, from = [];
+    if (S.mode !== 'income' && m.went) { monthCard(c, box); return; }
     if (m.carried) from.push(['Carried over', m.carried, '']);
     (c.income || []).forEach(function (i) { if (i.amount) from.push([i.label, i.amount, '']); });
     if (m.fromDime) from.push(['From Dime', m.fromDime, '']);
     (S.mode === 'income' ? from.concat([['Money in', m.income, ' strong']])
-      : (m.used == null ? [] : [['Used', m.used, '', 'Counted when bought, with this month\'s bills']]).concat([['Spent', m.spent, '', m.used == null ? '' : 'Counted when paid, with debt repayments'], ['Left', m.remaining, m.remaining < 0 ? ' neg' : ' strong']])   // unpaid bills are on the Bills page
+      : (m.used == null ? [] : [['Used', m.used, '']]).concat([['Spent', m.spent, ''], ['Balance', m.remaining, m.remaining < 0 ? ' neg' : ' strong']])   // an older sheet script: figures only
         .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '']] : [])).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
       g.appendChild(el('div', 't', x[0])); if (x[3]) g.appendChild(el('div', 's', x[3]));
       row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100)));
-      if (x[0] === 'Used' && m.parts) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, 'Used ' + b2(x[1]), usedOpen); }
       box.appendChild(row);
     });
   }
-  // What "Used" is made of: how it was paid for, and what it was.
-  function usedOpen() {
-    var m = S.cfg.month, p = m.parts, d = parse(S.cfg.date), f = [['Cash and bank', p.cash], ['Pay later', p.later], ['Credit cards', p.card], ["This month's bills", p.bills], ['Interest or unrecorded', p.over]]
-      .filter(function (x) { return x[1] > 0; }).map(function (x) { return [x[0], b2(x[1])]; });
-    var ex = el('div'); ex.appendChild(el('div', 'paygrp')).appendChild(el('span', '', 'What it was'));
-    var fs = el('div', 'facts'); (m.by || []).forEach(function (x) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', x.name)); r.appendChild(el('span', 'v', b2(x.amount))); fs.appendChild(r); }); ex.appendChild(fs);
-    infoOpen('Used · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), f.concat([['Total', b2(m.used), ' strong']]), null, p.over > 0 ? 'Billed more than was recorded: interest, a fee, or a purchase that was not entered.' : '', ex);
+  /* ---------- this month: what was spent, or what was used, by what it went to ---------- */
+  // The parts are the budget groups of the Setup tab, the month's bills and paying off debt. A part keeps its colour from month to month.
+  var MGRP = { 'Food and drinks': 's2', 'Fare': 's3', 'Skincare': 's5', 'Braces': 's7', 'Etc. and household': 's6', 'Bills': 's1', 'Debt repayment': 's4', 'Interest or unrecorded': 's4' };
+  var MTAB = 'spent';
+  function monthParts(c, which, list) {
+    var group = {}, parts = {}, out = [];
+    c.categories.forEach(function (x) { group[x.name] = x.group === 'Water' ? 'Food and drinks' : (x.group === 'Other' ? 'Etc. and household' : x.group); });
+    (list || (which === 'used' ? c.month.by || [] : c.month.went)).forEach(function (x) {
+      var lines = payLines(x.name).length, bill = (c.billKinds || []).indexOf(x.name) >= 0 || x.name === 'Other bills';
+      var name = x.name === 'Debt repayment' || x.name === 'Interest or unrecorded' ? x.name : lines ? x.name : bill ? 'Bills' : group[x.name] || x.name;
+      if (!parts[name]) { parts[name] = { name: name, cls: MGRP[name] || 'sx', value: 0, of: [] }; out.push(parts[name]); }
+      parts[name].value += x.amount; parts[name].of.push(x);
+    });
+    return out.sort(function (a, b) { return b.value - a.value; });
+  }
+  // Everything the ring, the flow and the list need, for the card and for the same thing opened up.
+  function monthChart(c, which) {
+    var m = c.month, d = parse(c.date), used = which === 'used', parts = monthParts(c, which), all = used ? m.used : m.spent, cents = function (x) { return Math.round(x * 100) / 100; };
+    var X = { title: (used ? 'Used' : 'Spent') + ' · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), parts: parts, all: cents(all), base: used ? 0 : cents(m.income), ofAll: used ? 'of used' : 'of spent', ofBase: 'of money in' };
+    X.ring = function (cls) {
+      return used || !(X.base > 0) ? ring(parts, X.all, cls, X.title, b2(X.all), used ? 'Used' : 'Spent') : lapRing(parts, X.all, X.base, cls, X.title, 'of money in');
+    };
+    X.flow = function () {
+      var from = [], to = [];
+      if (used) [['Cash and bank', m.parts.cash, 'in'], ['Pay later', m.parts.later, 's4'], ['Credit cards', m.parts.card, 's4'], ["This month's bills", m.parts.bills, 's1'], ['Interest or unrecorded', m.parts.over, 's4']].forEach(function (x) { flowAdd(from, x[0], x[1], x[2]); });
+      else moneyIn(c, from);
+      parts.forEach(function (x) { flowAdd(to, x.name, x.value, x.cls); });
+      if (!used) flowEnds(from, to, m.carried);
+      return flowSvg(from, to);
+    };
+    if (!used) X.last = { name: 'Balance', value: cents(m.remaining) };
+    // the month on screen from the figures on screen, so an entry just made is in it before the sheet answers
+    if (c.trend) X.months = c.trend.map(function (t) { var on = t.m === d.getMonth() + 1; return { m: t.m, parts: monthParts(c, which, on ? null : used ? t.by : t.went) }; });
+    X.key = which; X.over = used ? 'Used by month' : 'Spent by month';
+    X.note = used ? (m.parts && m.parts.over > 0 ? 'Interest or unrecorded: billed more than was recorded. Interest, a fee, or a purchase that was not entered.' : '') : '';
+    return X;
+  }
+  function monthCard(c, box) {
+    var m = c.month, tabs = el('div', 'mtabs'); tabs.setAttribute('role', 'tablist');
+    [['spent', 'Spent', m.spent], ['used', 'Used', m.used]].forEach(function (x) {
+      var b = el('button', 'mt' + (MTAB === x[0] ? ' on' : '')); b.type = 'button'; b.id = 'mt_' + x[0]; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', MTAB === x[0] ? 'true' : 'false');
+      b.appendChild(el('span', 'l', x[1])); b.appendChild(el('span', 'v', b2(x[2])));
+      b.addEventListener('click', function () { MTAB = x[0]; renderMonth(S.cfg); }); tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+    box.appendChild(el('div', 'mhint', MTAB === 'used' ? 'Counted when bought, paid or not' : 'Counted when paid, with debt repayments'));
+    var X = monthChart(c, MTAB), wrap = el('div', 'alloc mchart');
+    if (X.parts.length) {
+      wrap.className += ' tap'; tappable(wrap, X.title + '. Show in full', function () { chartOpen(function () { return monthChart(S.cfg, MTAB); }); });
+      wrap.appendChild(X.ring('donut'));
+      var lg = el('div', 'legend'), base = X.base > 0 ? X.base : X.all;
+      X.parts.forEach(function (x) { lg.appendChild(legendRow(x.name, x.cls, b2(x.value), x.value / base)); });
+      wrap.appendChild(lg);
+    } else wrap.appendChild(el('div', 'hint', 'Nothing yet this month'));
+    box.appendChild(wrap);
+    [['Balance', m.remaining, m.remaining < 0 ? ' neg' : ' strong']].concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '']] : []).forEach(function (x) {
+      var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x[0])); row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100))); box.appendChild(row);
+    });
   }
   // Under the categories: the account this entry comes out of, and what is in it.
   function acctOf(name) { var a = S.cfg && S.cfg.accounts; return a ? a.list.filter(function (x) { return x.name === name; })[0] : null; }
@@ -1326,7 +1387,7 @@ var BOOT = null;
     cat = S.cfg.categories.filter(function (x) { return x.name === catName; })[0];
     return cat.account;
   }
-  function usedLine(a) { return b2(a.used) + ' used' + (a.limit == null ? '' : ' of ' + b2(a.limit) + ' · ' + b2(a.left) + ' left'); }
+  function usedLine(a) { return b2(a.used) + ' used' + (a.limit == null ? '' : ' of ' + b2(a.limit) + ' · ' + b2(a.left) + ' available'); }
   // Two steps for something bought on credit: who is owed for it, then what it was. The second one is also asked for at Save when it is missing.
   var PAY = null;
   function payOpen(catName, step, after) {
@@ -1374,7 +1435,7 @@ var BOOT = null;
     if (c && c.accounts && S.category) {
       if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = i.name + ' · ' + baht(i.balance); }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
-        if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick what it was') + ' · ' : '') + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' left');
+        if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick what it was') + ' · ' : '') + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' available');
         else if (a) t = a.name + ' · ' + baht(a.balance); }
     }
     var h = $('paidHint'); h.textContent = t; h.className = 'paid' + (w ? ' tapit' : '');
@@ -1441,7 +1502,10 @@ var BOOT = null;
       if (hit) hit.amount += item.amount;
       else { var cat = c.categories.filter(function (x) { return x.name === item.category; })[0]; c.day.items.push({ category: item.category, amount: item.amount }); }
       if (c.month.used != null) c.month.used += item.amount;   // the rest of the breakdown comes with the answer from the sheet
-      if (!item.account) { c.day.spent += item.amount; c.month.spent += item.amount; }   // bought on credit: spending when its bill is paid
+      if (!item.account) { c.day.spent += item.amount; c.month.spent += item.amount; c.month.remaining -= item.amount; }   // bought on credit: spending when its bill is paid
+      var plus = function (l, name) { var h = (l || []).filter(function (x) { return x.name === name; })[0]; if (h) h.amount += item.amount; else if (l) l.push({ name: name, amount: item.amount }); };
+      if (!item.account) plus(c.month.went, item.category);
+      plus(c.month.by, item.account && item.tag ? (c.later && c.later.kinds.indexOf(item.tag) >= 0 ? c.tags.category : item.tag) : item.category);
     }
     S.lastId = item.id; S.back = null; S.amount = ''; S.tag = null; $('note').value = '';
     var label = item.kind === 'income' ? 'Income' : item.category + (item.tag ? ' · ' + item.tag : '');
@@ -1549,7 +1613,7 @@ var BOOT = null;
       var lg = el('div', 'legend'), base = earned > 0 ? earned : all;
       parts.forEach(function (x) { lg.appendChild(legendRow(x.name, x.cls, b2(x.value), x.value / base)); });
       kl.appendChild(lg);
-      if ($('kindScrim').className === 'scrim on') kindPaint();
+      if ($('kindScrim').className === 'scrim on') chartPaint();
     }
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
@@ -1559,14 +1623,18 @@ var BOOT = null;
 
   /* ---------- bills against income: a ring that winds on, and a flow ---------- */
   var KCLS = { 'Housing': 's1', 'Utilities': 's7', 'Phone and internet': 's2', 'Subscription': 's3', 'Debt repayment': 's4', 'Insurance': 's5' };
-  var KIND = null, KINDTAB = 'ring';
-  // One lap is the month's income. Bills above it wind on inside the first lap; what is not used stays pale.
-  // With no income yet, or more laps than can be told apart, it is a plain ring of each kind's share.
+  var KIND = null, KINDTAB = 'ring', CHART = null;
   function kindRing(cls) {
     var laps = KIND.earned > 0 ? KIND.all / KIND.earned : 0;
-    if (!laps || laps > 5) return ring(KIND.parts, KIND.all, cls, 'Bills by kind', laps ? Math.round(laps * 100) + '%' : b2(KIND.all), laps ? 'of income' : 'Total');
+    return laps ? lapRing(KIND.parts, KIND.all, KIND.earned, cls, 'Bills by kind', 'of income') : ring(KIND.parts, KIND.all, cls, 'Bills by kind', b2(KIND.all), 'Total');
+  }
+  // One lap is the money that came in. What is above it winds on inside the first lap; what is not used stays pale.
+  // With more laps than can be told apart it is a plain ring of each part's share.
+  function lapRing(parts, all, base, cls, name, under) {
+    var laps = all / base;
+    if (laps > 5) return ring(parts, all, cls, name, Math.round(laps * 100) + '%', under);
     var n = Math.max(1, Math.ceil(laps - 1e-9)), pitch = n === 1 ? 0 : Math.min(12, 30 / n), w = n === 1 ? 14 : pitch - 1.6, R = 59 - w / 2;
-    var svg = svgEl('svg', { viewBox: '0 0 120 120', 'class': cls, role: 'img', 'aria-label': 'Bills are ' + Math.round(laps * 100) + '% of income: ' + KIND.parts.map(function (x) { return x.name + ' ' + Math.round(x.value / KIND.earned * 100) + '%'; }).join(', ') });
+    var svg = svgEl('svg', { viewBox: '0 0 120 120', 'class': cls, role: 'img', 'aria-label': name + ', ' + Math.round(laps * 100) + '% ' + under + ': ' + parts.map(function (x) { return x.name + ' ' + Math.round(x.value / base * 100) + '%'; }).join(', ') });
     function arc(from, to, c) {
       var d = '', k = Math.max(2, Math.ceil((to - from) * 90));
       for (var i = 0; i <= k; i++) { var t = from + (to - from) * i / k, r = R - pitch * t, a = 2 * Math.PI * t; d += (i ? 'L' : 'M') + (60 + r * Math.sin(a)).toFixed(2) + ' ' + (60 - r * Math.cos(a)).toFixed(2); }
@@ -1574,26 +1642,36 @@ var BOOT = null;
     }
     if (n === 1) arc(0, 1, 'seg-rest');
     var at = 0;
-    KIND.parts.forEach(function (x, i) {
-      var len = x.value / KIND.earned, gap = i < KIND.parts.length - 1 ? 1.4 / (2 * Math.PI * (R - pitch * at)) : 0;
+    parts.forEach(function (x, i) {
+      var len = x.value / base, gap = i < parts.length - 1 ? 1.4 / (2 * Math.PI * (R - pitch * at)) : 0;
       arc(at, at + Math.max(0.002, len - gap), 'seg-' + x.cls); at += len;
     });
     var t1 = svgEl('text', { x: 60, y: 61, 'text-anchor': 'middle', 'class': 'dv' }); t1.textContent = Math.round(laps * 100) + '%';
-    var t2 = svgEl('text', { x: 60, y: 73, 'text-anchor': 'middle', 'class': 'dl' }); t2.textContent = 'of income';
+    var t2 = svgEl('text', { x: 60, y: 73, 'text-anchor': 'middle', 'class': 'dl' }); t2.textContent = under;
     svg.appendChild(t1); svg.appendChild(t2);
     return svg;
   }
   // Where the month's money comes from on the left, where it goes on the right. What the income does not cover comes in as its own red line.
+  function flowAdd(l, name, v, cls) { v = Math.round(v * 100) / 100; if (v > 0) l.push({ name: name, value: v, cls: cls }); }
+  function flowSum(l) { return l.reduce(function (a, x) { return a + x.value; }, 0); }
+  function moneyIn(c, from) {
+    (c.income || []).forEach(function (i) { flowAdd(from, i.label, i.amount || 0, 'in'); });
+    flowAdd(from, 'From Dime', c.month.fromDime || 0, 'in'); flowAdd(from, 'Carried over', c.month.carried || 0, 'in');
+  }
+  function flowEnds(from, to, carried) {
+    flowAdd(to, 'Short last month', -(carried || 0), 'over');
+    var a = flowSum(from), b = flowSum(to);
+    flowAdd(from, 'Over income', b - a, 'over'); flowAdd(to, 'Balance', a - b, 'in');
+  }
   function kindFlow() {
-    var c = KIND.c, m = c.month, from = [], to = [], add = function (l, name, v, cls) { v = Math.round(v * 100) / 100; if (v > 0) l.push({ name: name, value: v, cls: cls }); };
-    (c.income || []).forEach(function (i) { add(from, i.label, i.amount || 0, 'in'); });
-    add(from, 'From Dime', m.fromDime || 0, 'in'); add(from, 'Carried over', m.carried || 0, 'in');
-    KIND.parts.forEach(function (x) { add(to, x.name, x.value, x.cls); });
-    add(to, 'Daily spending', m.spent - c.bills.reduce(function (a, b) { return a + (b.paid ? b.amount || 0 : 0); }, 0), 'day');
-    add(to, 'Short last month', -(m.carried || 0), 'over');
-    var sum = function (l) { return l.reduce(function (a, x) { return a + x.value; }, 0); }, a = sum(from), b = sum(to);
-    add(from, 'Over income', b - a, 'over'); add(to, 'Left', a - b, 'in');
-    var whole = Math.max(a, b), W = 340, tall = 230, slot = 34, mid = 158;
+    var c = KIND.c, from = [], to = []; moneyIn(c, from);
+    KIND.parts.forEach(function (x) { flowAdd(to, x.name, x.value, x.cls); });
+    flowAdd(to, 'Daily spending', c.month.spent - c.bills.reduce(function (a, b) { return a + (b.paid ? b.amount || 0 : 0); }, 0), 'day');
+    flowEnds(from, to, c.month.carried);
+    return flowSvg(from, to);
+  }
+  function flowSvg(from, to) {
+    var whole = Math.max(flowSum(from), flowSum(to)), W = 340, tall = 230, slot = 34, mid = 158;
     var place = function (l) { var y = 0; l.forEach(function (x) { x.h = Math.max(1.5, x.value / whole * tall); var s = Math.max(slot, x.h + 6); x.y = y + (s - x.h) / 2; y += s; }); return y; };
     var hl = place(from), hr = place(to), H = Math.max(hl, hr, tall + 6), top = (H - tall) / 2;
     from.forEach(function (x) { x.y += (H - hl) / 2; }); to.forEach(function (x) { x.y += (H - hr) / 2; });
@@ -1606,26 +1684,95 @@ var BOOT = null;
     texts.forEach(function (t) { svg.appendChild(t); });
     return svg;
   }
-  function kindPaint() {
-    var big = $('kindBig'), rows = $('kindRows'), r = KINDTAB === 'ring'; big.innerHTML = ''; rows.innerHTML = '';
-    $('kindRingTab').className = r ? 'on' : ''; $('kindFlowTab').className = r ? '' : 'on';
-    if (!KIND) return;
-    if (!r) { big.appendChild(kindFlow()); return; }
-    big.appendChild(kindRing('donut big'));
-    var line = function (x, strong) {
-      var row = el('div', 'row'), g = el('div', 'grow'), name = el('div', 't' + (strong ? ' strong' : ''));
-      if (x.cls) name.appendChild(el('i', 'sw ' + x.cls)); name.appendChild(el('span', '', x.name)); g.appendChild(name);
-      g.appendChild(el('div', 's', (KIND.earned > 0 ? fmt(x.value / KIND.earned * 100, 2) + '% of income · ' : '') + fmt(x.value / KIND.all * 100, 2) + '% of bills'));
-      row.appendChild(g); row.appendChild(el('div', 'r' + (strong ? ' strong' : ''), b2(x.value))); rows.appendChild(row);
-    };
-    KIND.parts.forEach(function (x) { line(x); }); line({ name: 'Total', value: KIND.all }, true);
+  // A chart opened up: the ring with every part underneath, or the flow. The same dialog for the bills and for the month.
+  function kindChart() {
+    var d = parse(KIND.c.date);
+    return { title: 'Bills and income · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), parts: KIND.parts, all: KIND.all, base: KIND.earned > 0 ? KIND.earned : 0, ofAll: 'of bills', ofBase: 'of income', ring: kindRing, flow: kindFlow, note: '', key: 'bills', over: 'Bills by month',
+      months: KIND.c.trend ? KIND.c.trend.map(function (t) { return { m: t.m, parts: t.m === d.getMonth() + 1 ? KIND.parts : t.bills.map(function (b) { return { name: b.name, cls: KCLS[b.name] || 'sx', value: b.amount }; }) }; }) : null };
   }
-  function kindOpen() { if (!KIND) return; kindPaint(); $('kindScrim').className = 'scrim on'; }
-  function kindClose() { $('kindScrim').className = 'scrim'; }
+  function chartOpen(get) { CHART = get; chartPaint(); $('kindScrim').className = 'scrim on'; }
+  function chartPaint() {
+    var big = $('kindBig'), rows = $('kindRows'), X = CHART && CHART(), tab = KINDTAB === 'trend' && !(X && X.months) ? 'ring' : KINDTAB; big.innerHTML = ''; rows.innerHTML = '';
+    [['ring', 'kindRingTab'], ['flow', 'kindFlowTab'], ['trend', 'kindTrendTab']].forEach(function (t) { $(t[1]).className = t[0] === tab ? 'on' : ''; });
+    if (!X) return;
+    $('kindTrendTab').style.display = X.months ? '' : 'none'; $('kindTabs').className = 'seg' + (X.months ? ' three' : '');
+    $('kindTitle').textContent = tab === 'trend' ? X.over + ' · ' + S.cfg.year : X.title;
+    if (tab === 'trend') { trendPaint(X, big, rows); return; }
+    if (tab === 'ring') {
+      big.appendChild(X.ring('donut big'));
+      var line = function (x, strong, bare) {
+        var row = el('div', 'row'), g = el('div', 'grow'), name = el('div', 't' + (strong ? ' strong' : ''));
+        if (x.cls) name.appendChild(el('i', 'sw ' + x.cls)); name.appendChild(el('span', '', x.name)); g.appendChild(name);
+        var share = [X.base > 0 ? fmt(x.value / X.base * 100, 2) + '% ' + X.ofBase : '', bare ? '' : fmt(x.value / X.all * 100, 2) + '% ' + X.ofAll].filter(function (t) { return t; }).join(' · ');
+        if (share) g.appendChild(el('div', 's', share));
+        // what a part is made of, unless it is just itself
+        if (x.of && !(x.of.length === 1 && x.of[0].name === x.name)) g.appendChild(el('div', 's', x.of.map(function (o) { return o.name + ' ' + b2(o.amount); }).join(' · ')));
+        row.appendChild(g); row.appendChild(el('div', 'r' + (x.value < 0 ? ' neg' : strong ? ' strong' : ''), b2(x.value))); rows.appendChild(row);
+      };
+      X.parts.forEach(function (x) { line(x); }); line({ name: 'Total', value: X.all }, true); if (X.last) line(X.last, true, true);
+    } else big.appendChild(X.flow());
+    if (X.note) rows.appendChild(el('div', 'hint', X.note));
+  }
+  // Every month of the year side by side. What is ticked is stacked, and the dashed line is the average month of what is ticked.
+  // The running month is not over yet, so it only counts towards the average when no other month does.
+  var TOFF = { spent: {}, used: {}, bills: {} }, TSEL = null;
+  function trendPaint(X, big, rows) {
+    var c = S.cfg, off = TOFF[X.key], names = [], cls = {}, at = {}, nowM = c.today.slice(0, 4) > String(c.year) ? 13 : c.today.slice(0, 4) < String(c.year) ? 0 : Number(c.today.slice(5, 7)), sel = parse(c.date).getMonth() + 1;
+    X.months.forEach(function (t) { at[t.m] = {}; t.parts.forEach(function (x) { if (!cls[x.name]) { cls[x.name] = x.cls; names.push(x.name); } at[t.m][x.name] = (at[t.m][x.name] || 0) + x.value; }); });
+    var year = function (n) { return X.months.reduce(function (a, t) { return a + (at[t.m][n] || 0); }, 0); };
+    names.sort(function (a, b) { return year(b) - year(a); });
+    var on = names.filter(function (n) { return !off[n]; }), sum = function (m, l) { return Math.round(l.reduce(function (a, n) { return a + ((at[m] || {})[n] || 0); }, 0) * 100) / 100; };
+    var some = X.months.filter(function (t) { return sum(t.m, names) > 0; }).map(function (t) { return t.m; }), over = some.filter(function (m) { return m < nowM; }), counted = over.length ? over : some;
+    var mean = function (l) { return counted.length ? Math.round(counted.reduce(function (a, m) { return a + sum(m, l); }, 0) / counted.length * 100) / 100 : 0; };
+    if (!names.length) { big.appendChild(el('div', 'hint', 'Nothing yet this year')); return; }
+    if (TSEL === null || !at[TSEL]) TSEL = at[sel] ? sel : some[some.length - 1] || X.months[0].m;
+    var avg = mean(on), hi = Math.max(avg, Math.max.apply(null, X.months.map(function (t) { return sum(t.m, on); })), 1), W = 340, H = 196, L = 32, R = 4, T = 12, B = 22;
+    var mag = Math.pow(10, Math.floor(Math.log(hi) / Math.LN10)), step = [0.5, 1, 2, 2.5, 5, 10].map(function (k) { return k * mag; }).filter(function (k) { return hi / k <= 4; })[0], top = Math.ceil(hi / step - 1e-9) * step;
+    var Y = function (v) { return T + (H - T - B) * (1 - v / top); }, slot = (W - L - R) / 12, bw = Math.min(18, slot - 7);
+    var head = el('div', 'thead'), cell = function (l, v) { var d = el('div', 'cell'); d.appendChild(el('div', 'l', l)); d.appendChild(el('div', 'v', v)); head.appendChild(d); };
+    cell(MONTHS[TSEL - 1] + ' ' + c.year, b2(sum(TSEL, on))); cell('Average a month', b2(avg)); big.appendChild(head);
+    var g = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'trend', role: 'img', 'aria-label': X.over + ', ' + c.year + ': ' + X.months.map(function (t) { return MONTHS[t.m - 1] + ' ' + b2(sum(t.m, on)); }).join(', ') + '. Average a month ' + b2(avg) });
+    for (var v = 0; v <= top + 1e-6; v += step) {
+      g.appendChild(svgEl('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), 'class': v ? 'cgrid' : 'czero' }));
+      var lab = svgEl('text', { x: L - 5, y: Y(v) + 3, 'text-anchor': 'end', 'class': 'clab' }); lab.textContent = v >= 1000 ? fmt(v / 1000, step % 1000 ? 1 : 0) + 'k' : fmt(v, 0); g.appendChild(lab);
+    }
+    MONTHS.forEach(function (name, i) {
+      var m = i + 1, x = L + slot * i + slot / 2, base = 0, has = on.filter(function (n) { return ((at[m] || {})[n] || 0) > 0; });
+      if (at[m] && m === TSEL) g.insertBefore(svgEl('rect', { x: x - slot / 2 + 0.5, y: T - 4, width: slot - 1, height: H - T - B + 4, rx: 5, 'class': 'tsel' }), g.firstChild);
+      has.forEach(function (n, k) {
+        var val = at[m][n], y1 = Y(base), y2 = Y(base + val), h = y1 - y2, last = k === has.length - 1; base += val;
+        var gap = last || h < 3 ? 0 : 1.5, y = y2 + gap, hh = Math.max(0.6, h - gap), r = last ? Math.min(4, hh, bw / 2) : 0, a = x - bw / 2, z = x + bw / 2;
+        g.appendChild(svgEl('path', { d: 'M' + a + ' ' + (y + hh) + 'V' + (y + r) + 'Q' + a + ' ' + y + ' ' + (a + r) + ' ' + y + 'H' + (z - r) + 'Q' + z + ' ' + y + ' ' + z + ' ' + (y + r) + 'V' + (y + hh) + 'Z', 'class': 'f-' + cls[n] }));
+      });
+      var t = svgEl('text', { x: x, y: H - 6, 'text-anchor': 'middle', 'class': 'clab' + (m === TSEL ? ' on' : '') }); t.textContent = name; g.appendChild(t);
+    });
+    if (avg > 0) g.appendChild(svgEl('line', { x1: L, x2: W - R, y1: Y(avg), y2: Y(avg), 'class': 'tavg' }));
+    X.months.forEach(function (t) {
+      var hit = svgEl('rect', { x: L + slot * (t.m - 1), y: 0, width: slot, height: H, fill: 'transparent', 'data-m': t.m, 'class': 'thit' });
+      hit.addEventListener('click', function () { TSEL = t.m; chartPaint(); }); g.appendChild(hit);
+    });
+    big.appendChild(g);
+    var key = el('div', 'tkey'); key.appendChild(el('i', 'dash')); key.appendChild(el('span', '', over.length ? 'Average of ' + (over.length === 1 ? MONTHS[over[0] - 1] : over.length + ' finished months') : (some.length ? 'Average, ' + MONTHS[some[0] - 1] + ' so far' : 'Average')));
+    var all = el('button', 'link', on.length === names.length ? 'Untick all' : 'Tick all'); all.type = 'button'; all.id = 'trendAll';
+    all.addEventListener('click', function () { var hide = on.length === names.length; names.forEach(function (n) { if (hide) off[n] = 1; else delete off[n]; }); chartPaint(); }); key.appendChild(all); big.appendChild(key);
+    names.forEach(function (n) {
+      var row = el('div', 'row tick'), show = !off[n], box = el('span', 'tbox ' + cls[n] + (show ? ' on' : '')), mid = el('div', 'grow'); if (show) box.appendChild(icon('check'));
+      mid.appendChild(el('div', 't', n)); mid.appendChild(el('div', 's', 'Average ' + b2(mean([n]))));
+      row.appendChild(box); row.appendChild(mid); row.appendChild(el('div', 'r', b2(sum(TSEL, [n]))));
+      row.setAttribute('role', 'checkbox'); row.setAttribute('aria-checked', show ? 'true' : 'false'); row.setAttribute('aria-label', n); row.tabIndex = 0;
+      var flip = function () { if (off[n]) delete off[n]; else off[n] = 1; chartPaint(); };
+      row.addEventListener('click', flip); row.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); flip(); } });
+      rows.appendChild(row);
+    });
+    var tot = el('div', 'row'), tg = el('div', 'grow'); tg.appendChild(el('div', 't strong', 'Total ticked')); tg.appendChild(el('div', 's', 'Year to date ' + b2(on.reduce(function (a, n) { return a + year(n); }, 0)))); tot.appendChild(tg); tot.appendChild(el('div', 'r strong', b2(sum(TSEL, on)))); rows.appendChild(tot);
+  }
+  function kindOpen() { if (KIND) chartOpen(function () { return KIND && kindChart(); }); }
+  function kindClose() { $('kindScrim').className = 'scrim'; CHART = null; }
   $('kindList').addEventListener('click', kindOpen);
   $('kindList').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); kindOpen(); } });
-  $('kindRingTab').addEventListener('click', function () { KINDTAB = 'ring'; kindPaint(); });
-  $('kindFlowTab').addEventListener('click', function () { KINDTAB = 'flow'; kindPaint(); });
+  $('kindRingTab').addEventListener('click', function () { KINDTAB = 'ring'; chartPaint(); });
+  $('kindFlowTab').addEventListener('click', function () { KINDTAB = 'flow'; chartPaint(); });
+  $('kindTrendTab').addEventListener('click', function () { KINDTAB = 'trend'; TSEL = null; chartPaint(); });
   $('kindClose').addEventListener('click', kindClose);
   $('kindScrim').addEventListener('click', function (ev) { if (ev.target === $('kindScrim')) kindClose(); });
 
@@ -1661,7 +1808,7 @@ var BOOT = null;
     $('acAsOf').textContent = 'as of ' + thDate(a.asOf, true);
     $('acSpend').textContent = b2(a.spendable);
     $('acSave').textContent = b2(a.savings);
-    $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left == null ? '' : ' · ' + b2(cr.left) + ' left') : '';
+    $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left == null ? '' : ' · ' + b2(cr.left) + ' available') : '';
     var w = c.worth, wb = $('worth'); wb.innerHTML = ''; $('worthBox').style.display = w ? '' : 'none';
     if (w) {
       var held = Math.round((w.cash + w.savings) * 100) / 100;
@@ -1699,7 +1846,7 @@ var BOOT = null;
     var lines = a.list.filter(function (x) { return x.type === 'Credit'; }), sumBox = $('acCreditSum'), box = $('acCreditList');
     $('acCreditBox').style.display = lines.length ? '' : 'none';
     sumBox.innerHTML = ''; box.innerHTML = '';
-    [['Used', b2(cr.used)], ['Left', cr.left == null ? '–' : b2(cr.left)], ['Limit', cr.limit == null ? 'Not set' : b2(cr.limit)]].forEach(function (x, i) {
+    [['Used', b2(cr.used)], ['Available', cr.left == null ? '–' : b2(cr.left)], ['Limit', cr.limit == null ? 'Not set' : b2(cr.limit)]].forEach(function (x, i) {
       var cell = el('div', 'cell'); cell.appendChild(el('div', 'l', x[0])); cell.appendChild(el('div', 'v' + (i === 1 && cr.left != null && cr.left < 0 ? ' neg' : ''), x[1])); sumBox.appendChild(cell);
     });
     var cards = a.list.filter(function (x) { return x.type === 'Card'; }), cardBox = $('acCardList'); cardBox.innerHTML = '';
@@ -1712,7 +1859,7 @@ var BOOT = null;
         var bar = el('div', 'bar'), f = el('i', x.left < 0 ? 'over' : 'cr'); f.style.width = Math.max(0, Math.min(100, x.used / x.limit * 100)) + '%'; bar.appendChild(f); g.appendChild(bar);
       }
       right.appendChild(el('div', '', b2(x.used) + ' used'));
-      if (x.left != null) right.appendChild(el('div', 's' + (x.left < 0 ? ' neg' : ''), b2(x.left) + ' left'));
+      if (x.left != null) right.appendChild(el('div', 's' + (x.left < 0 ? ' neg' : ''), b2(x.left) + ' available'));
       row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev', '›'));
       tappable(row, x.name + ', ' + usedLine(x) + '. Set the limit', function () { limOpen(x); });
       (x.type === 'Card' ? cardBox : box).appendChild(row);
@@ -1746,7 +1893,7 @@ var BOOT = null;
   function limOpen(x) {
     LIM = x; $('limTitle').textContent = x.name; $('limErr').textContent = '';
     var b = $('limFacts'); b.innerHTML = '';
-    [['Used', b2(x.used)], ['Limit', x.limit == null ? 'Not set' : b2(x.limit)], ['Left', x.left == null ? '–' : b2(x.left)]].forEach(function (f) {
+    [['Used', b2(x.used)], ['Limit', x.limit == null ? 'Not set' : b2(x.limit)], ['Available', x.left == null ? '–' : b2(x.left)]].forEach(function (f) {
       var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); });
     $('limAmt').value = x.limit == null ? '' : String(x.limit);
     var card = x.type === 'Card';   // a card can be renamed and deleted here; pay-later lines are set in the Setup tab
@@ -2536,7 +2683,7 @@ var BOOT = null;
     $('planErr').textContent = '';
     var t = pl.canSet === false ? 'This day has passed. ' : '';
     if (pl.free != null && pl.free !== undefined && pl.freeDays > 0) t += 'Other days: ฿' + fmt2(pl.free) + ' a day for ' + pl.freeDays + (pl.freeDays === 1 ? ' day' : ' days') + (pl.plannedDays ? ', ' + pl.plannedDays + ' planned.' : '.');
-    if (pl.short > 0) t += ' Plans are ฿' + fmt2(pl.short) + ' over the budget left.';
+    if (pl.short > 0) t += ' Plans are ฿' + fmt2(pl.short) + ' over the remaining budget.';
     $('planHint').textContent = t;
     $('planScrim').className = 'scrim on';
   }
