@@ -388,7 +388,7 @@ function applyMode() {
       </div>
       <div class="sub" id="acLine"></div>
     </div>
-    <div id="worthBox" style="display:none"><h3>Net worth</h3><div class="card trio tap" id="worth" role="button" tabindex="0" aria-haspopup="dialog"></div></div>
+    <div id="worthBox" style="display:none"><div class="card tap" id="worth" role="button" tabindex="0" aria-haspopup="dialog" style="margin-top:10px"></div></div>
     <div class="actions"><button class="btn fill" id="trOpen" type="button">Transfer money</button></div>
     <h3>Spending accounts</h3>
     <div class="card" id="acSpendList"></div>
@@ -1518,12 +1518,9 @@ var BOOT = null;
     $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left == null ? '' : ' · ' + b2(cr.left) + ' left') : '';
     var w = c.worth, wb = $('worth'); wb.innerHTML = ''; $('worthBox').style.display = w ? '' : 'none';
     if (w) {
-      var b0 = function (x) { return (x < 0 ? '−' : '') + '฿' + fmt(Math.round(Math.abs(x))); };
-      [['Assets', b0(w.assets), ''], ['Debts', b0(w.debts), ''], ['Net worth', b0(w.net), w.net < 0 ? ' neg' : '']].forEach(function (x) {
-        var cell = el('div', 'cell'); cell.appendChild(el('div', 'l', x[0])); cell.appendChild(el('div', 'v' + x[2], x[1])); wb.appendChild(cell);
-      });
-      wb.appendChild(el('span', 'chev', '›'));
-      wb.setAttribute('aria-label', 'Net worth ' + b2(w.net) + '. Details');
+      var wr = el('div', 'row'), wg = el('div', 'grow'); wg.appendChild(el('div', 't', 'Total assets')); wg.appendChild(el('div', 's', 'Cash on hand, savings and Dime'));
+      wr.appendChild(wg); wr.appendChild(el('div', 'r strong', b2(w.assets))); wr.appendChild(el('span', 'chev', '›')); wr.style.borderBottom = '0'; wb.appendChild(wr);
+      wb.setAttribute('aria-label', 'Total assets ' + b2(w.assets) + '. Details');
     }
     var day = a.asOf === c.today ? 'now' : 'on ' + thDate(a.asOf, true) + ' ' + a.asOf.slice(0, 4);
     var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
@@ -2057,11 +2054,10 @@ var BOOT = null;
     }, function () { /* quiet: the entry page still works */ });
   }
 
-  /* ---------- net worth, from the Accounts page ---------- */
+  /* ---------- total assets, from the Accounts page ---------- */
   function worthOpen() {
     var w = S.cfg && S.cfg.worth; if (!w) return;
-    infoOpen('Net worth', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Dime account', b2(w.dime)], ['Assets', b2(w.assets), ' strong'],
-      ['Pay later and cards', b2(w.owed)], ['Student loan', b2(w.loan)], ['Debts', b2(w.debts), ' strong'], ['Net worth', b2(w.net), w.net < 0 ? ' neg strong' : ' strong']], null, '');
+    infoOpen('Total assets', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Dime account', b2(w.dime)], ['Total assets', b2(w.assets), ' strong']], null, '');
   }
   $('worth').addEventListener('click', worthOpen);
   $('worth').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); worthOpen(); } });
@@ -2288,11 +2284,30 @@ var BOOT = null;
   function apply(state) {
     if (!state) return;
     if (S.editing && !(state.recent || []).some(function (e) { return e.id === S.editing.id; })) { S.editing = null; S.amount = ''; S.category = null; S.tag = null; $('note').value = ''; }
-    S.cfg = state; S.date = state.date; render(); paintAmount();
+    S.cfg = state; S.date = state.date; S.at = Date.now(); render(); paintAmount();
     if (MODE === 'pwa') { try { localStorage.setItem('bs2027.state', JSON.stringify(state)); } catch (e) { /* storage not available */ } }
   }
   function load(date) { return act(call('getState', date || null), 'err').then(apply, function () {}); }
+  /* The sheet can be changed while the app is open, so the app looks again by itself: when it comes back to the front, when the
+     page changes, and once a minute. It waits while something is being typed, edited, sent or shown in a dialog. */
+  function catchUp(minAge) {
+    var f = document.activeElement, date = S.date;
+    if (document.hidden || !S.cfg || S.busy || S.quiet || S.flushing || S.editing || S.editBills || S.editBudget || S.amount || Date.now() - (S.at || 0) < minAge) return;
+    if (qGet().length || document.querySelector('.scrim.on') || (f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName))) return;
+    S.quiet = true;
+    call('getState', date).then(function (st) {
+      S.quiet = false;
+      var g = document.activeElement;
+      if (!st || S.date !== date || S.busy || S.editing || S.editBills || S.editBudget || document.querySelector('.scrim.on') || (g && /^(INPUT|SELECT|TEXTAREA)$/.test(g.tagName))) return;
+      if (JSON.stringify(st) === JSON.stringify(S.cfg)) { S.at = Date.now(); return; }
+      apply(st);
+    }, function () { S.quiet = false; S.at = Date.now(); });
+  }
+  document.addEventListener('visibilitychange', function () { catchUp(5000); });
+  window.addEventListener('focus', function () { catchUp(5000); });
+  setInterval(function () { catchUp(60000); }, 15000);
   function show(tab) {
+    if (S.tab && S.tab !== tab) setTimeout(function () { catchUp(20000); }, 0);
     S.tab = tab;
     ['entry', 'bills', 'acct', 'port', 'tax'].forEach(function (t) { $('view-' + t).className = 'view' + (t === tab ? ' on' : ''); });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.className = 'tab' + (b.getAttribute('data-tab') === tab ? ' on' : ''); });
