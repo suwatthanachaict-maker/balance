@@ -377,7 +377,7 @@ function applyMode() {
         <div class="actions"><button class="btn fill" id="nbAdd" type="button">Add bill</button><button class="btn" id="billRestore" type="button" style="display:none"></button></div>
       </details>
     </div>
-    <div id="kindBox" style="display:none"><h3>Bills by kind</h3><div class="card" id="kindList"></div></div>
+    <div id="kindBox" style="display:none"><h3><span style="font-size:14px">Bills by kind</span><span class="hr"><span id="kindSum"></span></span></h3><div class="card alloc" id="kindList"></div></div>
     <h3>Income this month</h3>
     <div class="card" id="incomes"></div>
   </section>
@@ -1473,16 +1473,20 @@ var BOOT = null;
       });
       row.appendChild(chk); row.appendChild(mid); row.appendChild(inp); box.appendChild(row);
     });
-    // The month's bills by what they are for, each against the income that came in this month.
+    // The month's bills by what they are for, and all of them against the income that came in this month.
     var kl = $('kindList'), sums = {}, earned = (c.month.income || 0) - (c.month.carried || 0), named = false; kl.innerHTML = '';
     c.bills.forEach(function (b) { if (!b.kind || !(b.amount > 0)) return; sums[b.kind] = (sums[b.kind] || 0) + b.amount; if (b.kind !== 'Other') named = true; });
     $('kindBox').style.display = named ? '' : 'none';
-    if (named) (c.billKinds || []).forEach(function (k) {
-      if (!(sums[k] > 0)) return;
-      var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', k));
-      if (earned > 0) g.appendChild(el('div', 's', Math.round(sums[k] / earned * 100) + '% of income'));
-      row.appendChild(g); row.appendChild(el('div', 'r', baht(Math.round(sums[k] * 100) / 100))); kl.appendChild(row);
-    });
+    if (named) {
+      // One ring for all the bills, paid or not; a kind keeps its colour from month to month.
+      var kinds = c.billKinds || [], all = 0, parts = [];
+      kinds.forEach(function (k, i) { if (sums[k] > 0) { all += sums[k]; parts.push({ name: k, cls: k === 'Other' ? 'sx' : 's' + (i + 1), value: sums[k] }); } });
+      kl.appendChild(ring(parts, all, 'donut', 'Bills by kind', b2(all), 'Total'));
+      $('kindSum').textContent = earned > 0 ? Math.round(all / earned * 100) + '% of income' : '';
+      var lg = el('div', 'legend');
+      parts.forEach(function (x) { lg.appendChild(legendRow(x.name, x.cls, b2(x.value), x.value / all)); });
+      kl.appendChild(lg);
+    }
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
       [{ label: 'From Dime (automatic)', amount: c.month.fromDime || 0 }]);
@@ -1682,19 +1686,24 @@ var BOOT = null;
   function money(x) { return (x < 0 ? '−' : '') + '$' + fmt(Math.abs(x), 2); }
   function signed(x) { return (x > 0 ? '+' : (x < 0 ? '−' : '')) + '$' + fmt(Math.abs(x), 2); }
   function tone(x) { return x > 0 ? ' pos' : (x < 0 ? ' neg' : ''); }
-  // One ring for everything held at Dime: each stock and the USD cash, with the figures listed beside it.
-  function ring(list, whole, p, cls) {
+  function legendRow(name, cls, value, share) {
+    var row = el('div', 'lrow'), right = el('span', 'lv'); row.appendChild(el('i', 'sw ' + cls)); row.appendChild(el('span', 'ln', name));
+    right.appendChild(el('span', '', value)); right.appendChild(el('span', 'lp', fmt(share > 0 ? share * 100 : 0, 2) + '%'));
+    row.appendChild(right); return row;
+  }
+  // A ring of parts with the total in the middle; the figures are listed beside it.
+  function ring(list, whole, cls, label, top, under) {
     var R = 46, C = 2 * Math.PI * R, off = 0, drawn = list.filter(function (x) { return x.value > 0; }), gap = drawn.length > 1 ? 1.6 : 0;
     var svg = svgEl('svg', { viewBox: '0 0 120 120', 'class': cls, role: 'img',
-      'aria-label': 'Split of the Dime account: ' + drawn.map(function (x) { return x.name + ' ' + Math.round(x.value / whole * 100) + '%'; }).join(', ') });
+      'aria-label': label + ': ' + drawn.map(function (x) { return x.name + ' ' + Math.round(x.value / whole * 100) + '%'; }).join(', ') });
     drawn.forEach(function (x) {
       var len = x.value / whole * C, on = Math.max(0.01, len - gap);
       svg.appendChild(svgEl('circle', { cx: 60, cy: 60, r: R, fill: 'none', 'stroke-width': 16, 'class': 'seg-' + x.cls,
         'stroke-dasharray': on + ' ' + (C - on), 'stroke-dashoffset': String(-off), transform: 'rotate(-90 60 60)' }));
       off += len;
     });
-    var t1 = svgEl('text', { x: 60, y: 58, 'text-anchor': 'middle', 'class': 'dv' }); t1.textContent = '$' + fmt2(whole);
-    var t2 = svgEl('text', { x: 60, y: 72, 'text-anchor': 'middle', 'class': 'dl' }); t2.textContent = p.usdthb ? '฿' + fmt(whole * p.usdthb, 2) : 'Total';
+    var t1 = svgEl('text', { x: 60, y: 58, 'text-anchor': 'middle', 'class': 'dv' }); t1.textContent = top; t1.style.fontSize = Math.min(15, 116 / top.length) + 'px';   // a long total still fits the hole
+    var t2 = svgEl('text', { x: 60, y: 72, 'text-anchor': 'middle', 'class': 'dl' }); t2.textContent = under;
     svg.appendChild(t1); svg.appendChild(t2);
     return svg;
   }
@@ -1709,12 +1718,10 @@ var BOOT = null;
     list.push({ name: 'USD cash', cls: 's6', value: cash });
     if (p._dime) list.push({ name: 'THB cash', cls: 's5', value: p._dime.usd, thb: p._dime.thb, where: p._dime.name });
     if (!(whole > 0)) { box.appendChild(el('div', 'hint', 'Nothing held yet')); return; }
-    box.appendChild(ring(list, whole, p, 'donut'));
+    box.appendChild(ring(list, whole, 'donut', 'Split of the Dime account', money(whole), p.usdthb ? b2(whole * p.usdthb) : 'Total'));
     var leg = el('div', 'legend');
     list.forEach(function (x) {
-      var row = el('div', 'lrow'), right = el('span', 'lv'); row.appendChild(el('i', 'sw ' + x.cls)); row.appendChild(el('span', 'ln', x.name));
-      right.appendChild(el('span', '', x.thb !== undefined ? b2(x.thb) : money(x.value))); right.appendChild(el('span', 'lp', x.value > 0 ? fmt(x.value / whole * 100, 2) + '%' : '0.00%'));
-      row.appendChild(right); leg.appendChild(row);
+      leg.appendChild(legendRow(x.name, x.cls, x.thb !== undefined ? b2(x.thb) : money(x.value), x.value / whole));
     });
     box.appendChild(leg);
     ALLOC = { list: list, whole: whole, p: p };
@@ -1724,7 +1731,7 @@ var BOOT = null;
   function allocOpen() {
     if (!ALLOC) return;
     var a = ALLOC, big = $('allocBig'), rows = $('allocRows'); big.innerHTML = ''; rows.innerHTML = '';
-    big.appendChild(ring(a.list, a.whole, a.p, 'donut big'));
+    big.appendChild(ring(a.list, a.whole, 'donut big', 'Split of the Dime account', money(a.whole), a.p.usdthb ? b2(a.whole * a.p.usdthb) : 'Total'));
     a.list.forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow'), right = el('div', 'r'), name = el('div', 't'), thb = x.thb !== undefined ? x.thb : (a.p.usdthb ? x.value * a.p.usdthb : null);
       name.appendChild(el('i', 'sw ' + x.cls)); name.appendChild(el('span', '', x.name));
