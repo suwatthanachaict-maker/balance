@@ -308,6 +308,8 @@ function applyMode() {
   .flow{width:100%;display:block;margin:16px 0 4px}.flow .fn{font-size:11.5px;font-weight:600;fill:var(--ink)}.flow .fv{font-size:11px;fill:var(--ink);font-variant-numeric:tabular-nums}
   .flow text{paint-order:stroke;stroke:var(--card);stroke-width:2.5px;stroke-linejoin:round;stroke-opacity:.7}.flow .fband{opacity:.24}.f-in{fill:var(--pos)}.f-over{fill:var(--neg)}.f-day{fill:var(--muted)}.f-mid{fill:var(--ink)}
   .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-s6{fill:var(--s6)}.f-s7{fill:var(--s7)}.f-sx{fill:var(--faint)}
+  /* the sheet's sidebar and very small phones: the ring above its list, and longer names in two columns */
+  @media (max-width:362px){.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:17px}.mt .v{font-size:15px}}
 
 </style>
 </head>
