@@ -344,11 +344,13 @@ function applyMode() {
     <h3>This month</h3>
     <div class="card" id="monthBox"></div>
 
+    <div id="expOnly">
     <h3><span style="font-size:14px">Budget this month</span><span class="hr"><span id="budgetSum"></span><button class="hbtn" id="budgetEdit" type="button">Edit</button></span></h3>
     <div class="card" id="budgets"></div>
     <div class="hint" id="budgetHint" style="display:none;margin-top:6px">This month only. Empty uses the Setup amount.</div>
     <div class="err" id="budgetErr"></div>
     <div id="tagBox" style="display:none"><h3 id="tagTitle"></h3><div class="card" id="tagList"></div></div>
+    </div>
 
     <div id="unpairRow" style="display:none;margin-top:18px;text-align:center"><button class="link" id="unpair" type="button">Disconnect this phone</button></div>
   </section>
@@ -1162,7 +1164,7 @@ var BOOT = null;
     $('saveBtn').disabled = !(Number(S.amount) > 0 && S.category);
     $('saveBtn').lastChild.textContent = S.editing ? 'Update' : (S.mode === 'income' ? 'Add' : 'Save');
   }
-  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = null; S.tag = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; renderCats(); paintAmount(); }
+  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = null; S.tag = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; if (S.cfg) renderEntry(); else { renderCats(); paintAmount(); } }
   function renderCats() {
     var c = S.cfg, box = $('cats'); box.innerHTML = '';
     var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
@@ -1213,12 +1215,15 @@ var BOOT = null;
     $('monthLine').textContent = c.inYear ? ('This month ฿' + fmt2(c.month.spent) + ' spent · ' + c.month.noSpend + ' no-spend ' + (c.month.noSpend === 1 ? 'day' : 'days'))
       : ('This file only takes ' + c.year + ' dates. Tap the date to pick a day in ' + c.year + '.');
     renderCats();
+    // Below the keypad only what belongs to the side chosen above: expenses with their budgets, or income with its sources.
+    var inc = S.mode === 'income'; $('expOnly').style.display = inc ? 'none' : '';
+    var list = (c.recent || []).filter(function (e) { return (e.kind === 'income') === inc; });
     var items = $('items'); items.innerHTML = '';
-    if (!c.day.items.length) items.appendChild(el('div', 'hint', 'Nothing yet'));
-    c.day.items.forEach(function (it) { var ch = el('span', 'chip', it.category); ch.appendChild(el('b', '', '฿' + fmt2(it.amount))); items.appendChild(ch); });
-    $('dayNote').textContent = c.day.note ? 'Note: ' + c.day.note : '';
+    if (inc ? !list.length : !c.day.items.length) items.appendChild(el('div', 'hint', 'Nothing yet'));
+    if (!inc) c.day.items.forEach(function (it) { var ch = el('span', 'chip', it.category); ch.appendChild(el('b', '', '฿' + fmt2(it.amount))); items.appendChild(ch); });
+    $('dayNote').textContent = c.day.note && !inc ? 'Note: ' + c.day.note : '';
     // Entries made in the app on this day: each can be changed or taken out again.
-    var rec = $('recent'), list = c.recent || []; rec.innerHTML = ''; rec.style.display = list.length ? '' : 'none';
+    var rec = $('recent'); rec.innerHTML = ''; rec.style.display = list.length ? '' : 'none';
     list.forEach(function (e) {
       var row = el('div', 'row' + (S.editing && S.editing.id === e.id ? ' editing' : '')), g = el('div', 'grow');
       g.appendChild(el('div', 't', entryLabel(e)));
@@ -1269,22 +1274,23 @@ var BOOT = null;
     ts.forEach(function (x) { var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.tag || 'No kind')); row.appendChild(g); row.appendChild(el('div', 'r', baht(x.amount))); tl.appendChild(row); });
     paintAmount();
   }
-  // What came in, what went out and what is left this month, with where the income came from.
+  // This month: where the money came from on the income side, what went out and what is left on the expense side.
   function renderMonth(c) {
     var box = $('monthBox'); box.innerHTML = '';
     if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a date in ' + c.year)); return; }
     var m = c.month, from = [];
-    if (m.carried) from.push('Carried over ฿' + fmt2(m.carried));
-    (c.income || []).forEach(function (i) { if (i.amount) from.push(i.label + ' ฿' + fmt2(i.amount)); });
-    if (m.fromDime) from.push('From Dime ฿' + fmt2(m.fromDime));
+    if (m.carried) from.push(['Carried over', m.carried, '']);
+    (c.income || []).forEach(function (i) { if (i.amount) from.push([i.label, i.amount, '']); });
+    if (m.fromDime) from.push(['From Dime', m.fromDime, '']);
     // What is left is before the bills not yet paid; with those taken off it is what the month really has left.
     var due = c.billsUnpaid || 0, after = m.remaining - due;
-    [['Money in', m.income, from.join(' · '), ''], ['Spent', m.spent, '', ''], ['Left', m.remaining, '', m.remaining < 0 ? ' neg' : (due > 0 ? '' : ' strong')]]
-      .concat(due > 0 ? [['Bills to pay', due, '', ''], ['Left after bills', after, '', after < 0 ? ' neg' : ' strong']] : [])
-      .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '', '']] : []).forEach(function (x) {
+    (S.mode === 'income' ? from.concat([['Money in', m.income, ' strong']])
+      : [['Spent', m.spent, ''], ['Left', m.remaining, m.remaining < 0 ? ' neg' : (due > 0 ? '' : ' strong')]]
+        .concat(due > 0 ? [['Bills to pay', due, ''], ['Left after bills', after, after < 0 ? ' neg' : ' strong']] : [])
+        .concat(c.accounts && c.accounts.saved ? [['Put aside', c.accounts.saved, '']] : [])).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
-      g.appendChild(el('div', 't', x[0])); if (x[2]) g.appendChild(el('div', 's multi', x[2]));
-      row.appendChild(g); row.appendChild(el('div', 'r' + x[3], baht(Math.round(x[1] * 100) / 100))); box.appendChild(row);
+      g.appendChild(el('div', 't', x[0]));
+      row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100))); box.appendChild(row);
     });
   }
   // Under the categories: the account this entry comes out of, and what is in it.
