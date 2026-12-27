@@ -1431,7 +1431,7 @@ var BOOT = null;
       var chk = el('button', 'check' + (b.paid ? ' on' : '')); chk.type = 'button'; if (b.paid) chk.appendChild(icon('check'));
       chk.setAttribute('aria-label', (b.paid ? 'Mark unpaid: ' : 'Mark paid: ') + b.name);
       chk.addEventListener('click', function () {
-        var send = { date: S.date, row: b.row, paid: !b.paid };
+        var send = { date: S.date, row: b.row, name: b.name, paid: !b.paid };
         if (b.auto && !b.paid) send.amount = b.amount;   // a pay-later bill is paid at the amount shown
         $('billErr').textContent = ''; act(call('setBill', send), 'billErr').then(apply, function () {});
       });
@@ -1440,17 +1440,17 @@ var BOOT = null;
       if (S.editBills && !b.paid) {
         var di = el('button', 'datemini', b.due ? 'Due ' + thDate(b.due, true) : 'Set a due date'); di.type = 'button'; di.setAttribute('aria-haspopup', 'dialog'); di.setAttribute('aria-label', 'Due date for ' + b.name + (b.due ? ', ' + thDate(b.due) : ', not set'));
         di.addEventListener('click', function () {
-          calOpen({ sel: b.due || '', lo: first, hi: last, none: !!b.due, pick: function (key) { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, due: key || '' }), 'billErr').then(apply, function () {}); } });
+          calOpen({ sel: b.due || '', lo: first, hi: last, none: !!b.due, pick: function (key) { $('billErr').textContent = ''; act(call('setBill', { date: S.date, row: b.row, name: b.name, due: key || '' }), 'billErr').then(apply, function () {}); } });
         });
         mid.appendChild(di);
         if (b.kind && !b.oneOff && c.billKinds) {
           var ks = el('select', 'datemini'); ks.setAttribute('aria-label', 'Kind of bill for ' + b.name);
           c.billKinds.forEach(function (k) { var o = el('option', '', k); o.value = k; if (k === b.kind) o.selected = true; ks.appendChild(o); });
-          ks.addEventListener('change', function () { $('billErr').textContent = ''; act(call('setBillKind', { date: S.date, row: b.row, kind: ks.value }), 'billErr').then(apply, function () {}); });
+          ks.addEventListener('change', function () { $('billErr').textContent = ''; act(call('setBillKind', { date: S.date, row: b.row, name: b.name, kind: ks.value }), 'billErr').then(apply, function () {}); });
           mid.appendChild(ks);
         }
         var rm = el('button', 'link', 'Remove this month'); rm.type = 'button'; rm.style.display = 'block';
-        rm.addEventListener('click', function () { $('billErr').textContent = ''; act(call('removeBill', { date: S.date, row: b.row }), 'billErr').then(function (st) { apply(st); toast('Removed ' + b.name + ' from this month', true); }, function () {}); });
+        rm.addEventListener('click', function () { $('billErr').textContent = ''; act(call('removeBill', { date: S.date, row: b.row, name: b.name }), 'billErr').then(function (st) { apply(st); toast('Removed ' + b.name + ' from this month', true); }, function () {}); });
         mid.appendChild(rm);
       } else {
         mid.appendChild(el('div', 's', (b.due ? ((late ? 'Overdue · ' : 'Due ') + thDate(b.due, true)) : 'No due date set') + (b.oneOff ? ' · this month only' : '')));
@@ -1462,7 +1462,7 @@ var BOOT = null;
         if (inp.value === '' ) v = b.account ? '' : 0;
         if (v !== '' && (isNaN(v) || v < 0)) { $('billErr').textContent = 'The amount for ' + b.name + ' is not valid'; return; }
         $('billErr').textContent = '';
-        act(call('setBill', { date: S.date, row: b.row, amount: v }), 'billErr').then(apply, function () {});
+        act(call('setBill', { date: S.date, row: b.row, name: b.name, amount: v }), 'billErr').then(apply, function () {});
       });
       row.appendChild(chk); row.appendChild(mid); row.appendChild(inp); box.appendChild(row);
     });
