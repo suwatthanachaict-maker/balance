@@ -292,6 +292,8 @@ function applyMode() {
   .tag:active{background:var(--key-down)}.tag.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
   select.datemini{appearance:auto;max-width:190px}
 
+.totline{display:flex;justify-content:space-between;padding:10px 0 2px;font-size:13px;color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -1518,9 +1520,13 @@ var BOOT = null;
     $('acLine').textContent = cr.used ? 'Pay later: ' + b2(cr.used) + ' used' + (cr.left == null ? '' : ' · ' + b2(cr.left) + ' left') : '';
     var w = c.worth, wb = $('worth'); wb.innerHTML = ''; $('worthBox').style.display = w ? '' : 'none';
     if (w) {
-      var wr = el('div', 'row'), wg = el('div', 'grow'); wg.appendChild(el('div', 't', 'Total assets')); wg.appendChild(el('div', 's', 'Cash on hand, savings and Dime'));
-      wr.appendChild(wg); wr.appendChild(el('div', 'r strong', b2(w.assets))); wr.appendChild(el('span', 'chev', '›')); wr.style.borderBottom = '0'; wb.appendChild(wr);
-      wb.setAttribute('aria-label', 'Total assets ' + b2(w.assets) + '. Details');
+      var held = Math.round((w.cash + w.savings) * 100) / 100;
+      [['Cash', 'Cash on hand and savings', held], ['Investments', 'Stocks and USD in Dime', w.dime]].forEach(function (x) {
+        var wr = el('div', 'row'), wg = el('div', 'grow'); wg.appendChild(el('div', 't', x[0])); wg.appendChild(el('div', 's', x[1]));
+        wr.appendChild(wg); wr.appendChild(el('div', 'r strong' + (x[2] < 0 ? ' neg' : ''), b2(x[2]))); wr.appendChild(el('span', 'chev', '›')); wb.appendChild(wr);
+      });
+      var tot = el('div', 'totline'); tot.appendChild(el('span', '', 'Total')); tot.appendChild(el('span', '', b2(w.assets))); wb.appendChild(tot);
+      wb.setAttribute('aria-label', 'Cash ' + b2(held) + ', investments ' + b2(w.dime) + ', total ' + b2(w.assets) + '. Details');
     }
     var day = a.asOf === c.today ? 'now' : 'on ' + thDate(a.asOf, true) + ' ' + a.asOf.slice(0, 4);
     var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
@@ -1533,6 +1539,8 @@ var BOOT = null;
         if (x.name === a.incomeTo) sub.push('Income');
         if (pays(x).length) sub.push(pays(x).join(', '));
         if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
+        // Below zero with nothing to refill it from: more was spent here than was moved in.
+        if (type === 'Spending' && !x.refill && x.balance < -0.004) g.appendChild(el('div', 's neg', x.name === a.incomeTo ? 'More went out than came in' : 'Transfer ' + b2(-x.balance) + ' in'));
         row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); row.appendChild(el('span', 'chev', '›')); box.appendChild(row);
         row.className = 'row tap'; row.setAttribute('role', 'button'); row.tabIndex = 0;
         row.addEventListener('click', function () {
@@ -2054,10 +2062,10 @@ var BOOT = null;
     }, function () { /* quiet: the entry page still works */ });
   }
 
-  /* ---------- total assets, from the Accounts page ---------- */
+  /* ---------- cash and investments, from the Accounts page ---------- */
   function worthOpen() {
     var w = S.cfg && S.cfg.worth; if (!w) return;
-    infoOpen('Total assets', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Dime account', b2(w.dime)], ['Total assets', b2(w.assets), ' strong']], null, '');
+    infoOpen('Cash and investments', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Cash', b2(w.cash + w.savings), ' strong'], ['Investments', b2(w.dime), ' strong'], ['Total', b2(w.assets)]], null, '');
   }
   $('worth').addEventListener('click', worthOpen);
   $('worth').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); worthOpen(); } });
