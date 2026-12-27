@@ -293,6 +293,10 @@ function applyMode() {
   select.datemini{appearance:auto;max-width:190px}
 
 .totline{display:flex;justify-content:space-between;padding:10px 0 2px;font-size:13px;color:var(--muted)}
+  .seg-rest{stroke:var(--soft)}
+  .flow{width:100%;display:block;margin:16px 0 4px}.flow .fn{font-size:11.5px;font-weight:600;fill:var(--ink)}.flow .fv{font-size:11px;fill:var(--ink);font-variant-numeric:tabular-nums}
+  .flow text{paint-order:stroke;stroke:var(--card);stroke-width:2.5px;stroke-linejoin:round;stroke-opacity:.7}.flow .fband{opacity:.24}.f-in{fill:var(--pos)}.f-over{fill:var(--neg)}.f-day{fill:var(--muted)}.f-mid{fill:var(--ink)}
+  .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-sx{fill:var(--faint)}
 
 </style>
 </head>
@@ -575,6 +579,15 @@ function applyMode() {
     <div id="allocBig"></div>
     <div id="allocRows"></div>
     <div class="actions"><button class="btn" id="allocClose" type="button">Close</button></div>
+  </div>
+</div>
+<div class="scrim" id="kindScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kindTitle">
+    <div class="sheetttl" id="kindTitle">Bills and income</div>
+    <div class="seg" id="kindTabs" style="margin-top:12px"><button id="kindRingTab" type="button">Ring</button><button id="kindFlowTab" type="button">Flow</button></div>
+    <div id="kindBig"></div>
+    <div id="kindRows"></div>
+    <div class="actions"><button class="btn" id="kindClose" type="button">Close</button></div>
   </div>
 </div>
 <div class="scrim" id="infoScrim">
@@ -1477,21 +1490,96 @@ var BOOT = null;
     var kl = $('kindList'), sums = {}, earned = (c.month.income || 0) - (c.month.carried || 0), named = false; kl.innerHTML = '';
     c.bills.forEach(function (b) { if (!b.kind || !(b.amount > 0)) return; sums[b.kind] = (sums[b.kind] || 0) + b.amount; if (b.kind !== 'Other') named = true; });
     $('kindBox').style.display = named ? '' : 'none';
+    KIND = null; kl.className = 'card alloc';
     if (named) {
-      // One ring for all the bills, paid or not; a kind keeps its colour from month to month.
-      var kinds = c.billKinds || [], all = 0, parts = [];
-      kinds.forEach(function (k, i) { if (sums[k] > 0) { all += sums[k]; parts.push({ name: k, cls: k === 'Other' ? 'sx' : 's' + (i + 1), value: sums[k] }); } });
-      kl.appendChild(ring(parts, all, 'donut', 'Bills by kind', b2(all), 'Total'));
-      $('kindSum').textContent = earned > 0 ? Math.round(all / earned * 100) + '% of income' : '';
-      var lg = el('div', 'legend');
-      parts.forEach(function (x) { lg.appendChild(legendRow(x.name, x.cls, b2(x.value), x.value / all)); });
+      // Every bill of the month, paid or not; a kind keeps its colour from month to month.
+      var all = 0, parts = [];
+      (c.billKinds || []).forEach(function (k, i) { if (sums[k] > 0) { all += sums[k]; parts.push({ name: k, cls: k === 'Other' ? 'sx' : 's' + (i + 1), value: sums[k] }); } });
+      KIND = { parts: parts, all: all, earned: earned, c: c };
+      kl.className += ' tap'; kl.setAttribute('role', 'button'); kl.tabIndex = 0; kl.setAttribute('aria-label', 'Bills by kind. Show in full');
+      kl.appendChild(kindRing('donut'));
+      $('kindSum').textContent = b2(all);
+      var lg = el('div', 'legend'), base = earned > 0 ? earned : all;
+      parts.forEach(function (x) { lg.appendChild(legendRow(x.name, x.cls, b2(x.value), x.value / base)); });
       kl.appendChild(lg);
+      if ($('kindScrim').className === 'scrim on') kindPaint();
     }
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
       [{ label: 'From Dime (automatic)', amount: c.month.fromDime || 0 }]);
     rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt2(r.amount))); inc.appendChild(row); });
   }
+
+  /* ---------- bills against income: a ring that winds on, and a flow ---------- */
+  var KIND = null, KINDTAB = 'ring';
+  // One lap is the month's income. Bills above it wind on inside the first lap; what is not used stays pale.
+  // With no income yet, or more laps than can be told apart, it is a plain ring of each kind's share.
+  function kindRing(cls) {
+    var laps = KIND.earned > 0 ? KIND.all / KIND.earned : 0;
+    if (!laps || laps > 5) return ring(KIND.parts, KIND.all, cls, 'Bills by kind', laps ? Math.round(laps * 100) + '%' : b2(KIND.all), laps ? 'of income' : 'Total');
+    var n = Math.max(1, Math.ceil(laps - 1e-9)), pitch = n === 1 ? 0 : Math.min(12, 30 / n), w = n === 1 ? 14 : pitch - 1.6, R = 59 - w / 2;
+    var svg = svgEl('svg', { viewBox: '0 0 120 120', 'class': cls, role: 'img', 'aria-label': 'Bills are ' + Math.round(laps * 100) + '% of income: ' + KIND.parts.map(function (x) { return x.name + ' ' + Math.round(x.value / KIND.earned * 100) + '%'; }).join(', ') });
+    function arc(from, to, c) {
+      var d = '', k = Math.max(2, Math.ceil((to - from) * 90));
+      for (var i = 0; i <= k; i++) { var t = from + (to - from) * i / k, r = R - pitch * t, a = 2 * Math.PI * t; d += (i ? 'L' : 'M') + (60 + r * Math.sin(a)).toFixed(2) + ' ' + (60 - r * Math.cos(a)).toFixed(2); }
+      svg.appendChild(svgEl('path', { d: d, fill: 'none', 'stroke-width': w, 'class': c }));
+    }
+    if (n === 1) arc(0, 1, 'seg-rest');
+    var at = 0;
+    KIND.parts.forEach(function (x, i) {
+      var len = x.value / KIND.earned, gap = i < KIND.parts.length - 1 ? 1.4 / (2 * Math.PI * (R - pitch * at)) : 0;
+      arc(at, at + Math.max(0.002, len - gap), 'seg-' + x.cls); at += len;
+    });
+    var t1 = svgEl('text', { x: 60, y: 61, 'text-anchor': 'middle', 'class': 'dv' }); t1.textContent = Math.round(laps * 100) + '%';
+    var t2 = svgEl('text', { x: 60, y: 73, 'text-anchor': 'middle', 'class': 'dl' }); t2.textContent = 'of income';
+    svg.appendChild(t1); svg.appendChild(t2);
+    return svg;
+  }
+  // Where the month's money comes from on the left, where it goes on the right. What the income does not cover comes in as its own red line.
+  function kindFlow() {
+    var c = KIND.c, m = c.month, from = [], to = [], add = function (l, name, v, cls) { v = Math.round(v * 100) / 100; if (v > 0) l.push({ name: name, value: v, cls: cls }); };
+    (c.income || []).forEach(function (i) { add(from, i.label, i.amount || 0, 'in'); });
+    add(from, 'From Dime', m.fromDime || 0, 'in'); add(from, 'Carried over', m.carried || 0, 'in');
+    KIND.parts.forEach(function (x) { add(to, x.name, x.value, x.cls); });
+    add(to, 'Daily spending', m.spent - c.bills.reduce(function (a, b) { return a + (b.paid ? b.amount || 0 : 0); }, 0), 'day');
+    add(to, 'Short last month', -(m.carried || 0), 'over');
+    var sum = function (l) { return l.reduce(function (a, x) { return a + x.value; }, 0); }, a = sum(from), b = sum(to);
+    add(from, 'Over income', b - a, 'over'); add(to, 'Left', a - b, 'in');
+    var whole = Math.max(a, b), W = 340, tall = 230, slot = 34, mid = 158;
+    var place = function (l) { var y = 0; l.forEach(function (x) { x.h = Math.max(1.5, x.value / whole * tall); var s = Math.max(slot, x.h + 6); x.y = y + (s - x.h) / 2; y += s; }); return y; };
+    var hl = place(from), hr = place(to), H = Math.max(hl, hr, tall + 6), top = (H - tall) / 2;
+    from.forEach(function (x) { x.y += (H - hl) / 2; }); to.forEach(function (x) { x.y += (H - hr) / 2; });
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'flow', role: 'img', 'aria-label': 'Money in: ' + from.map(function (x) { return x.name + ' ' + b2(x.value); }).join(', ') + '. Money out: ' + to.map(function (x) { return x.name + ' ' + b2(x.value); }).join(', ') });
+    var band = function (x0, y0, x1, y1, h, cls) { var q = (x0 + x1) / 2; svg.appendChild(svgEl('path', { 'class': 'fband f-' + cls, d: 'M' + x0 + ' ' + y0 + 'C' + q + ' ' + y0 + ' ' + q + ' ' + y1 + ' ' + x1 + ' ' + y1 + 'v' + h + 'C' + q + ' ' + (y1 + h) + ' ' + q + ' ' + (y0 + h) + ' ' + x0 + ' ' + (y0 + h) + 'Z' })); };
+    var texts = [], label = function (x, tx, anchor) { [[x.name, -2, 'fn'], [b2(x.value), 11, 'fv']].forEach(function (l) { var t = svgEl('text', { x: tx, y: x.y + x.h / 2 + l[1], 'text-anchor': anchor, 'class': l[2] }); t.textContent = l[0]; texts.push(t); }); };
+    var y = top; from.forEach(function (x) { band(6, x.y, mid, y, x.h, x.cls); svg.appendChild(svgEl('rect', { x: 0, y: x.y, width: 6, height: x.h, rx: 1.5, 'class': 'f-' + x.cls })); label(x, 12, 'start'); y += x.value / whole * tall; });
+    y = top; to.forEach(function (x) { band(mid + 6, y, W - 6, x.y, x.h, x.cls); svg.appendChild(svgEl('rect', { x: W - 6, y: x.y, width: 6, height: x.h, rx: 1.5, 'class': 'f-' + x.cls })); label(x, W - 12, 'end'); y += x.value / whole * tall; });
+    svg.appendChild(svgEl('rect', { x: mid, y: top, width: 6, height: tall, rx: 1.5, 'class': 'f-mid' }));
+    texts.forEach(function (t) { svg.appendChild(t); });
+    return svg;
+  }
+  function kindPaint() {
+    var big = $('kindBig'), rows = $('kindRows'), r = KINDTAB === 'ring'; big.innerHTML = ''; rows.innerHTML = '';
+    $('kindRingTab').className = r ? 'on' : ''; $('kindFlowTab').className = r ? '' : 'on';
+    if (!KIND) return;
+    if (!r) { big.appendChild(kindFlow()); return; }
+    big.appendChild(kindRing('donut big'));
+    var line = function (x, strong) {
+      var row = el('div', 'row'), g = el('div', 'grow'), name = el('div', 't' + (strong ? ' strong' : ''));
+      if (x.cls) name.appendChild(el('i', 'sw ' + x.cls)); name.appendChild(el('span', '', x.name)); g.appendChild(name);
+      g.appendChild(el('div', 's', (KIND.earned > 0 ? fmt(x.value / KIND.earned * 100, 2) + '% of income · ' : '') + fmt(x.value / KIND.all * 100, 2) + '% of bills'));
+      row.appendChild(g); row.appendChild(el('div', 'r' + (strong ? ' strong' : ''), b2(x.value))); rows.appendChild(row);
+    };
+    KIND.parts.forEach(function (x) { line(x); }); line({ name: 'Total', value: KIND.all }, true);
+  }
+  function kindOpen() { if (!KIND) return; kindPaint(); $('kindScrim').className = 'scrim on'; }
+  function kindClose() { $('kindScrim').className = 'scrim'; }
+  $('kindList').addEventListener('click', kindOpen);
+  $('kindList').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); kindOpen(); } });
+  $('kindRingTab').addEventListener('click', function () { KINDTAB = 'ring'; kindPaint(); });
+  $('kindFlowTab').addEventListener('click', function () { KINDTAB = 'flow'; kindPaint(); });
+  $('kindClose').addEventListener('click', kindClose);
+  $('kindScrim').addEventListener('click', function (ev) { if (ev.target === $('kindScrim')) kindClose(); });
 
   /* ---------- portfolio view ---------- */
   function tappable(row, label, fn) {
