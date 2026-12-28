@@ -463,15 +463,13 @@ function applyMode() {
     <h3>Stocks and cash</h3>
     <div class="card alloc" id="alloc"></div>
     <div class="actions"><button class="btn" id="pfDeposit" type="button">Deposit</button><button class="btn" id="pfConvert" type="button">Convert</button><button class="btn" id="pfWithdraw" type="button">Withdraw</button></div>
-    <div class="hint" id="cashHint" style="margin-top:6px"></div>
 
     <h3>Trade log</h3>
     <div class="card trio" id="logSum" style="margin-bottom:8px"></div>
     <div class="seg three" id="logSeg"><button type="button" data-log="stock" class="on">By stock</button><button type="button" data-log="date">By date</button><button type="button" data-log="profit">By profit</button></div>
     <div class="card" id="tradeLog" style="margin-top:8px"></div>
 
-    <h3>Cash to confirm <span id="usdCount"></span></h3>
-    <div class="card" id="pendingUsd"></div>
+    <div id="pendBox" style="display:none"><h3>To confirm</h3><div class="card" id="pendingUsd"></div></div>
 
     <div id="dimeDocs">
     <h3>Documents from Dime emails <span id="dimeCount"></span></h3>
@@ -1675,16 +1673,56 @@ var BOOT = null;
   });
   (function () { var on = false; try { on = localStorage.getItem('bs2027.veil') === '1'; } catch (e) { /* storage not available */ } veil(on); })();
 
+  /* ---------- Dime Save and dollars: what the bank's emails leave open ---------- */
+  /* Money that came into Dime Save, dollars sold whose number the email does not give, and dollars spent that no exchange brought in. */
+  function cashWait() {
+    var c = S.cfg, l = (c.pendingUsd || []).slice(), usdNow = c.portfolio && c.portfolio.cash;
+    if (usdNow < -0.005 && c.accounts && c.accounts.cashoutTo) l.push({ short: -usdNow });
+    return l;
+  }
+  function cashDone(st, said) { apply(st); if (said) toast(said, true); if (!(st.slips || []).length && !cashWait().length) slipClose(); }
+  function cashRow(r) {
+    var c = S.cfg, p = c.portfolio || {}, a = c.accounts, main = a && a.incomeTo, row = el('div', 'row wraps'), g = el('div', 'grow'), picks = el('div', 'picks'), more = el('div', 'picks'), sale = el('div', 'picks');
+    var btn = function (box, label, cls, go) { var k = el('button', 'btn' + cls, label); k.type = 'button'; k.addEventListener('click', go); box.appendChild(k); };
+    var head = function (t, s, right) { g.appendChild(el('div', 't', t)); if (s) g.appendChild(el('div', 's', s)); row.appendChild(g); if (right) row.appendChild(el('div', 'r', right)); };
+    var inside = function () { return $('slipScrim').className === 'scrim on'; };   // the list in the dialog, or the one on Portfolio
+    var send = function (fn, x, said) { if (inside()) $('slipErr').textContent = ''; act(call(fn, x), inside() ? 'slipErr' : null).then(function (st) { cashDone(st, said); }, function () {}); };
+    if (r.short) {
+      head('USD is $' + fmt2(r.short) + ' short', 'An exchange from THB is missing'); btn(picks, 'Enter it', ' fill', function () { slipClose(); trOpen(a.cashoutTo, a.usd); }); row.appendChild(picks); return row;
+    }
+    var about = r.thb && p.usdthb ? 'about $' + fmt(r.thb / p.usdthb, 2) : '', maybe = r.type === 'Bank deposit (to confirm)', inYear = String(r.date).slice(0, 4) === String(c.year);
+    var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount'); sale.appendChild(inp);
+    btn(sale, 'Set', ' fill', function () {
+      var v = Number(String(inp.value).replace(/,/g, ''));
+      if (inp.value === '' || isNaN(v) || v < 0) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first', true); return; }
+      send('setCashflowUsd', { row: r.row, usd: v, date: S.date });
+    });
+    if (about) sale.appendChild(el('span', 's', about));
+    if (!maybe) { head(r.type === 'Opening USD cash' ? 'Opening USD cash' : 'USD to THB', thDate(r.date, true), r.thb ? b2(r.thb) : ''); row.appendChild(sale); return row; }
+    // The email does not say who sent it: the main account in one tap, anything else behind Other.
+    head('Into Dime Save', thDate(r.date, true), b2(r.thb || 0)); more.style.display = 'none'; sale.style.display = 'none';
+    var from = function (n) { return function () { send('addTransfer', { id: uid(), date: r.date, from: n, to: a.cashoutTo, amount: r.thb, stateDate: S.date }, 'Transferred ' + b2(r.thb)); }; };
+    if (main && a.cashoutTo && inYear) btn(picks, 'From ' + main, ' fill', from(main));
+    btn(picks, 'Other', '', function () { more.style.display = more.style.display ? '' : 'none'; sale.style.display = 'none'; });
+    if (main && a.cashoutTo && inYear) {
+      a.list.forEach(function (x) { if (x.type === 'Spending' && !x.refill && x.name !== main) btn(more, x.name, '', from(x.name)); });
+      btn(more, 'Income', '', function () { send('ignoreCashflow', { row: r.row, income: true, id: uid(), date: S.date }, 'Income ' + b2(r.thb)); });
+    }
+    btn(more, 'USD', '', function () { sale.style.display = ''; inp.focus(); });
+    btn(more, 'Skip', '', function () { send('ignoreCashflow', { row: r.row, date: S.date }); });
+    row.appendChild(picks); row.appendChild(more); row.appendChild(sale); return row;
+  }
+
   /* ---------- slips: what the bank slips say, confirmed one by one ---------- */
   var SLIP = null, SLIPOWN = false;   // the slip opened, with what has been picked for it; whether the transfers that were not counted are in view
   function paintSlips() {
-    var c = S.cfg, n = (c.slips || []).length; $('slipBar').style.display = n || (c.slips && MODE === 'pwa') ? '' : 'none'; $('slipBarMsg').textContent = READING || (n ? n + (n === 1 ? ' slip' : ' slips') + ' to confirm' : 'Slips from Photos');
+    var c = S.cfg, n = (c.slips || []).length + cashWait().length; $('slipBar').style.display = n || (c.slips && MODE === 'pwa') ? '' : 'none'; $('slipBarMsg').textContent = READING || (n ? n + ' to confirm' : 'Slips from Photos');
     $('slipBar').className = 'slipbar' + (n || READING ? '' : ' quiet');
     $('bdgEntry').style.display = n ? '' : 'none'; $('bdgEntry').textContent = n; $('slipLink').style.display = c.slips ? '' : 'none';
     if ($('slipScrim').className === 'scrim on' && !SLIP) slipList();
   }
   function slipName(x) { return x.type === 'unread' ? 'Not read' : x.type === 'exchange' ? (x.from === S.cfg.accounts.usd ? 'USD to THB' : 'THB to USD') : x.own ? (x.from && x.to ? x.from + ' → ' + x.to : x.from ? 'From ' + x.from + ' to my own account' : 'To my own account') : x.name || 'Payment'; }
-  function slipWas(x) { return x.as === 'bill' ? x.bill || 'Bill' : x.as === 'transfer' ? [x.own ? '' : (x.from || '?') + ' → ' + (x.to || '?'), x.aside ? 'Not counted' : x.back ? b2(x.back) + ' pays back' : ''].filter(function (t) { return t; }).join(' · ') : x.as === 'exchange' ? 'at ' + fmt(x.rate, 4).replace(/0{1,2}$/, '') : [x.category, x.tag].filter(function (t) { return t; }).join(' · '); }
+  function slipWas(x) { return x.as === 'bill' ? x.bill || 'Bill' : x.as === 'transfer' ? [x.own ? '' : (x.from || '?') + ' → ' + (x.to || '?'), x.aside ? 'Not counted' : x.back ? b2(x.back) + ' pays back' : ''].filter(function (t) { return t; }).join(' · ') : x.as === 'exchange' ? (x.usd ? '$' + fmt2(x.usd) + ' at ' + fmt(x.rate, 4).replace(/0{1,2}$/, '') : 'USD not known') : [x.category, x.tag].filter(function (t) { return t; }).join(' · '); }
   function slipWhen(x) { return x.date ? thDate(x.date, true) + (x.date.slice(0, 4) === String(S.cfg.year) ? '' : ' ' + x.date.slice(0, 4)) + (x.time ? ' ' + x.time : '') : ''; }
   /* A transfer into an account the app fills by itself, or between two that share one pot of money, is not counted: 'aside'. The sheet decides the same way. */
   function ownRule(from, to) { var a = acctOf(from), b = acctOf(to); return a && b && a.pot && (a.pot === b.pot || (a.plan && b.plan && b.pot !== b.name)) ? 'aside' : 'move'; }
@@ -1697,9 +1735,9 @@ var BOOT = null;
   function slipClose() { SLIP = null; $('slipScrim').className = 'scrim'; }
   function slipBtn(label, cls, fn) { var b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); $('slipActs').appendChild(b); return b; }
   function slipList() {
-    var list = S.cfg.slips || [], box = $('slipBody'), all; box.innerHTML = ''; $('slipActs').innerHTML = ''; $('slipTitle').textContent = 'Slips';
+    var list = S.cfg.slips || [], box = $('slipBody'), all; box.innerHTML = ''; $('slipActs').innerHTML = ''; $('slipTitle').textContent = 'To confirm'; var cash = cashWait();
     if (READING) box.appendChild(el('div', 'hint', READING));
-    if (!list.length && !READING) box.appendChild(el('div', 'hint', 'No slips waiting'));
+    if (!list.length && !cash.length && !READING) box.appendChild(el('div', 'hint', 'Nothing to confirm'));
     list.forEach(function (x) {
       var row = el('div', 'row tap'), g = el('div', 'grow'), sure = x.ready && !x.same && x.day;
       g.appendChild(el('div', 't', slipName(x))); g.appendChild(el('div', 's', [slipWhen(x), x.same ? x.same.text : slipWas(x)].filter(function (t) { return t; }).join(' · ')));
@@ -1710,14 +1748,15 @@ var BOOT = null;
       } else row.appendChild(el('span', 'chev', '›'));
       tappable(row, slipName(x) + ' ' + fmt2(x.amount) + ' baht. Open', function () { SLIP = { x: x, p: slipPick(x) }; slipPaint(); }); box.appendChild(row);
     });
+    cash.forEach(function (r) { box.appendChild(cashRow(r)); });
     var own = S.cfg.slipsOwn || [];
     if (own.length) {
-      var fold = el('div', 'row tap' + (list.length ? '' : ' first')), fg = el('div', 'grow'), under = el('div', 'under'); fg.appendChild(el('div', 't', 'Between my accounts')); fg.appendChild(el('div', 's', 'Not counted'));
+      var fold = el('div', 'row tap' + (list.length || cash.length ? '' : ' first')), fg = el('div', 'grow'), under = el('div', 'under'); fg.appendChild(el('div', 't', 'Between my accounts')); fg.appendChild(el('div', 's', 'Not counted'));
       fold.appendChild(fg); fold.appendChild(el('div', 'r', String(own.length))); var turn = el('span', 'chev', '›'); fold.appendChild(turn); under.style.display = SLIPOWN ? '' : 'none'; turn.className = 'chev' + (SLIPOWN ? ' down' : '');
       fold.setAttribute('aria-expanded', SLIPOWN ? 'true' : 'false'); tappable(fold, 'Between my accounts, ' + own.length + ', not counted', function () { SLIPOWN = !SLIPOWN; slipList(); });
       own.forEach(function (x) {
         var row = el('div', 'row tap'), g = el('div', 'grow'); g.appendChild(el('div', 't', slipName(x))); g.appendChild(el('div', 's', slipWhen(x) + (x.left ? ' · left as it is' : x.typed ? ' · marked as paid back' : '')));
-        row.appendChild(g); row.appendChild(el('div', 'r', b2(x.amount))); row.appendChild(el('span', 'chev', '›')); tappable(row, slipName(x) + ' ' + fmt2(x.amount) + ' baht. Open', function () { SLIP = { x: x, p: slipPick(x) }; SLIP.p.as = 'transfer'; slipPaint(); }); under.appendChild(row);
+        row.appendChild(g); row.appendChild(el('div', 'r', b2(x.amount))); row.appendChild(el('span', 'chev', '›')); tappable(row, slipName(x) + ' ' + fmt2(x.amount) + ' baht. Open', function () { SLIP = { x: x, p: slipPick(x) }; SLIP.p.as = x.type === 'exchange' ? x.type : 'transfer'; slipPaint(); }); under.appendChild(row);
       });
       box.appendChild(fold); box.appendChild(under);
     }
@@ -1734,11 +1773,11 @@ var BOOT = null;
   function slipPaint() {
     var x = SLIP.x, p = SLIP.p, c = S.cfg, box = $('slipBody'), chips, rule = '', back = 0; box.innerHTML = ''; $('slipActs').innerHTML = ''; $('slipErr').textContent = ''; $('slipTitle').textContent = slipName(x);
     var facts = el('div', 'facts'), fact = function (k, v, cls) { if (!v) return; var r = el('div', 'fact'); r.appendChild(el('span', 'k', k)); r.appendChild(el('span', 'v' + (cls || ''), v)); facts.appendChild(r); };
-    if (x.type === 'exchange') { fact('USD', '$' + fmt2(x.usd)); fact('THB', b2(x.amount)); fact('Rate', fmt(x.rate, 4).replace(/0{1,2}$/, '')); } else fact('Amount', x.amount ? b2(x.amount) : '', ' strong');
+    if (x.type === 'exchange') { fact('USD', x.usd ? '$' + fmt2(x.usd) : ''); fact('THB', b2(x.amount)); fact('Rate', x.rate ? fmt(x.rate, 4).replace(/0{1,2}$/, '') : ''); } else fact('Amount', x.amount ? b2(x.amount) : '', ' strong');
     if (x.fee) fact('Fee', b2(x.fee));
-    fact('Paid', slipWhen(x)); if (x.day && x.day !== x.date) fact('Booked on', thDate(x.day, true) + ' ' + x.day.slice(0, 4));
+    fact('Paid', slipWhen(x)); if (x.day && x.day !== x.date && !x.before) fact('Booked on', thDate(x.day, true) + ' ' + x.day.slice(0, 4));
     fact('Memo', x.memo); fact('Check', x.check, /agree/.test(x.check || '') ? ' pos' : ' neg'); box.appendChild(facts);
-    var skip = function () { var id = x.id; act(call('slipSkip', { slip: id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); S.back = { done: 'Back in the list', run: function () { return call('slipBack', { slip: id, stateDate: S.date }); } }; toast('Skipped'); if (!(st.slips || []).length) slipClose(); }, function () {}); };
+    var skip = function () { var id = x.id; act(call('slipSkip', { slip: id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); S.back = { done: 'Back in the list', run: function () { return call('slipBack', { slip: id, stateDate: S.date }); } }; toast('Skipped'); if (!(st.slips || []).length && !cashWait().length) slipClose(); }, function () {}); };
     var leave = function () { SLIP = null; $('slipErr').textContent = ''; slipList(); };
     if (x.type === 'unread' || !x.day) { box.appendChild(el('div', 'hint', x.type === 'unread' ? 'The amount or the date could not be read. Enter this one by hand.' : 'This file only takes ' + c.year + '.')); slipBtn('Skip', 'fill', skip); slipBtn('Back', '', leave); return; }
     if (x.typed) { fact('From', x.from); fact('To', x.to); box.appendChild(el('div', 'hint', x.left ? 'Left as it is in the banks. The balances here follow them.' : 'Marked as paid back in the app.')); slipBtn('Take back', '', function () { act(call('slipBack', { slip: x.id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); toast('Taken back', true); }, function () {}); }); slipBtn('Back', '', leave); return; }
@@ -1746,6 +1785,8 @@ var BOOT = null;
       box.appendChild(el('div', 'hint', x.same.text + '.')); slipBtn('Same one', 'fill', function () { slipSend(x, { as: 'same', same: x.same }); });
       slipBtn('Add anyway', '', function () { delete x.same; slipPaint(); }); slipBtn('Back', '', leave); return;
     }
+    var old = 'From before 1 Jan ' + c.year + '. The balances on that day have it.';
+    if (x.before && x.type === 'exchange') { box.appendChild(el('div', 'hint', old)); slipBtn('Back', 'fill', leave); return; }
     var group = function (label) { box.appendChild(el('div', 'paygrp', label)); chips = el('div', 'tags what'); box.appendChild(chips); };
     var chip = function (label, on, fn) { var t = el('button', 'tag' + (on ? ' on' : ''), label); t.type = 'button'; t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.addEventListener('click', function () { fn(); slipPaint(); }); chips.appendChild(t); };
     if (x.type !== 'exchange') {
@@ -1765,7 +1806,7 @@ var BOOT = null;
       });
       if (p.from && p.to) {
         rule = ownRule(p.from, p.to); back = rule === 'move' && !x.aside ? ownBack(p.from, p.to, x.amount) : 0;
-        if (x.own && x.day !== x.date) box.appendChild(el('div', 'hint', 'From before 1 Jan ' + c.year + '. The balances on that day have it.'));
+        if (x.before) box.appendChild(el('div', 'hint', old));
         else if (x.aside || rule === 'aside') box.appendChild(el('div', 'hint', 'Not counted, so the same money is not taken twice.'));
         else if (back > 0.005) box.appendChild(el('div', 'hint', b2(back) + ' of it pays back ' + p.to + (x.amount - back > 0.005 ? '. ' + b2(x.amount - back) + ' is counted.' : '.')));
         if (!p.pick) { var chg = el('button', 'link', 'Change accounts'); chg.type = 'button'; chg.addEventListener('click', function () { p.pick = true; slipPaint(); }); box.appendChild(chg); }
@@ -1775,9 +1816,13 @@ var BOOT = null;
       box.appendChild(el('div', 'paygrp', 'Amount on the slip (THB)')); var am = el('input', 'field'); am.type = 'text'; am.inputMode = 'decimal'; am.value = p.amount; am.setAttribute('aria-label', 'Amount on the slip');
       am.addEventListener('input', function () { p.amount = am.value.replace(/,/g, '').trim(); }); box.appendChild(am);
     }
+    if (x.type === 'exchange' && !x.usd) {   // the bank's email gives the baht only
+      box.appendChild(el('div', 'paygrp', 'USD, as Dime shows it')); var du = el('input', 'field'); du.type = 'text'; du.inputMode = 'decimal'; du.value = p.usd || ''; du.setAttribute('aria-label', 'USD of the exchange');
+      du.addEventListener('input', function () { p.usd = du.value.replace(/,/g, '').trim(); $('slipActs').firstElementChild.disabled = !(Number(p.usd) > 0); }); box.appendChild(du);
+    }
     if (p.as !== 'bill' && x.type !== 'exchange' && !(p.as === 'transfer' && (x.aside || rule === 'aside'))) { var nt = el('input', 'field'); nt.placeholder = 'Note (optional)'; nt.maxLength = 200; nt.value = p.note; nt.style.marginTop = '10px'; nt.setAttribute('aria-label', 'Note'); nt.addEventListener('input', function () { p.note = nt.value; }); box.appendChild(nt); }
-    var ready = p.as === 'expense' ? !!p.category : p.as === 'bill' ? !!p.bill : p.as === 'exchange' ? x.ready : !!(p.from && p.to && p.from !== p.to);
-    if (x.aside && !x.as && p.as === 'transfer') { slipBtn('Count it', '', function () { p.count = true; slipSend(x, p); }).disabled = !ready; slipBtn('Back', '', leave); return; }   // set aside already
+    var ready = p.as === 'expense' ? !!p.category : p.as === 'bill' ? !!p.bill : p.as === 'exchange' ? x.ready || (!x.usd && Number(p.usd) > 0) : !!(p.from && p.to && p.from !== p.to);
+    if (x.aside && !x.as && p.as === 'transfer') { if (!x.before) slipBtn('Count it', '', function () { p.count = true; slipSend(x, p); }).disabled = !ready; slipBtn('Back', '', leave); return; }   // set aside already
     slipBtn(p.as === 'transfer' && rule === 'aside' ? 'OK' : 'Add', 'fill', function () { slipSend(x, p); }).disabled = !ready;
     if (x.as && !(p.as === 'transfer' && rule === 'aside')) slipBtn(x.own ? 'Do not count' : 'Skip', '', skip);
     slipBtn('Back', '', leave);
@@ -1785,12 +1830,12 @@ var BOOT = null;
   function slipSend(x, p, quiet) {
     $('slipErr').textContent = '';
     var id = uid(), send = { slip: x.id, id: id, as: p.as, stateDate: S.date }, ownBefore = p.as === 'transfer' ? ownBack(p.from, p.to, x.amount) : 0;
-    ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount'].forEach(function (k) { if (p[k]) send[k] = p[k]; });
+    ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount', 'usd'].forEach(function (k) { if (p[k]) send[k] = p[k]; });
     return act(call('slipAdd', send), 'slipErr').then(function (st) {
       SLIP = null; apply(st); if (quiet) return;
       S.lastId = null; S.back = { done: 'Undone', run: function () { return call('slipBack', { slip: x.id, stateDate: S.date }); } };
       var whole = p.amount ? Number(p.amount) : x.amount, part = p.as !== 'transfer' ? whole : p.count ? whole : ownRule(p.from, p.to) === 'aside' ? 0 : whole - ownBefore;
-      toast(p.as === 'same' ? 'Filed' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted'); if (!(st.slips || []).length) slipClose();
+      toast(p.as === 'same' ? 'Filed' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted'); if (!(st.slips || []).length && !cashWait().length) slipClose();
     });
   }
   // The text of a slip copied on the phone (hold on the picture, Copy All). The Shortcut does the same without copying.
@@ -1908,7 +1953,7 @@ var BOOT = null;
       slipBtn('Done', '', function () { slipList(); });
     }, function () {});
   }
-  $('slipBar').addEventListener('click', function () { if (!(S.cfg.slips || []).length && !READING && MODE === 'pwa') $('slipFile').click(); else slipOpen(); }); $('slipLink').addEventListener('click', slipOpen);
+  $('slipBar').addEventListener('click', function () { if (!(S.cfg.slips || []).length && !cashWait().length && !READING && MODE === 'pwa') $('slipFile').click(); else slipOpen(); }); $('slipLink').addEventListener('click', slipOpen);
   $('slipScrim').addEventListener('click', function (ev) { if (ev.target === $('slipScrim')) slipClose(); });
 
   /* ---------- bills view ---------- */
@@ -2441,7 +2486,6 @@ var BOOT = null;
   function renderAlloc(parts, hue, cash, whole, p) {
     var box = $('alloc'); box.innerHTML = ''; ALLOC = null;
     box.removeAttribute('role'); box.removeAttribute('tabindex'); box.className = 'card alloc';
-    $('cashHint').textContent = cash < 0 ? 'USD cash is below zero. Add the missing Convert.' : '';
     var list = [], rest = 0;
     parts.forEach(function (r, i) { if (i < SERIES) list.push({ name: r.ticker, cls: hue[r.ticker], value: r.value, units: r.units }); else rest += r.value; });
     if (rest > 0) list.push({ name: 'Other stocks', cls: 'sx', value: rest });
@@ -2649,33 +2693,8 @@ var BOOT = null;
     });
     renderAlloc(parts, hue, cash, whole, p);
     renderLog(p);
-    var pu = $('pendingUsd'); pu.innerHTML = '';
-    $('usdCount').textContent = c.pendingUsd.length ? String(c.pendingUsd.length) : '';
-    if (!c.pendingUsd.length) pu.appendChild(el('div', 'hint', 'Nothing pending'));
-    c.pendingUsd.forEach(function (r) {
-      var maybe = r.type === 'Bank deposit (to confirm)', row = el('div', 'row' + (maybe ? ' wraps' : '')), g = el('div', 'grow'), about = r.thb && p.usdthb ? ' · about $' + fmt(r.thb / p.usdthb, 2) : '';
-      var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount');
-      var b = el('button', 'btn fill', 'Set'); b.type = 'button';
-      b.addEventListener('click', function () {
-        var v = Number(String(inp.value).replace(/,/g, ''));
-        if (inp.value === '' || isNaN(v) || v < 0) { toast('Enter the USD amount first', true); return; }
-        act(call('setCashflowUsd', { row: r.row, usd: v, date: S.date })).then(apply, function () {});
-      });
-      if (!maybe) {
-        g.appendChild(el('div', 't', r.type === 'Opening USD cash' ? 'Opening USD cash' : 'Cash-out ฿' + fmt(r.thb || 0, 2))); g.appendChild(el('div', 's', thDate(r.date, true) + about));
-        row.appendChild(g); row.appendChild(inp); row.appendChild(b); pu.appendChild(row); return;
-      }
-      // Money that arrived in Dime Save, by the bank's email: from the main account in one tap, from a sale with its USD, or neither.
-      var ac = c.accounts, main = ac && ac.incomeTo, picks = el('div', 'picks'), sale = el('div', 'picks'); sale.style.display = 'none';
-      var pick = function (label, main1, go) { var k = el('button', 'btn' + (main1 ? ' fill' : ''), label); k.type = 'button'; k.addEventListener('click', go); picks.appendChild(k); };
-      g.appendChild(el('div', 't', 'Into Dime Save')); g.appendChild(el('div', 's', thDate(r.date, true))); row.appendChild(g); row.appendChild(el('div', 'r', b2(r.thb || 0)));
-      if (main && ac.cashoutTo && String(r.date).slice(0, 4) === String(c.year)) pick('From ' + main, true, function () {
-        act(call('addTransfer', { id: uid(), date: r.date, from: main, to: ac.cashoutTo, amount: r.thb, stateDate: S.date })).then(function (st) { apply(st); toast('Transferred ' + b2(r.thb), true); }, function () {});
-      });
-      pick('From USD', false, function () { sale.style.display = ''; inp.focus(); });
-      pick('Other', false, function () { act(call('ignoreCashflow', { row: r.row, date: S.date })).then(apply, function () {}); });
-      sale.appendChild(inp); sale.appendChild(b); if (about) sale.appendChild(el('span', 's', about.slice(3))); row.appendChild(picks); row.appendChild(sale); pu.appendChild(row);
-    });
+    var pu = $('pendingUsd'), wait = cashWait(); pu.innerHTML = '';
+    $('pendBox').style.display = wait.length ? '' : 'none'; wait.forEach(function (r) { pu.appendChild(cashRow(r)); });
     var cf = $('cashflows'); cf.innerHTML = '';
     if (!c.cashflows.length) cf.appendChild(el('div', 'hint', 'Nothing yet'));
     var TH = { 'Cash out to bank': 'Cash-out', 'Top up (THB to USD)': 'Top-up', 'Dividend (USD)': 'Dividend', 'Other USD adjustment': 'Adjustment', 'Opening USD cash': 'Opening cash', 'Bank deposit (to confirm)': 'Deposit?' };
@@ -2700,7 +2719,7 @@ var BOOT = null;
     $('pwChange').style.display = c.hasPdfPassword ? '' : 'none';
     $('dimeCount').textContent = S.pending.length ? S.pending.length + ' new' : '';
     $('dimeRun').disabled = !S.pending.length;
-    var n = S.pending.length + c.pendingUsd.length;
+    var n = S.pending.length;   // what the bank's emails ask is counted on Entry, with the slips
     $('bdgPort').style.display = n ? '' : 'none'; $('bdgPort').textContent = n;
     $('ver').textContent = 'Version ' + (c.version || '');
     if (!$('cfDate').value) setDate('cfDate', c.today);
