@@ -57,7 +57,7 @@ function applyMode() {
     --hero-bg:linear-gradient(140deg,#0A2769 0%,#1266E0 58%,#45A6FF 100%); --hero2-bg:linear-gradient(140deg,#0C2152 0%,#2456C4 100%);
     --hero-rule:transparent; --hero-btn:rgba(255,255,255,.16);
     --toast:#0A1B36; --toast-link:#9CCBFF;
-    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#7a5cc2; --dime:#0e8fa8;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#7a5cc2; --dime:#0e8fa8; --again:#6a4ce2;
     --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
     --key-down:#D9E6F7;
   }
@@ -71,7 +71,7 @@ function applyMode() {
     --hero-rule:transparent; --hero-btn:rgba(255,255,255,.14);
     --pos:#49C99C; --pos-soft:#11352C; --neg:#FF7B70; --warn:#EDB25A; --warn-soft:#382B12;
     --tabs-bg:rgba(9,14,31,.94); --toast:#26335F; --toast-link:#A9BBFF;
-    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9a82dc; --dime:#2bb3cc;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9a82dc; --dime:#2bb3cc; --again:#8a72f5;
     --r-hero:26px; --r-tile:16px; --r-key:18px; --r-card:20px; --r-field:16px;
     --key-bg:#121A36; --key-down:#1E2950;
   }
@@ -308,6 +308,10 @@ function applyMode() {
   .tbox:not(.on){background:none}.tbox.on{border-color:transparent}.tbox.on.s1{background:var(--s1)}.tbox.on.s2{background:var(--s2)}.tbox.on.s3{background:var(--s3)}.tbox.on.s4{background:var(--s4)}.tbox.on.s5{background:var(--s5)}.tbox.on.s6{background:var(--s6)}.tbox.on.s7{background:var(--s7)}.tbox.on.sx{background:var(--faint)}
   .flow{width:100%;display:block;margin:16px 0 4px}.flow .fn{font-size:11.5px;font-weight:600;fill:var(--ink)}.flow .fv{font-size:11px;fill:var(--ink);font-variant-numeric:tabular-nums}
   .flow text{paint-order:stroke;stroke:var(--card);stroke-width:2.5px;stroke-linejoin:round;stroke-opacity:.7}.flow .fband{opacity:.24}.f-in{fill:var(--pos)}.f-over{fill:var(--neg)}.f-day{fill:var(--muted)}.f-dime{fill:var(--dime,#0e8fa8)}.f-mid{fill:var(--ink)}
+  /* the year of the Dime account: bands, nodes, blocks of a stock, and a plate behind words that stand on a colour */
+  .f-new{fill:var(--muted)}.f-again{fill:var(--again)}.yflow .yb{opacity:.3}.yflow .yn{opacity:.42}.yflow .yk{opacity:.82}.yflow .yp{fill:var(--card);opacity:.9}
+  .yflow .fm{font-size:11px;fill:var(--ink);font-variant-numeric:tabular-nums}.yflow .fv{font-weight:400}.yflow text.pos{fill:var(--pos)}.yflow text.neg{fill:var(--neg)}.yflow.tiny{margin:14px 0 0}.yflow [data-k^=stock],.yflow [data-k=sent],.yflow [data-k=changed],.yflow [data-k=missing],.yflow [data-k=dividends],.yflow [data-k=back]{cursor:pointer}
+  .thead.four{row-gap:12px;margin:2px 0 0}.thead .s{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.thead .v.pos{color:var(--pos)}.thead .v.neg{color:var(--neg)}.flowcard{padding:14px;cursor:pointer}.flowcard .thead .v{font-size:17px}.flowcard:active{opacity:.75}
   .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-s6{fill:var(--s6)}.f-s7{fill:var(--s7)}.f-sx{fill:var(--faint)}
   /* the sheet's sidebar and very small phones: the ring above its list, and longer names in two columns */
   @media (max-width:362px){.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:17px}.mt .v{font-size:15px}}
@@ -320,7 +324,7 @@ function applyMode() {
   .tags.what.four{grid-template-columns:repeat(4,1fr)}#limPlans .row:has(+details){border-bottom:0}#limPlans details{padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);border-radius:0}
   .again{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.again::-webkit-scrollbar{display:none}.again .chip{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.again .chip:active{background:var(--key-down)}
   .hero .stat{position:relative}.eye{position:absolute;top:0;right:0;border:0;background:none;color:var(--hero-sub);width:40px;height:34px;display:grid;place-items:center;padding:0}.eye svg.i{width:16px;height:16px}.stat.warn .eye{color:#C2362B}
-  .veil .stat .v,.veil .hero .sub,.veil .minisum,.veil .row .r,.veil .chip b,.veil .btop span:last-child,.veil .trio .v,.veil .mt .v,.veil .donut text,.veil .lv,.veil .mini,.veil .totline span:last-child,.veil .flow .fv,.veil .fact .v,.veil .paid,.veil .thead .v,.veil .thead .r,.veil .tfoot .sp,.veil #budgetSum,.veil #kindSum,.veil #acCreditList .s,.veil #acCardList .s,.veil .s.short,.veil .taxsub,.veil .clab,.veil .planhead .pv,.veil #limPlans .s,.veil #trList .r{filter:blur(7px)}
+  .veil .stat .v,.veil .hero .sub,.veil .minisum,.veil .row .r,.veil .chip b,.veil .btop span:last-child,.veil .trio .v,.veil .mt .v,.veil .donut text,.veil .lv,.veil .mini,.veil .totline span:last-child,.veil .flow .fv,.veil .fact .v,.veil .paid,.veil .thead .v,.veil .thead .s,.veil .yflow .fm,.veil .yflow .amt,.veil #flowRows .s,.veil .thead .r,.veil .tfoot .sp,.veil #budgetSum,.veil #kindSum,.veil #acCreditList .s,.veil #acCardList .s,.veil .s.short,.veil .taxsub,.veil .clab,.veil .planhead .pv,.veil #limPlans .s,.veil #trList .r{filter:blur(7px)}
   @media (prefers-reduced-motion:reduce){.planhead .chev{transition:none}}
 .under{padding-left:14px}.chev.down{display:inline-block;transform:rotate(90deg)}#slipBody .hint{padding-left:0;padding-right:0}#slipBody .link{display:block;margin-top:6px}
 .slipbar.quiet{background:none;color:var(--muted);font-weight:500;border:1px solid var(--line)}.others{flex-basis:100%;display:flex;gap:18px;margin-top:2px}.others .link{font-size:13px}
@@ -464,6 +468,11 @@ function applyMode() {
     <h3>Stocks and cash</h3>
     <div class="card alloc" id="alloc"></div>
     <div class="actions"><button class="btn" id="pfDeposit" type="button">Deposit</button><button class="btn" id="pfConvert" type="button">Convert</button><button class="btn" id="pfWithdraw" type="button">Withdraw</button></div>
+
+    <div id="flowBox" style="display:none">
+      <h3><span id="flowHead"></span><span class="hr" id="flowAsOf"></span></h3>
+      <div class="card tap flowcard" id="flowCard" role="button" tabindex="0" aria-haspopup="dialog"></div>
+    </div>
 
     <h3>Trade log</h3>
     <div class="card trio" id="logSum" style="margin-bottom:8px"></div>
@@ -634,6 +643,14 @@ function applyMode() {
     <div id="kindBig"></div>
     <div id="kindRows"></div>
     <div class="actions"><button class="btn" id="kindClose" type="button">Close</button></div>
+  </div>
+</div>
+<div class="scrim" id="flowScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
+    <div class="calhead"><button class="calnav" id="flowPrev" type="button" aria-label="A month back">‹</button><div class="sheetttl" id="flowTitle"></div><button class="calnav" id="flowNext" type="button" aria-label="A month on">›</button></div>
+    <div id="flowBig"></div>
+    <div id="flowRows"></div>
+    <div class="actions"><button class="btn" id="flowClose" type="button">Close</button></div>
   </div>
 </div>
 <div class="scrim" id="infoScrim">
@@ -1054,6 +1071,96 @@ var TAX = (function () {
   return { input: input, TYPES: TYPES, DED: DED, RULES: RULES, FIXED: FIXED, typeOf: typeOf, bandTax: bandTax, bandOf: bandOf, compute: compute, both: both, choice: choice };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TAX;
+
+</script>
+<script>
+/**
+ * The Dime account from the first day of the year up to one day, told by its papers: the baht sent to it, what was changed to dollars, the stocks
+ * the dollars went to, what those are worth or were sold for, and where the money from sales went. No sheet and no page in here, only sums.
+ *
+ * o: { first, through, cash: [{ date, type, usd, thb }], moves: [{ date, amount, back }], trades: [{ date, type, ticker, units, net }],
+ *      start: { stock: price at the last close of the old year }, price: { stock: price on the day `through` } }
+ *
+ * Every sum is one the papers give: exchanges, purchases, sales, the cash, what is held at its price. Which dollars paid for which purchase is not
+ * on any paper, all dollars being alike, so the bands follow one rule: a purchase takes new money first and money from sales after that, and dollars
+ * changed back to baht come out of the sales first. Dollars that no paper brought in are `missing`: the slip of an exchange that has not come.
+ */
+function dimeFlow(o) {
+  function r2(x) { return Math.round((x + (x < 0 ? -1e-9 : 1e-9)) * 100) / 100; }
+  function shift(d, n) { var p = d.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+  function put(where, key, x) { if (x > 0) where[key] = r2((where[key] || 0) + x); }
+  var first = o.first, end = o.through, by = {}, stocks = [], ev = [], tops = {}, pool = [], sales = 0, early = 0;
+  var f = { through: end, sent: 0, sentBack: 0, changed: 0, changedThb: 0, returned: 0, returnedThb: 0, noSlip: 0, dividends: 0, other: 0, startCash: 0, start: 0, bought: 0, sold: 0, held: 0,
+    again: 0, missing: 0, cash: 0, early: 0, profit: 0, base: 0, back: {}, left: {}, stocks: stocks, known: true };
+  function stock(t) { if (!by[t]) { by[t] = { ticker: t, units: 0, startUnits: 0, start: 0, bought: 0, sold: 0, held: 0, profit: 0, from: {}, since: '9999' }; stocks.push(by[t]); } return by[t]; }
+
+  (o.moves || []).forEach(function (m) { if (m.date < first || m.date > end) return; if (m.back) f.sentBack = r2(f.sentBack + m.amount); else f.sent = r2(f.sent + m.amount); });
+  (o.cash || []).forEach(function (c, i) {
+    var usd = Number(c.usd) || 0, thb = Number(c.thb) || 0;
+    if (c.type === 'Opening USD cash') { f.startCash = r2(f.startCash + usd); return; }
+    if (c.date < first) return;
+    if (c.type === 'Top up (THB to USD)') { var t = { d: c.date, k: 0, n: i, what: 'changed', usd: usd, thb: thb, left: usd }; if (c.date <= end) ev.push(t); (tops[c.date] = tops[c.date] || []).push(t); return; }
+    if (c.date > end) return;
+    if (c.type === 'Dividend (USD)') ev.push({ d: c.date, k: 0, n: i, what: 'dividends', usd: usd });
+    if (c.type === 'Other USD adjustment') ev.push({ d: c.date, k: 0, n: i, what: 'other', usd: usd });
+    if (c.type === 'Cash out to bank') ev.push({ d: c.date, k: 1, n: i, what: 'back', usd: c.usd === null || c.usd === '' || c.usd === undefined ? null : usd, thb: thb });
+  });
+  (o.trades || []).forEach(function (t, i) {
+    if (t.type === 'OPEN') { var s = stock(t.ticker); s.startUnits += t.units; s.units += t.units; s.since = ''; return; }
+    if ((t.type !== 'BUY' && t.type !== 'SEL' && t.type !== 'REW') || t.date > end) return;
+    ev.push({ d: t.date < first ? first : t.date, k: t.type === 'SEL' ? 2 : 3, n: i, what: t.type, ticker: t.ticker, units: t.units, usd: t.net });   // made on the old year's last day, paid in this one
+  });
+  ev.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.k - b.k || a.n - b.n; });
+
+  function fresh(x, where) {   // new money, the oldest first
+    var got = 0;
+    while (pool.length && x - got > 0.004) { var p = pool[0], a = Math.min(p.left, r2(x - got)); put(where, p.key, a); p.left = r2(p.left - a); got = r2(got + a); if (p.left < 0.005) pool.shift(); }
+    return got;
+  }
+  function used(x, where) { var a = Math.min(sales, x); if (!(a > 0.004)) return 0; put(where, 'sales', a); sales = r2(sales - a); return a; }
+  function add(key, x) { if (x > 0) pool.push({ key: key, left: r2(x) }); }
+
+  add('start', f.startCash);
+  ev.forEach(function (e) {
+    var left, s;
+    if (e.what === 'changed') { f.changed = r2(f.changed + e.usd); f.changedThb = r2(f.changedThb + e.thb); add('changed', e.left); return; }
+    if (e.what === 'dividends') { f.dividends = r2(f.dividends + e.usd); add('dividends', e.usd); return; }
+    if (e.what === 'other') { f.other = r2(f.other + e.usd); if (e.usd > 0) add('other', e.usd); else { left = r2(-e.usd - fresh(-e.usd, {})); used(left, {}); } return; }
+    if (e.what === 'back') {
+      f.returnedThb = r2(f.returnedThb + e.thb);
+      if (e.usd === null) { f.noSlip = r2(f.noSlip + e.thb); return; }
+      f.returned = r2(f.returned + e.usd); left = r2(e.usd - used(e.usd, f.back)); left = r2(left - fresh(left, f.back));
+      if (left > 0.004) early = r2(early + left);   // dollars of a sale whose note has not come yet
+      return;
+    }
+    s = stock(e.ticker); if (e.d < s.since) s.since = e.d;
+    if (e.what === 'REW') { s.units += e.units; return; }
+    if (e.what === 'SEL') {
+      s.units -= e.units; s.sold = r2(s.sold + e.usd); left = Math.min(early, e.usd); if (left > 0) { put(f.back, 'sales', left); early = r2(early - left); }
+      sales = r2(sales + e.usd - left); return;
+    }
+    s.units += e.units; s.bought = r2(s.bought + e.usd); left = r2(e.usd - fresh(e.usd, s.from)); left = r2(left - used(left, s.from));
+    // The US session of a day ends in the small hours of the next one here: an exchange made then has the next day's date
+    (left > 0.004 ? tops[shift(e.d, 1)] || [] : []).forEach(function (t) {
+      var x = Math.min(t.left, left); if (!(x > 0.004)) return; put(s.from, 'changed', x); t.left = r2(t.left - x); left = r2(left - x);
+      if (t.d > end) { f.changed = r2(f.changed + x); f.changedThb = r2(f.changedThb + x * t.thb / t.usd); }
+    });
+    if (left > 0.5) { put(s.from, 'missing', left); f.missing = r2(f.missing + left); } else if (left > 0.004) { put(s.from, 'other', left); f.other = r2(f.other + left); }   // cents: rounding
+  });
+  pool.forEach(function (p) { put(f.left, p.key, p.left); }); put(f.left, 'sales', sales); f.early = early;
+
+  stocks.forEach(function (s) {
+    var was = (o.start || {})[s.ticker], now = (o.price || {})[s.ticker]; s.units = Math.round(s.units * 1e7) / 1e7;
+    if (s.startUnits > 1e-7) { if (was > 0) s.start = r2(s.startUnits * was); else f.known = false; }
+    if (s.units > 1e-7) { if (now > 0) s.held = r2(s.units * now); else f.known = false; }
+    s.profit = r2(s.held + s.sold - s.start - s.bought); s.again = s.from.sales || 0;
+    f.start = r2(f.start + s.start); f.bought = r2(f.bought + s.bought); f.sold = r2(f.sold + s.sold); f.held = r2(f.held + s.held); f.again = r2(f.again + s.again); f.profit = r2(f.profit + s.profit);
+  });
+  f.cash = r2(Object.keys(f.left).reduce(function (a, k) { return a + f.left[k]; }, 0) - early);
+  f.profit = r2(f.profit + f.dividends); f.base = r2(f.start + f.startCash + f.changed + f.missing);
+  stocks.sort(function (a, b) { return a.since < b.since ? -1 : a.since > b.since ? 1 : (b.start + b.bought) - (a.start + a.bought); });
+  return f;
+}
 
 </script>
 <script>
@@ -2623,6 +2730,197 @@ var BOOT = null;
       done.forEach(function (t) { box.appendChild(tradeRow(t, false)); });
     } else (S.log === 'profit' ? by.slice().sort(function (a, b) { return stockProfit(b) - stockProfit(a); }) : by).forEach(function (x) { box.appendChild(stockRow(x)); });
   }
+  /* ---------- the year of the Dime account, drawn as one flow ---------- */
+  // What it is drawn from comes with a call of its own, when Portfolio is open and something in it has changed. dimeFlow (src/flow.js) does the sums.
+  var FLOW = { data: null, key: '', busy: false, hue: {}, at: null, go: {}, views: [] };   // at: the month end looked at, null for now; go: what a tap on a part opens
+  function flowKey() { var c = S.cfg, t = c.portfolio.trades || [], a = c.accounts && acctOf(c.accounts.cashoutTo); return JSON.stringify([c.today, t.length, t[0], c.cashflows, a ? a.balance : 0]); }
+  function flowLoad() {
+    if (!S.cfg || !S.cfg.portfolio || S.tab !== 'port' || FLOW.busy) return;
+    var key = flowKey(); if (FLOW.data && FLOW.key === key) return;
+    FLOW.busy = true;
+    call('getFlow').then(function (d) {
+      FLOW.busy = false; if (!d || !d.trades) return; FLOW.data = d; FLOW.key = key;
+      if (MODE === 'pwa') { try { localStorage.setItem('bs2027.flow', JSON.stringify(d)); } catch (e) { /* storage not available */ } }
+      flowPaint();
+    }, function () { FLOW.busy = false; });   // looked for again when the state comes in next
+  }
+  // The year up to each month end whose prices are known, and up to today at today's prices.
+  function flowViews() {
+    var d = FLOW.data, live = {}, views = [], last = d.year + '-12-31', m, end;
+    (S.cfg.portfolio.rows || []).forEach(function (r) { if (r.price != null) live[r.ticker] = r.price; });
+    var start = d.prices[(d.year - 1) + '-12-31'] || (d.today < d.first ? live : {});
+    var make = function (through, price) { return dimeFlow({ first: d.first, through: through, cash: d.cash, moves: d.moves, trades: d.trades, start: start, price: price }); };
+    for (m = 1; m <= 12; m++) { end = ymd(new Date(d.year, m, 0)); if (end >= d.today) break; if (!d.prices[end]) continue; var f = make(end, d.prices[end]); if (f.known) { f.month = true; views.push(f); } }
+    if (!views.length || views[views.length - 1].through !== last) views.push(make(d.today > last ? last : d.today, live));
+    return views;
+  }
+  function flowBank() { var l = []; FLOW.data.moves.forEach(function (m) { if (l.indexOf(m.bank) < 0) l.push(m.bank); }); return l.length > 1 ? 'your banks' : l[0] || S.cfg.accounts.incomeTo; }
+  function flowSpan(f) { var d = FLOW.data; return d.today < d.first ? 'Starts on 1 Jan ' + d.year : f.through === d.year + '-12-31' ? 'All of ' + d.year : '1 Jan to ' + thDate(f.through, true) + ' ' + d.year; }
+  function flowStats(f) {
+    var g = el('div', 'thead four'), bank = flowBank(), cell = function (l, v, s, cls) { var c = el('div', 'cell'); c.appendChild(el('div', 'l', l)); c.appendChild(el('div', 'v' + (cls || ''), v)); c.appendChild(el('div', 's', s || '')); g.appendChild(c); };
+    cell('Sent from ' + bank, b2(f.sent), f.changed ? b2(f.changedThb) + ' = ' + money(f.changed) : f.sent ? 'Not changed yet' : '');
+    cell('Back to ' + bank, b2(f.sentBack), f.returnedThb ? (f.returned ? money(f.returned) + ' = ' : '') + b2(f.returnedThb) : '');
+    cell(f.month ? 'In Dime on ' + thDate(f.through, true) : 'In Dime now', money(f.held + f.cash), 'Stocks ' + money(f.held) + ', cash ' + money(f.cash));
+    cell('Profit since 1 Jan', signed(f.profit), f.base > 0 ? signedPct(f.profit / f.base) + ' of what went in' : '', tone(f.profit));
+    return g;
+  }
+  function flowPaint() {
+    var d = FLOW.data, box = $('flowBox'), card = $('flowCard'); box.style.display = d && S.cfg && d.year === S.cfg.year ? '' : 'none'; if (box.style.display) return;
+    var views = flowViews(), now = views[views.length - 1]; FLOW.views = views;
+    $('flowHead').textContent = 'Dime in ' + d.year; $('flowAsOf').textContent = d.today < d.first ? 'starts on 1 Jan' : now.month ? '' : 'as of ' + thDate(now.through, true);
+    card.innerHTML = '';
+    if (!now.known) { card.appendChild(el('div', 'hint', 'A price is not known yet')); card.removeAttribute('role'); return; }
+    card.setAttribute('role', 'button'); card.setAttribute('aria-label', 'Dime in ' + d.year + ': where the money went. Show in full');
+    card.appendChild(flowStats(now)); var small = flowDraw(now, true); if (small) card.appendChild(small);
+    if ($('flowScrim').className === 'scrim on') flowOpen();
+  }
+  // From top to bottom: baht sent, dollars, stocks, what is held or was sold, and where the money from sales went. A band is as wide as its amount
+  // in dollars, on one scale: the largest at which the words of every row still have room. `small` is the same without words, for the card.
+  var INK = null;
+  function wide(t, size, bold) { if (!INK) INK = document.createElement('canvas').getContext('2d'); INK.font = (bold ? '600 ' : '400 ') + size + 'px ' + getComputedStyle(document.body).fontFamily; return INK.measureText(t).width; }
+  // Each stock keeps the colour it has under Holdings; the ones sold out take what is free. One colour through the whole year.
+  function flowColours(stocks) {
+    var free = ['s1', 's2', 's3', 's4', 's5', 's6'], cls = {};
+    stocks.forEach(function (s) { var h = FLOW.hue[s.ticker]; if (free.indexOf(h) >= 0) { cls[s.ticker] = h; free.splice(free.indexOf(h), 1); } });
+    stocks.forEach(function (s) { if (!cls[s.ticker]) cls[s.ticker] = free.shift() || 'sx'; });
+    return cls;
+  }
+  function flowDraw(f, small) {
+    var W = 344, GAP = small ? 5 : 7, d = FLOW.data, bank = flowBank(), rate = f.changed > 0 ? f.changedThb / f.changed : S.cfg.portfolio.usdthb || 34, cls = flowColours(FLOW.views[FLOW.views.length - 1].stocks);
+    var lab = function (l) { return small ? 0 : Math.max.apply(null, l.map(function (t, i) { return wide(t, i ? 11 : 11.5, !i); })) + 6; };
+    var but = function (o, skip) { return Object.keys(o).reduce(function (a, k) { return a + (k === skip ? 0 : o[k]); }, 0); }, sumOf = function (l, v) { return l.reduce(function (a, x) { return a + v(x); }, 0); };
+    var all = f.stocks.filter(function (s) { return s.start + s.bought + s.sold + s.held > 0.005; }), past = but(f.back, 'sales') + but(f.left, 'sales');   // new money that went into no stock passes by on the right
+
+    // --- what stands in each row. A stock is a block; those there is no room for, the smallest, share one
+    var block = function (l) {
+      var b = { cls: l.length > 1 ? 'sx' : cls[l[0].ticker], start: 0, bought: 0, sold: 0, held: 0, profit: 0, from: {} };
+      l.forEach(function (s) { ['start', 'bought', 'sold', 'held', 'profit'].forEach(function (k) { b[k] += s[k]; }); Object.keys(s.from).forEach(function (k) { b.from[k] = (b.from[k] || 0) + s.from[k]; }); });
+      b.name = l.length > 1 ? l.length + ' others' : l[0].ticker; b.key = l.length > 1 ? '' : 'stock ' + l[0].ticker; b.into = b.start + b.bought; b.out = b.sold + b.held; b.v = Math.max(b.into, b.out);
+      b.lines = [b.name, money(b.into), signed(b.profit)]; b.lab = small ? 0 : lab(b.lines) + 4; return b;
+    };
+    var size = function (s) { return Math.max(s.start + s.bought, s.sold + s.held); }, bySize = all.slice().sort(function (a, b) { return size(b) - size(a); }), blocks = [], n;
+    for (n = Math.min(all.length, 8); n > 0; n--) {
+      var keep = n < all.length ? bySize.slice(0, n - 1) : all, rest = all.filter(function (s) { return keep.indexOf(s) < 0; });
+      blocks = all.filter(function (s) { return keep.indexOf(s) >= 0; }).map(function (s) { return block([s]); }).concat(rest.length ? [block(rest)] : []);
+      if (sumOf(blocks, function (b) { return b.lab + GAP; }) - GAP + (past > 0.005 ? 26 : 0) <= W) break;
+    }
+    var part = function (key, name, v, c, more) { var l = [name, money(v)].concat(more || []); return { key: key, v: v, cls: c, lines: l, lab: lab(l) }; }, some = function (x) { return x.v > 0.005; };
+    var IN = [part('start', 'On 1 Jan', f.start + f.startCash, 'new'), part('changed', 'Changed to USD', f.changed, 'new', [b2(f.changedThb)]), part('dividends', 'Dividends', f.dividends, 'in'), part('missing', 'Slip missing', f.missing, 'over'), part('sales', 'From sales', f.again, 'again')].filter(some);
+    var OUT = [part('again', 'Used again', f.again, 'again'), part('back', 'Changed to THB', f.returned - f.early, 'new'), part('cash', 'USD cash', Math.max(0, f.cash + f.early), 'new')].filter(some);
+    OUT.forEach(function (x) { if (x.key === 'back') { x.lines = [x.lines[0], money(x.v) + ' = ' + b2(f.returnedThb - f.noSlip)].concat(f.sentBack ? [b2(f.sentBack) + ' back to ' + bank] : []); x.lab = lab(x.lines); } });
+    var hold = blocks.filter(function (b) { return b.held > 0.005; }), sent = f.sent > 0.005, unsent = Math.max(0, f.sent - f.changedThb - Math.max(0, f.sentBack - f.returnedThb));
+    if (!blocks.length && !IN.length && !sent) return null;
+
+    // --- the scale
+    var room = function (l, k) { return sumOf(l, function (x) { return Math.max(k * x.v, x.lab) + GAP; }) - GAP; }, beside = function (k) { return past > 0.005 ? Math.max(k * past, small ? 1 : 2) + GAP : 0; };
+    var need = function (k) { return Math.max(room(blocks, k) + beside(k), room(IN, k), room(OUT, k), sumOf(hold, function (b) { return k * b.held + 3; }) + (f.sold ? Math.max(k * f.sold, small ? 0 : 44) + GAP : 0) + beside(k), k * f.sent / rate); };
+    var k = 0, top = W / Math.max(0.01, sumOf(IN, function (x) { return x.v; }), f.sent / rate), t; for (t = 0; t < 40; t++) { var mid = (k + top) / 2; if (need(mid) <= W) k = mid; else top = mid; }
+    var spread = function (l, to) {   // side by side over the whole width, each in the middle of the room it needs
+      var gap = l.length > 1 ? (to - room(l, k)) / (l.length - 1) + GAP : 0, x = l.length > 1 ? 0 : (to - room(l, k)) / 2;
+      l.forEach(function (y) { var w = Math.max(k * y.v, y.lab); y.w = k * y.v; y.x = x + (w - y.w) / 2; y.mid = x + w / 2; y.at = y.x; x += w + gap; });
+    };
+    var way = past > 0.005 ? Math.max(k * past, small ? 1 : 2) : 0, right = W - (way ? way + GAP : 0), by = {};
+    spread(IN, W); spread(OUT, W); spread(blocks, right); IN.concat(OUT).forEach(function (x) { by[x.key] = x; });
+    if (OUT.length === 1) { var m1 = W - Math.max(OUT[0].w, OUT[0].lab) / 2; OUT[0].x += m1 - OUT[0].mid; OUT[0].at = OUT[0].x; OUT[0].mid = m1; }   // alone: under the sales, on the right
+
+    // --- how high each row is, and where it starts
+    var third = sent && unsent > 1, H = small ? { a: 5, ab: 9, b: 6, bc: 20, c: 8, cd: 20, d: 6, de: 18, e: 5 } : { a: third ? 47 : 34, ab: 38, b: f.changed > 0 ? 48 : 35, bc: 62, c: 54, cd: 72, d: 27, de: 64, e: 22 };
+    var ya = 1, yb = sent ? ya + H.a + H.ab : small ? 1 : 30, yc = IN.length ? yb + H.b + H.bc : yb, yd = yc + H.c + H.cd, ye = yd + H.d + H.de;
+    var foot = small ? 1 : 14 + 13 * (Math.max.apply(null, OUT.map(function (x) { return x.lines.length; }).concat(1)) - 1) + 5, end = !IN.length ? ya + H.a + 2 : !blocks.length ? yb + H.b + 4 : OUT.length ? ye + H.e + foot : yd + H.d + (small ? 1 : 20);
+    if (!blocks.length && OUT.length) { ye = yb + H.b + H.bc; end = ye + H.e + foot; }
+    var g = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Math.ceil(end), 'class': 'flow yflow' + (small ? ' tiny' : ''), role: 'img', 'aria-label': 'Sent ' + b2(f.sent) + ', changed to ' + money(f.changed) + '. ' + blocks.map(function (b) { return b.name + ' ' + money(b.into) + ' in, ' + signed(b.profit); }).join(', ')
+      + '. Held ' + money(f.held) + ', sold ' + money(f.sold) + ', used again ' + money(f.again) + ', changed to THB ' + money(f.returned) + ', USD cash ' + money(f.cash) }), words = [], x2 = function (v) { return v.toFixed(2); };
+    var band = function (x0, y0, w0, x1, y1, w1, c) {
+      if (Math.max(w0, w1) < 0.25) return; w0 = Math.max(w0, 0.6); w1 = Math.max(w1, 0.6); var m = (y0 + y1) / 2;
+      g.appendChild(svgEl('path', { 'class': 'yb f-' + c, d: 'M' + x2(x0) + ' ' + y0 + 'C' + x2(x0) + ' ' + m + ' ' + x2(x1) + ' ' + m + ' ' + x2(x1) + ' ' + y1 + 'h' + x2(w1) + 'C' + x2(x1 + w1) + ' ' + m + ' ' + x2(x0 + w0) + ' ' + m + ' ' + x2(x0 + w0) + ' ' + y0 + 'Z' }));
+    };
+    var box = function (x, y, w, h, c, key) { g.appendChild(svgEl('rect', { x: x2(x), y: y, width: x2(Math.max(w, small ? 0.8 : 1.6)), height: h, rx: c === 'plate' ? 4 : small ? 1.5 : 3, 'class': c === 'plate' ? 'yp' : 'yn f-' + c, 'data-k': key || '' })); };
+    var say = function (x, y, lines, key, side, tones) { if (small) return; lines.forEach(function (l, q) { var e = svgEl('text', { x: x.toFixed(1), y: y + q * 13, 'text-anchor': side || 'middle', 'class': (q ? 'fm' : /[$฿]/.test(l) ? 'fn amt' : 'fn') + ((tones || [])[q] || ''), 'data-k': key || '' }); e.textContent = l; words.push(e); }); };
+
+    // --- baht sent, over the dollars it became
+    if (sent) {
+      var c0 = by.changed, w0 = k * f.sent / rate, both = k * Math.min(f.sent, f.changedThb) / rate, x0 = c0 ? c0.x + (c0.w + both) / 2 - w0 : (W - w0) / 2; x0 = Math.max(0, Math.min(x0, W - w0));
+      if (c0) band(x0 + w0 - both, ya + H.a, both, c0.x + (c0.w - both) / 2, yb, both, 'new');
+      box(x0, ya, w0, H.a, 'new', 'sent'); var l0 = ['Sent from ' + bank, b2(f.sent)].concat(third ? [f.changed > 0 ? b2(unsent) + ' not changed yet' : 'Not changed yet'] : []), h0 = lab(l0) / 2; say(Math.min(Math.max(x0 + w0 / 2, h0), W - h0), ya + 14, l0, 'sent');
+    }
+    // --- the dollars there were: stocks and cash on 1 January, new money, and money from sales. A narrow one has its words above it
+    IN.forEach(function (x) {
+      var fits = x.w >= x.lab - 4, inside = fits || x.key === 'changed', at = x.x;
+      if (x.key === 'start') { blocks.forEach(function (b) { if (b.start > 0) { box(at, yb, k * b.start, H.b, b.cls); at += k * b.start; } }); if (f.startCash > 0.005) box(at, yb, k * f.startCash, H.b, 'new'); } else box(x.x, yb, x.w, H.b, x.cls, x.key);
+      if (!fits && inside && !small) box(x.mid - x.lab / 2, yb + 3, x.lab, H.b - 6, 'plate', x.key);
+      say(x.mid, inside ? yb + (H.b - 13 * x.lines.length) / 2 + 10.5 : yb - 17, x.lines, x.key, null, x.key === 'missing' ? [' neg'] : null);
+    });
+    // --- into the stocks. Cents of rounding have no source of their own and go with the new money
+    blocks.forEach(function (b) { if (!(b.start > 0)) return; band(by.start.at, yb + H.b, k * b.start, b.at, yc, k * b.start, b.cls); by.start.at += k * b.start; b.at += k * b.start; });
+    var KEYS = ['start', 'changed', 'other', 'dividends', 'missing', 'sales'], from = function (key) { return by[key] || by.changed || IN[0]; }, hue = function (key) { return key === 'dividends' || key === 'missing' || key === 'sales' ? from(key).cls : 'new'; };
+    KEYS.forEach(function (key) { blocks.forEach(function (b) { var v = b.from[key]; if (!(v > 0)) return; var s = from(key); band(s.at, yb + H.b, k * v, b.at, yc, k * v, hue(key)); s.at += k * v; b.at += k * v; }); });
+    // --- past the stocks, straight to cash or back to baht
+    var lane = W - way, wait = [];
+    [[f.back, by.back], [f.left, by.cash]].forEach(function (q) { KEYS.forEach(function (key) {
+      var v = q[0][key], s = from(key); if (key === 'sales' || !(v > 0) || !q[1]) return;
+      var w = way * v / past, low = blocks.length ? yd + H.d : ye; band(s.at, yb + H.b, k * v, blocks.length ? lane : q[1].at, blocks.length ? yc : ye, blocks.length ? w : k * v, hue(key)); s.at += k * v;
+      if (!blocks.length) { q[1].at += k * v; return; }
+      g.appendChild(svgEl('rect', { x: x2(lane), y: yc, width: x2(Math.max(w, 0.6)), height: low - yc, 'class': 'yb f-' + hue(key) })); wait.push([lane, low, w, q[1], k * v, hue(key)]); lane += w;
+    }); });
+    // --- what became of each stock
+    var soldW = k * f.sold, soldX = right - soldW, sx = soldX, hx = 0, till = f.sold ? Math.min(soldX, right - (small ? 0 : 44)) - GAP : right, hg = hold.length > 1 ? Math.max(1, Math.min(6, (till - sumOf(hold, function (b) { return k * b.held; })) / (hold.length - 1))) : 0;
+    blocks.forEach(function (b) {
+      var h = k * b.held, q = k * b.sold;
+      if (b.held > 0.005) { band(b.x, yc + H.c, h, hx, yd, h, b.cls); box(hx, yd, h, H.d, b.cls, b.key); if (h >= wide(money(b.held), 11) + 4) say(hx + h / 2, yd + 4, ['', money(b.held)], b.key); hx += h + hg; }
+      if (b.sold > 0) { band(b.x + h, yc + H.c, q, sx, yd, q, b.cls); sx += q; }
+      g.appendChild(svgEl('path', { 'class': 'yk f-' + b.cls, 'data-k': b.key, d: 'M' + x2(b.x) + ' ' + yc + 'h' + x2(Math.max(k * b.into, 0.8)) + 'L' + x2(b.x + Math.max(k * b.out, 0.8)) + ' ' + (yc + H.c) + 'H' + x2(b.x) + 'Z' }));
+      if (!small) { box(b.mid - b.lab / 2, yc + 4, b.lab, H.c - 8, 'plate', b.key); say(b.mid, yc + 18, b.lines, b.key, null, ['', '', tone(b.profit)]); }
+    });
+    if (f.held > 0) say(0, yd + H.d + 15, ['Still held ' + money(f.held)], '', 'start');
+    // --- the sales, and where that money went
+    if (f.sold > 0.005) {
+      var ls = ['Sold ' + money(f.sold)], o = soldX; box(soldX, yd, soldW, H.d, 'new'); if (soldW >= lab(ls)) say(soldX + soldW / 2, yd + 17, ls); else say(right, yd + H.d + 15, ls, '', 'end');
+      [[by.again, f.again], [by.back, f.back.sales], [by.cash, f.left.sales]].forEach(function (q) { if (!q[0] || !(q[1] > 0)) return; band(o, yd + H.d, k * q[1], q[0].at, ye, k * q[1], q[0].cls); q[0].at += k * q[1]; o += k * q[1]; });
+    }
+    wait.forEach(function (q) { band(q[0], q[1], q[2], q[3].at, ye, q[4], q[5]); q[3].at += q[4]; });
+    OUT.forEach(function (x) { box(x.x, ye, x.w, H.e, x.cls, x.key); say(x.mid, ye + H.e + 14, x.lines, x.key); });
+    words.forEach(function (e) { g.appendChild(e); });
+    if (!small) g.addEventListener('click', function (ev) { var go = FLOW.go[ev.target.getAttribute && ev.target.getAttribute('data-k')]; if (go) go(); });
+    return g;
+  }
+  function flowOpen() {
+    var d = FLOW.data, l = FLOW.views || [], i = l.length - 1; if (!d || !l.length || !l[i].known) return;
+    if (FLOW.at) l.forEach(function (x, j) { if (x.month && x.through === FLOW.at) i = j; });
+    var f = l[i], big = $('flowBig'), rows = $('flowRows'), bank = flowBank(), cls = flowColours(l[l.length - 1].stocks), sheet = $('flowScrim').firstElementChild; big.innerHTML = ''; rows.innerHTML = ''; FLOW.go = {};
+    $('flowTitle').textContent = flowSpan(f); $('flowPrev').disabled = i < 1; $('flowNext').disabled = i >= l.length - 1; $('flowPrev').onclick = function () { FLOW.at = l[i - 1].through; flowOpen(); }; $('flowNext').onclick = function () { FLOW.at = l[i + 1].month ? l[i + 1].through : null; flowOpen(); };
+    big.appendChild(flowStats(f)); var pic = flowDraw(f, false); if (pic) big.appendChild(pic);
+    var inYear = function (x) { return x.date >= d.first && x.date <= f.through; }, row = function (key, name, value, sub, cls, open, more) {
+      var r = el('div', 'row' + (open ? ' tap' : '')), g = el('div', 'grow'), t = el('div', 't' + (cls === 'neg' ? ' neg' : '')), v = el('div', 'r'); if (cls && cls !== 'neg') t.appendChild(el('i', 'sw ' + cls)); t.appendChild(el('span', '', name)); g.appendChild(t); if (sub) g.appendChild(el('div', 's multi', sub));
+      v.appendChild(el('div', '', value)); if (more) v.appendChild(more); r.appendChild(g); r.appendChild(v); if (open) { r.appendChild(el('span', 'chev', '›')); tappable(r, name + ', ' + value, open); FLOW.go[key] = open; } rows.appendChild(r); };
+    var list = function (title, facts, items) { var b = el('div', 'dlist'); items.forEach(function (x) { var r = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x[0])); if (x[1]) g.appendChild(el('div', 's', x[1])); r.appendChild(g); r.appendChild(el('div', 'r', x[2])); b.appendChild(r); }); infoOpen(title, facts, null, '', b); };
+    var ins = d.moves.filter(function (m) { return inYear(m) && !m.back; }), outs = d.moves.filter(function (m) { return inYear(m) && m.back; }), day = function (x) { return DAYS[parse(x.date).getDay()] + ' ' + thDate(x.date, true); };
+    var fx = function (type) { return d.cash.filter(function (x) { return x.type === type && inYear(x); }); }, rateOf = function (t, u) { return u > 0 && t > 0 ? fmt(t / u, 4) + ' THB per USD' : ''; };
+    var changes = function (title, l, u, t) { list(title, [['USD', money(u)], ['THB', b2(t)], ['Rate, average', rateOf(t, u) || '–']], l.slice().reverse().map(function (x) { return [day(x), x.usd == null ? 'Slip missing' : rateOf(x.thb, x.usd), (x.usd == null ? '' : money(x.usd) + ' = ') + b2(x.thb || 0)]; })); };
+    if (ins.length) row('sent', 'Sent from ' + bank, b2(f.sent), ins.length + (ins.length === 1 ? ' transfer' : ' transfers'), '', function () { list('Sent from ' + bank, [['Total', b2(f.sent)]], ins.slice().reverse().map(function (x) { return [day(x), x.bank, b2(x.amount)]; })); });
+    if (f.changed) { var tops = fx('Top up (THB to USD)'); row('changed', 'Changed to USD', money(f.changed), b2(f.changedThb) + ' at ' + fmt(f.changedThb / f.changed, 2) + ' on average', '', function () { changes('Changed to USD', tops, f.changed, f.changedThb); }); }
+    if (f.missing) row('missing', 'Slip missing', money(f.missing), 'Spent on stocks, its slip has not come', 'neg', function () { flowClose(); slipOpen(); });
+    if (f.dividends) row('dividends', 'Dividends', money(f.dividends), '', '', function () { list('Dividends', [['Total', money(f.dividends)]], fx('Dividend (USD)').reverse().map(function (x) { return [day(x), '', money(x.usd)]; })); });
+    f.stocks.forEach(function (s) {
+      var bits = [s.start ? 'On 1 Jan ' + money(s.start) : '', s.bought ? 'bought ' + money(s.bought) : '', s.sold ? 'sold ' + money(s.sold) : ''].filter(function (t) { return t; }).join(' · '); bits = bits.charAt(0).toUpperCase() + bits.slice(1);
+      row('stock ' + s.ticker, s.ticker, s.held ? money(s.held) : 'Sold out', bits, cls[s.ticker], function () {
+        var facts = [['On 1 Jan', money(s.start)], ['Bought', money(s.bought)], ['Sold for', money(s.sold)], [f.month ? 'Held on ' + thDate(f.through, true) : 'Held now', money(s.held)], ['Profit since 1 Jan', signed(s.profit), tone(s.profit)]].filter(function (x, j) { return j > 2 || x[1] !== '$0.00'; });
+        if (s.again) facts.push(['Bought with money from sales', money(s.again)]);
+        var NAME = { BUY: 'Buy', SEL: 'Sell', REW: 'Reward' };
+        list(s.ticker, facts, d.trades.filter(function (t) { return t.ticker === s.ticker && t.type !== 'OPEN' && t.date <= f.through; }).reverse().map(function (t) { return [NAME[t.type], day(t) + ' · ' + shares(t.units) + (t.price != null ? ' at ' + usd(t.price) : ''), money(t.net)]; }));
+      }, el('div', 's' + tone(s.profit), signed(s.profit)));
+    });
+    if (f.again) row('again', 'Used again', money(f.again), 'Money from sales that went into stocks again');
+    if (f.returnedThb) row('back', 'Changed to THB', f.returned ? money(f.returned) : '–', b2(f.returnedThb) + (f.noSlip ? ', slip missing for ' + b2(f.noSlip) : ''), '', function () { changes('Changed to THB', fx('Cash out to bank'), f.returned, r2n(f.returnedThb - f.noSlip)); });
+    if (outs.length) row('home', 'Back to ' + bank, b2(f.sentBack), outs.length + (outs.length === 1 ? ' transfer' : ' transfers'), '', function () { list('Back to ' + bank, [['Total', b2(f.sentBack)]], outs.slice().reverse().map(function (x) { return [day(x), x.bank, b2(x.amount)]; })); });
+    if (Math.abs(f.cash) > 0.005 || f.changed) row('cash', 'USD cash', money(f.cash), f.cash < -0.5 ? 'A sale is on its way' : '');
+    $('flowScrim').className = 'scrim on'; if (!FLOW.up) sheet.scrollTop = 0; FLOW.up = true;
+  }
+  function r2n(x) { return Math.round(x * 100) / 100; }
+  function flowClose() { $('flowScrim').className = 'scrim'; FLOW.at = null; FLOW.up = false; }
+  $('flowCard').addEventListener('click', flowOpen);
+  $('flowCard').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); flowOpen(); } });
+  $('flowClose').addEventListener('click', flowClose);
+  $('flowScrim').addEventListener('click', function (ev) { if (ev.target === $('flowScrim')) flowClose(); });
   function signedPct(x) { return x == null || x === undefined ? '–' : (x > 0 ? '+' : (x < 0 ? '−' : '')) + fmt(Math.abs(x) * 100, 2) + '%'; }
   function renderPerf(pf) {
     $('perfBox').style.display = pf ? '' : 'none';
@@ -2728,6 +3026,7 @@ var BOOT = null;
       row.appendChild(g); row.appendChild(right); h.appendChild(row);
     });
     renderAlloc(parts, hue, cash, whole, p);
+    FLOW.hue = hue; flowPaint(); flowLoad();
     renderLog(p);
     var pu = $('pendingUsd'), wait = cashWait(); pu.innerHTML = '';
     $('pendBox').style.display = wait.length ? '' : 'none'; wait.forEach(function (r) { pu.appendChild(cashRow(r)); });
@@ -3126,6 +3425,7 @@ var BOOT = null;
     window.scrollTo(0, 0);
     setTimeout(onScroll, 0);
     if (tab === 'tax') taxOpen();
+    if (tab === 'port') flowLoad();
   }
   var tt;
   function toast(msg, noUndo) {
@@ -3282,6 +3582,7 @@ var BOOT = null;
     $('unpairRow').style.display = '';
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem('bs2027.state') || 'null'); } catch (e) { cached = null; }
+    try { FLOW.data = JSON.parse(localStorage.getItem('bs2027.flow') || 'null'); } catch (e) { FLOW.data = null; }
     if (cached && cached.date === ymd(new Date())) apply(cached);
     load(null).then(function () { flush(); });
   }
@@ -3291,7 +3592,7 @@ var BOOT = null;
     setLink(link); $('pairCode').value = ''; startApp();
   });
   $('unpair').addEventListener('click', function () {
-    setLink(null); try { localStorage.removeItem('bs2027.state'); } catch (e) { /* storage not available */ }
+    setLink(null); FLOW.data = null; try { localStorage.removeItem('bs2027.state'); localStorage.removeItem('bs2027.flow'); } catch (e) { /* storage not available */ }
     S.cfg = null; showPair(true);
   });
   $('pairMake').addEventListener('click', function () {
