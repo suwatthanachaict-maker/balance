@@ -323,6 +323,7 @@ function applyMode() {
   .veil .stat .v,.veil .hero .sub,.veil .minisum,.veil .row .r,.veil .chip b,.veil .btop span:last-child,.veil .trio .v,.veil .mt .v,.veil .donut text,.veil .lv,.veil .mini,.veil .totline span:last-child,.veil .flow .fv,.veil .fact .v,.veil .paid,.veil .thead .v,.veil .thead .r,.veil .tfoot .sp,.veil #budgetSum,.veil #kindSum,.veil #acCreditList .s,.veil #acCardList .s,.veil .s.short,.veil .taxsub,.veil .clab,.veil .planhead .pv,.veil #limPlans .s,.veil #trList .r{filter:blur(7px)}
   @media (prefers-reduced-motion:reduce){.planhead .chev{transition:none}}
 .under{padding-left:14px}.chev.down{display:inline-block;transform:rotate(90deg)}#slipBody .hint{padding-left:0;padding-right:0}#slipBody .link{display:block;margin-top:6px}
+.slipbar.quiet{background:none;color:var(--muted);font-weight:500;border:1px solid var(--line)}.others{flex-basis:100%;display:flex;gap:18px;margin-top:2px}.others .link{font-size:13px}
 
 </style>
 </head>
@@ -366,6 +367,7 @@ function applyMode() {
     <div class="pad" id="pad"></div>
     <div class="err" id="err"></div>
     <button class="slipbar" id="slipBar" type="button" aria-haspopup="dialog" style="display:none"><span id="slipBarMsg"></span><span class="chev">›</span></button>
+    <input type="file" id="slipFile" accept="image/*" multiple style="display:none" aria-hidden="true" tabindex="-1">
     <div id="againBox" style="display:none"><h3>Again</h3><div class="again" id="again"></div></div>
 
     <h3 id="dayTitle">Today's entries</h3>
@@ -1153,7 +1155,7 @@ var BOOT = null;
     });
   }
   function act(promise, errId) {
-    busy(true);
+    busy(true); S.acts = (S.acts || 0) + 1;
     return promise.then(function (v) { busy(false); return v; }, function (e) { busy(false); if (errId) $(errId).textContent = errText(e); else toast(errText(e), true); throw e; });
   }
 
@@ -1672,7 +1674,8 @@ var BOOT = null;
   /* ---------- slips: what the bank slips say, confirmed one by one ---------- */
   var SLIP = null, SLIPOWN = false;   // the slip opened, with what has been picked for it; whether the transfers that were not counted are in view
   function paintSlips() {
-    var c = S.cfg, n = (c.slips || []).length; $('slipBar').style.display = n ? '' : 'none'; $('slipBarMsg').textContent = n + (n === 1 ? ' slip' : ' slips') + ' to confirm';
+    var c = S.cfg, n = (c.slips || []).length; $('slipBar').style.display = n || (c.slips && MODE === 'pwa') ? '' : 'none'; $('slipBarMsg').textContent = READING || (n ? n + (n === 1 ? ' slip' : ' slips') + ' to confirm' : 'Slips from Photos');
+    $('slipBar').className = 'slipbar' + (n || READING ? '' : ' quiet');
     $('bdgEntry').style.display = n ? '' : 'none'; $('bdgEntry').textContent = n; $('slipLink').style.display = c.slips ? '' : 'none';
     if ($('slipScrim').className === 'scrim on' && !SLIP) slipList();
   }
@@ -1691,7 +1694,8 @@ var BOOT = null;
   function slipBtn(label, cls, fn) { var b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); $('slipActs').appendChild(b); return b; }
   function slipList() {
     var list = S.cfg.slips || [], box = $('slipBody'), all; box.innerHTML = ''; $('slipActs').innerHTML = ''; $('slipTitle').textContent = 'Slips';
-    if (!list.length) box.appendChild(el('div', 'hint', 'No slips waiting'));
+    if (READING) box.appendChild(el('div', 'hint', READING));
+    if (!list.length && !READING) box.appendChild(el('div', 'hint', 'No slips waiting'));
     list.forEach(function (x) {
       var row = el('div', 'row tap'), g = el('div', 'grow'), sure = x.ready && !x.same && x.day;
       g.appendChild(el('div', 't', slipName(x))); g.appendChild(el('div', 's', [slipWhen(x), x.same ? x.same.text : slipWas(x)].filter(function (t) { return t; }).join(' · ')));
@@ -1716,11 +1720,12 @@ var BOOT = null;
     // the oldest first: what was paid before what pays it back
     all = list.filter(function (x) { return x.ready && !x.same && x.day; }).reverse();
     if (all.length > 1) slipBtn('Add ' + all.length, 'fill', function () { all.reduce(function (go, x) { return go.then(function () { return slipSend(x, slipPick(x), true); }); }, Promise.resolve()).then(function () { toast('Added ' + all.length + ' slips', true); }, function () {}); });
-    slipBtn('Paste a slip', '', slipPaste);
-    if (MODE === 'pwa') slipBtn('Shortcut link', '', function () { slipKey(); });
-    slipBtn('Close', '', slipClose);
+    if (MODE !== 'pwa') { slipBtn('Paste a slip', '', slipPaste); slipBtn('Close', '', slipClose); return; }
+    slipBtn('Choose photos', all.length > 1 ? '' : 'fill', function () { $('slipFile').click(); }).disabled = !!READING; slipBtn('Close', '', slipClose);
+    var other = el('div', 'others'); [['Paste text', slipPaste], ['Shortcut link', function () { slipKey(); }]].forEach(function (k) { var b = el('button', 'link', k[0]); b.type = 'button'; b.addEventListener('click', k[1]); other.appendChild(b); });
+    $('slipActs').appendChild(other);
   }
-  function slipPick(x) { return { as: x.as || 'expense', category: x.category || '', tag: x.tag || '', bill: x.bill || '', from: x.from || '', to: x.to || '', note: x.memo || (x.own || x.type === 'exchange' ? '' : x.name || '') }; }
+  function slipPick(x) { return { as: x.as || 'expense', category: x.category || '', tag: x.tag || '', bill: x.bill || '', from: x.from || '', to: x.to || '', note: x.memo || (x.own || x.type === 'exchange' ? '' : x.name || ''), amount: /^Read as/.test(x.check || '') ? String(x.amount) : '' }; }
   function slipCats() { var c = S.cfg; return c.categories.filter(function (k) { var a = acctOf(k.account); return !(a && isCr(a)); }); }
   function slipPaint() {
     var x = SLIP.x, p = SLIP.p, c = S.cfg, box = $('slipBody'), chips, rule = '', back = 0; box.innerHTML = ''; $('slipActs').innerHTML = ''; $('slipErr').textContent = ''; $('slipTitle').textContent = slipName(x);
@@ -1762,6 +1767,10 @@ var BOOT = null;
         if (!p.pick) { var chg = el('button', 'link', 'Change accounts'); chg.type = 'button'; chg.addEventListener('click', function () { p.pick = true; slipPaint(); }); box.appendChild(chg); }
       }
     }
+    if (/^Read as/.test(x.check || '')) {   // the readings do not agree
+      box.appendChild(el('div', 'paygrp', 'Amount on the slip (THB)')); var am = el('input', 'field'); am.type = 'text'; am.inputMode = 'decimal'; am.value = p.amount; am.setAttribute('aria-label', 'Amount on the slip');
+      am.addEventListener('input', function () { p.amount = am.value.replace(/,/g, '').trim(); }); box.appendChild(am);
+    }
     if (p.as !== 'bill' && x.type !== 'exchange' && !(p.as === 'transfer' && (x.aside || rule === 'aside'))) { var nt = el('input', 'field'); nt.placeholder = 'Note (optional)'; nt.maxLength = 200; nt.value = p.note; nt.style.marginTop = '10px'; nt.setAttribute('aria-label', 'Note'); nt.addEventListener('input', function () { p.note = nt.value; }); box.appendChild(nt); }
     var ready = p.as === 'expense' ? !!p.category : p.as === 'bill' ? !!p.bill : p.as === 'exchange' ? x.ready : !!(p.from && p.to && p.from !== p.to);
     if (x.aside && !x.as && p.as === 'transfer') { slipBtn('Count it', '', function () { p.count = true; slipSend(x, p); }).disabled = !ready; slipBtn('Back', '', leave); return; }   // set aside already
@@ -1772,11 +1781,11 @@ var BOOT = null;
   function slipSend(x, p, quiet) {
     $('slipErr').textContent = '';
     var id = uid(), send = { slip: x.id, id: id, as: p.as, stateDate: S.date }, ownBefore = p.as === 'transfer' ? ownBack(p.from, p.to, x.amount) : 0;
-    ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count'].forEach(function (k) { if (p[k]) send[k] = p[k]; });
+    ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount'].forEach(function (k) { if (p[k]) send[k] = p[k]; });
     return act(call('slipAdd', send), 'slipErr').then(function (st) {
       SLIP = null; apply(st); if (quiet) return;
       S.lastId = null; S.back = { done: 'Undone', run: function () { return call('slipBack', { slip: x.id, stateDate: S.date }); } };
-      var part = p.as !== 'transfer' ? x.amount : p.count ? x.amount : ownRule(p.from, p.to) === 'aside' ? 0 : x.amount - ownBefore;
+      var whole = p.amount ? Number(p.amount) : x.amount, part = p.as !== 'transfer' ? whole : p.count ? whole : ownRule(p.from, p.to) === 'aside' ? 0 : whole - ownBefore;
       toast(p.as === 'same' ? 'Filed' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted'); if (!(st.slips || []).length) slipClose();
     });
   }
@@ -1788,6 +1797,89 @@ var BOOT = null;
       return act(call('readSlip', { text: t, stateDate: S.date }), 'slipErr').then(function (st) { var got = st.slipRead || {}; delete st.slipRead; apply(st); $('slipErr').textContent = got.found && got.fresh ? '' : got.found ? 'Read before' : 'That text is not a slip'; }, function () {});
     }, function () { $('slipErr').textContent = 'Allow Paste, then try again'; });
   }
+  /* ---------- slips from the photo library ---------- */
+  /* A picture is read on the phone itself and goes nowhere; only the text in it goes to the sheet. It is read at several sizes and contrasts, and the
+     sheet keeps what most readings agree on. The small QR on a slip has the sending bank and the reference for certain. */
+  var READER = null, READING = '';   // the reader while it is running, and what it is doing, in words
+  function readerFile(f) { return new URL('ocr/' + f, location.href).href; }
+  function readerHere(yes) { try { if (yes) localStorage.setItem('bs2027.reader', '1'); return localStorage.getItem('bs2027.reader') === '1'; } catch (e) { return true; } }
+  function within(p, ms, why) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error(why)); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); }); }); }
+  function reader() {
+    if (READER) return READER;
+    var why = 'The reader did not start. Check the connection and try again, or paste the text';
+    var load = function (f, is) { return window[is] ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = readerFile(f); s.onload = ok; s.onerror = function () { s.remove(); no(); }; document.head.appendChild(s); }); };
+    READER = within(Promise.all([load('tesseract.min.js', 'Tesseract'), load('qr.js', 'jsQR')]).then(function () {
+      return window.Tesseract.createWorker(['tha', 'eng'], 1, { workerPath: readerFile('worker.min.js'), corePath: readerFile('core.wasm.js'), langPath: readerFile('').replace(/\/$/, ''), workerBlobURL: false, cacheMethod: 'none', errorHandler: function () { /* the promise says it */ } });
+    }), 120000, why).then(function (w) { readerHere(true); return w; }, function () { READER = null; throw new Error(why); });
+    return READER;
+  }
+  function readerEnd() { var r = READER; READER = null; if (r) r.then(function (w) { w.terminate(); }, function () { /* it never started */ }); }   // it holds a lot of memory
+  function picture(file) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), i = new Image(), done = function () { URL.revokeObjectURL(u); };
+      i.onload = function () { ok({ img: i, done: done }); }; i.onerror = function () { done(); no(new Error('That picture could not be opened')); }; i.src = u;
+    });
+  }
+  // The picture's points at one width, never more than 7 million of them.
+  function points(img, width) {
+    var w = Math.min(width, Math.round(Math.sqrt(7e6 * img.naturalWidth / img.naturalHeight))), h = Math.round(img.naturalHeight * w / img.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var x = cv.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+    var px = x.getImageData(0, 0, w, h).data; cv.width = cv.height = 0; return { w: w, h: h, px: px };
+  }
+  // In grey, as a file the reader takes. Below lo is black and above hi is white: pale print becomes readable that way.
+  function greyFile(p, lo, hi) {
+    var head = new TextEncoder().encode('P5\n' + p.w + ' ' + p.h + '\n255\n'), out = new Uint8Array(head.length + p.w * p.h), n = head.length, k = 255 / (hi - lo); out.set(head);
+    for (var i = 0; i < p.px.length; i += 4) { var v = (p.px[i] * 299 + p.px[i + 1] * 587 + p.px[i + 2] * 114) / 1000; out[n++] = v <= lo ? 0 : v >= hi ? 255 : (v - lo) * k; }
+    return new Blob([out], { type: 'image/x-portable-graymap' });
+  }
+  /* What one picture was read as, several times over, and its QR. null when it is no slip. */
+  function readPicture(file) {
+    var texts = [], qr = '', pic = null, w = null, english = false, plans = [[1300, 110, 225], [1100, 150, 235], [1500, 0, 255], [1200, 60, 245], [1700, 110, 225]];   // width, black, white
+    var money = function (t) { return (t.match(/\d[\d,]*\.\d{2}(?!\d)/g) || []).filter(function (m, i, l) { return Number(m.replace(/,/g, '')) > 0 && l.indexOf(m) === i; }); };
+    var agreed = function () { var n = {}; texts.forEach(function (t) { money(t).forEach(function (m) { n[m] = (n[m] || 0) + 1; }); }); return Object.keys(n).some(function (m) { return n[m] > 1; }); };
+    var step = function (i) {
+      if (i >= plans.length || (i > 2 && agreed())) return null;   // three readings, and two more when no amount was read twice
+      return w.recognize(greyFile(points(pic.img, plans[i][0]), plans[i][1], plans[i][2])).then(function (o) {
+        var t = o.data.text; texts.push(t); if (i) return null;
+        if (!qr && !money(t).length && !/สำเร็จ|สําเร็จ|slip|transfer/i.test(t)) { texts = plans = []; return null; }
+        if ((t.match(/[A-Za-z]/g) || []).length <= 3 * (t.match(/[ก-๙]/g) || []).length) return null;
+        english = true; plans = [plans[0], [1170, 150, 235], [1400, 150, 235], [1170, 110, 225], [1700, 110, 225]]; return w.reinitialize('eng');   // Dime's slips have no Thai in them
+      }).then(function () { return step(i + 1); });
+    };
+    return Promise.all([picture(file).then(function (p) { pic = p; }), reader().then(function (r) { w = r; })]).then(function () {
+      var p = points(pic.img, Math.min(1400, pic.img.naturalWidth)), hit = null;
+      try { hit = window.jsQR(p.px, p.w, p.h, { inversionAttempts: 'dontInvert' }); } catch (e) { /* read without it */ }
+      if (hit && /^00\d\d0006000001/.test(hit.data)) qr = hit.data;
+      return step(0);
+    }).then(function () { return english ? w.reinitialize(['tha', 'eng']) : null; }).then(function () { pic.done(); return texts.length ? { texts: texts, qr: qr } : null; }, function (e) { if (pic) pic.done(); throw e; });
+  }
+  function slipPhotos(files) {
+    var n = files.length, i = 0, got = { fresh: 0, own: 0, again: 0, bad: 0, none: 0 }, sent = Promise.resolve(), fail = '', late = false;
+    if (!n || READING) return;
+    slipOpen();
+    var say = function (t) { READING = t; paintSlips(); };
+    var free = function () { return !S.busy && !S.editing && !S.editBills && !S.editBudget && !document.querySelector('.scrim.on:not(#slipScrim)'); };
+    var send = function (r) {   // while the next picture is read, this one goes to the sheet
+      var day = S.date, acts = S.acts;
+      return call('readSlip', { photo: r, stateDate: day }).then(function (st) {
+        var x = st.slipRead || {}; delete st.slipRead; got[!x.found ? 'none' : !x.fresh ? 'again' : x.unread ? 'bad' : x.own ? 'own' : 'fresh']++;
+        if (free() && S.date === day && S.acts === acts) apply(st); else late = true;   // something else was done in the meantime
+      }).catch(function (e) { fail = errText(e); });
+    };
+    var next = function () {
+      if (i >= n) return null;
+      var f = files[i++]; say('Reading ' + i + ' of ' + n + '…' + (readerHere() ? '' : ' The first time also gets the reader (8 MB).'));
+      return within(readPicture(f), 180000, 'That picture took too long to read').then(function (r) { if (r) sent = sent.then(function () { return send(r); }); else got.none++; }, function (e) { fail = errText(e); if (!READER) i = n; else readerEnd(); }).then(next);
+    };
+    Promise.resolve(next()).then(function () { readerEnd(); say('Saving…'); return sent; }).then(function () {
+      var s = function (k, a, b) { return k ? k + ' ' + (k === 1 ? a : b || a) : ''; };
+      say(''); if (late) { S.at = 0; if (free()) load(S.date); }
+      var done = [s(got.fresh, 'to confirm'), s(got.own, 'between your accounts'), s(got.again, 'read before'), s(got.bad, 'not readable'), s(got.none, 'is not a slip', 'are not slips')].filter(function (t) { return t; }).join(', ');
+      if (fail && $('slipScrim').className === 'scrim on') $('slipErr').textContent = fail;
+      if (done || fail) toast(done || fail, true);
+    });
+  }
+  $('slipFile').addEventListener('change', function () { var l = Array.prototype.slice.call(this.files || []); this.value = ''; slipPhotos(l.slice(0, 20)); });
   /* The Shortcut's own link. The key in it is made here; the sheet gets only its hash, and with it a slip can be added and nothing read. */
   function slipKey(sure) {
     var link = getLink(), a = new Uint8Array(24), key = '', had = false;
@@ -1812,7 +1904,7 @@ var BOOT = null;
       slipBtn('Done', '', function () { slipList(); });
     }, function () {});
   }
-  $('slipBar').addEventListener('click', slipOpen); $('slipLink').addEventListener('click', slipOpen);
+  $('slipBar').addEventListener('click', function () { if (!(S.cfg.slips || []).length && !READING && MODE === 'pwa') $('slipFile').click(); else slipOpen(); }); $('slipLink').addEventListener('click', slipOpen);
   $('slipScrim').addEventListener('click', function (ev) { if (ev.target === $('slipScrim')) slipClose(); });
 
   /* ---------- bills view ---------- */
