@@ -2814,18 +2814,23 @@ var BOOT = null;
     // --- the scale
     var room = function (l, k) { return sumOf(l, function (x) { return Math.max(k * x.v, x.lab) + GAP; }) - GAP; }, beside = function (k) { return past > 0.005 ? Math.max(k * past, small ? 1 : 2) + GAP : 0; };
     var need = function (k) { return Math.max(room(blocks, k) + beside(k), room(IN, k), room(OUT, k), sumOf(hold, function (b) { return k * b.held + 3; }) + (f.sold ? Math.max(k * f.sold, small ? 0 : 44) + GAP : 0) + beside(k), k * f.sent / rate); };
-    var k = 0, top = W / Math.max(0.01, sumOf(IN, function (x) { return x.v; }), f.sent / rate), t; for (t = 0; t < 40; t++) { var mid = (k + top) / 2; if (need(mid) <= W) k = mid; else top = mid; }
+    var one = blocks.length === 1, k = 0, top = W / Math.max(0.01, sumOf(IN, function (x) { return x.v; }), f.sent / rate), t;
+    if (blocks.length < 2) top = Math.min(top, W / 2 / Math.max.apply(null, IN.concat(OUT, blocks).map(function (x) { return x.v; }).concat(f.sent / rate, 0.01)));   // one stock or none: a ribbon in the middle, there is nothing to compare its width with
+    for (t = 0; t < 40; t++) { var mid = (k + top) / 2; if (need(mid) <= W) k = mid; else top = mid; }
     var spread = function (l, to) {   // side by side over the whole width, each in the middle of the room it needs
       var gap = l.length > 1 ? (to - room(l, k)) / (l.length - 1) + GAP : 0, x = l.length > 1 ? 0 : (to - room(l, k)) / 2;
       l.forEach(function (y) { var w = Math.max(k * y.v, y.lab); y.w = k * y.v; y.x = x + (w - y.w) / 2; y.mid = x + w / 2; y.at = y.x; x += w + gap; });
     };
     var way = past > 0.005 ? Math.max(k * past, small ? 1 : 2) : 0, right = W - (way ? way + GAP : 0), by = {};
     spread(IN, W); spread(OUT, W); spread(blocks, right); IN.concat(OUT).forEach(function (x) { by[x.key] = x; });
-    if (OUT.length === 1) { var m1 = W - Math.max(OUT[0].w, OUT[0].lab) / 2; OUT[0].x += m1 - OUT[0].mid; OUT[0].at = OUT[0].x; OUT[0].mid = m1; }   // alone: under the sales, on the right
+    var soldW = k * f.sold, soldX = one && !hold.length ? Math.max(0, Math.min(blocks[0].x, right - soldW)) : right - soldW;
+    if (OUT.length === 1 && blocks.length) {   // alone: under the sales, or on the right
+      var half = Math.max(OUT[0].w, OUT[0].lab) / 2, m1 = one && !hold.length && !way ? Math.max(half, Math.min(W - half, soldX + soldW / 2)) : W - half; OUT[0].x += m1 - OUT[0].mid; OUT[0].at = OUT[0].x; OUT[0].mid = m1;
+    }
 
     // --- how high each row is, and where it starts
     var third = sent && unsent > 1, H = small ? { a: 5, ab: 9, b: 6, bc: 20, c: 8, cd: 20, d: 6, de: 18, e: 5 } : { a: third ? 47 : 34, ab: 38, b: f.changed > 0 ? 48 : 35, bc: 62, c: 54, cd: 72, d: 27, de: 64, e: 22 };
-    var ya = 1, yb = sent ? ya + H.a + H.ab : small ? 1 : 30, yc = IN.length ? yb + H.b + H.bc : yb, yd = yc + H.c + H.cd, ye = yd + H.d + H.de;
+    var above = IN.some(function (x) { return x.w < x.lab - 4 && x.key !== 'changed'; }), ya = 1, yb = sent ? ya + H.a + H.ab : small || !above ? 1 : 30, yc = IN.length ? yb + H.b + H.bc : yb, yd = yc + H.c + H.cd, ye = yd + H.d + H.de;
     var foot = small ? 1 : 14 + 13 * (Math.max.apply(null, OUT.map(function (x) { return x.lines.length; }).concat(1)) - 1) + 5, end = !IN.length ? ya + H.a + 2 : !blocks.length ? yb + H.b + 4 : OUT.length ? ye + H.e + foot : yd + H.d + (small ? 1 : 20);
     if (!blocks.length && OUT.length) { ye = yb + H.b + H.bc; end = ye + H.e + foot; }
     var g = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Math.ceil(end), 'class': 'flow yflow' + (small ? ' tiny' : ''), role: 'img', 'aria-label': 'Sent ' + b2(f.sent) + ', changed to ' + money(f.changed) + '. ' + blocks.map(function (b) { return b.name + ' ' + money(b.into) + ' in, ' + signed(b.profit); }).join(', ')
@@ -2863,15 +2868,15 @@ var BOOT = null;
       g.appendChild(svgEl('rect', { x: x2(lane), y: yc, width: x2(Math.max(w, 0.6)), height: low - yc, 'class': 'yb f-' + hue(key) })); wait.push([lane, low, w, q[1], k * v, hue(key)]); lane += w;
     }); });
     // --- what became of each stock
-    var soldW = k * f.sold, soldX = right - soldW, sx = soldX, hx = 0, till = f.sold ? Math.min(soldX, right - (small ? 0 : 44)) - GAP : right, hg = hold.length > 1 ? Math.max(1, Math.min(6, (till - sumOf(hold, function (b) { return k * b.held; })) / (hold.length - 1))) : 0;
+    var sx = soldX, under = one && !f.sold && hold.length ? blocks[0] : null, hx = under ? under.x : 0, till = f.sold ? Math.min(soldX, right - (small ? 0 : 44)) - GAP : right, hg = hold.length > 1 ? Math.max(1, Math.min(6, (till - sumOf(hold, function (b) { return k * b.held; })) / (hold.length - 1))) : 0;
     blocks.forEach(function (b) {
       var h = k * b.held, q = k * b.sold;
-      if (b.held > 0.005) { band(b.x, yc + H.c, h, hx, yd, h, b.cls); box(hx, yd, h, H.d, b.cls, b.key); if (h >= wide(money(b.held), 11) + 4) say(hx + h / 2, yd + 4, ['', money(b.held)], b.key); hx += h + hg; }
+      if (b.held > 0.005) { band(b.x, yc + H.c, h, hx, yd, h, b.cls); box(hx, yd, h, H.d, b.cls, b.key); if (!under && h >= wide(money(b.held), 11) + 4) say(hx + h / 2, yd + 4, ['', money(b.held)], b.key); hx += h + hg; }
       if (b.sold > 0) { band(b.x + h, yc + H.c, q, sx, yd, q, b.cls); sx += q; }
       g.appendChild(svgEl('path', { 'class': 'yk f-' + b.cls, 'data-k': b.key, d: 'M' + x2(b.x) + ' ' + yc + 'h' + x2(Math.max(k * b.into, 0.8)) + 'L' + x2(b.x + Math.max(k * b.out, 0.8)) + ' ' + (yc + H.c) + 'H' + x2(b.x) + 'Z' }));
       if (!small) { box(b.mid - b.lab / 2, yc + 4, b.lab, H.c - 8, 'plate', b.key); say(b.mid, yc + 18, b.lines, b.key, null, ['', '', tone(b.profit)]); }
     });
-    if (f.held > 0) say(0, yd + H.d + 15, ['Still held ' + money(f.held)], '', 'start');
+    if (f.held > 0) { var held = ['Still held ' + money(f.held)]; if (under) say(Math.max(lab(held) / 2, under.x + k * under.held / 2), yd + H.d + 15, held); else say(0, yd + H.d + 15, held, '', 'start'); }
     // --- the sales, and where that money went
     if (f.sold > 0.005) {
       var ls = ['Sold ' + money(f.sold)], o = soldX; box(soldX, yd, soldW, H.d, 'new'); if (soldW >= lab(ls)) say(soldX + soldW / 2, yd + 17, ls); else say(right, yd + H.d + 15, ls, '', 'end');
