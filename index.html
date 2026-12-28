@@ -1677,7 +1677,7 @@ var BOOT = null;
   /* Money that came into Dime Save, dollars sold whose number the email does not give, and dollars spent that no exchange brought in. */
   function cashWait() {
     var c = S.cfg, l = (c.pendingUsd || []).slice(), usdNow = c.portfolio && c.portfolio.cash;
-    if (usdNow < -0.005 && c.accounts && c.accounts.cashoutTo) l.push({ short: -usdNow });
+    if (usdNow < -0.005 && c.accounts && c.accounts.cashoutTo) l.push({ deficit: -usdNow });
     return l;
   }
   function cashDone(st, said) { apply(st); if (said) toast(said, true); if (!(st.slips || []).length && !cashWait().length) slipClose(); }
@@ -1687,8 +1687,8 @@ var BOOT = null;
     var head = function (t, s, right) { g.appendChild(el('div', 't', t)); if (s) g.appendChild(el('div', 's', s)); row.appendChild(g); if (right) row.appendChild(el('div', 'r', right)); };
     var inside = function () { return $('slipScrim').className === 'scrim on'; };   // the list in the dialog, or the one on Portfolio
     var send = function (fn, x, said) { if (inside()) $('slipErr').textContent = ''; act(call(fn, x), inside() ? 'slipErr' : null).then(function (st) { cashDone(st, said); }, function () {}); };
-    if (r.short) {
-      head('USD is $' + fmt2(r.short) + ' short', 'An exchange from THB is missing'); btn(picks, 'Enter it', ' fill', function () { slipClose(); trOpen(a.cashoutTo, a.usd); }); row.appendChild(picks); return row;
+    if (r.deficit) {
+      head('USD deficit', 'An exchange from THB is missing', '$' + fmt2(r.deficit)); btn(picks, 'Enter it', ' fill', function () { slipClose(); trOpen(a.cashoutTo, a.usd); }); row.appendChild(picks); return row;
     }
     var about = r.thb && p.usdthb ? 'about $' + fmt(r.thb / p.usdthb, 2) : '', maybe = r.type === 'Bank deposit (to confirm)', inYear = String(r.date).slice(0, 4) === String(c.year);
     var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount'); sale.appendChild(inp);
@@ -1974,7 +1974,7 @@ var BOOT = null;
     if (showCash) {
       var after = cash - c.billsUnpaid, isShort = after < -0.005;
       $('billsCash').textContent = (cash < 0 ? '−' : '') + '฿' + fmt2(Math.abs(cash));
-      $('billsAfterL').textContent = isShort ? 'Short' : 'After bills'; $('billsAfter').textContent = '฿' + fmt2(Math.abs(after));
+      $('billsAfterL').textContent = isShort ? 'Deficit' : 'After bills'; $('billsAfter').textContent = '฿' + fmt2(Math.abs(after));
       $('billsAfterBox').className = 'stat' + (isShort ? ' warn' : '');
     }
     $('bdgBills').style.display = unpaidCount ? '' : 'none'; $('bdgBills').textContent = unpaidCount;
@@ -2000,7 +2000,7 @@ var BOOT = null;
       });
       var mid = el('div', 'grow'); mid.appendChild(el('div', 't', b.name));
       if (b.over > 0) mid.appendChild(el('div', 's', b2(b.over) + ' interest or unrecorded'));
-      if (shortRow === b.row) mid.appendChild(el('div', 's short', 'Cash runs out here, short ฿' + fmt2(shortBy)));
+      if (shortRow === b.row) mid.appendChild(el('div', 's short', 'Deficit starts here, ฿' + fmt2(shortBy)));
       if (S.editBills && !b.paid) {
         var di = el('button', 'datemini', b.due ? 'Due ' + thDate(b.due, true) : 'Set a due date'); di.type = 'button'; di.setAttribute('aria-haspopup', 'dialog'); di.setAttribute('aria-label', 'Due date for ' + b.name + (b.due ? ', ' + thDate(b.due) : ', not set'));
         di.addEventListener('click', function () {
@@ -2092,7 +2092,7 @@ var BOOT = null;
     flowAdd(from, 'Carried over', c.month.carried || 0, 'in'); flowAdd(from, 'From Dime', c.month.fromDime || 0, 'dime');
   }
   function flowEnds(from, to, m) {
-    flowAdd(to, 'To Dime', -(m.fromDime || 0), 'dime'); flowAdd(to, 'Short last month', -(m.carried || 0), 'over');
+    flowAdd(to, 'To Dime', -(m.fromDime || 0), 'dime'); flowAdd(to, 'Deficit last month', -(m.carried || 0), 'over');
     var a = flowSum(from), b = flowSum(to);
     flowAdd(from, 'Over income', b - a, 'over'); flowAdd(to, 'Balance', a - b, 'in');
   }
