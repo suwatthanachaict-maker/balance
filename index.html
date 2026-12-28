@@ -2495,8 +2495,9 @@ var BOOT = null;
     b.addEventListener('click', function (ev) {
       ev.stopPropagation(); if (S.busy) return;
       var id = uid(); b.disabled = true;
-      act(slip ? call('slipAdd', { slip: slip.id, id: id, as: 'transfer', from: from, to: x.name, instead: slip.instead ? slip.instead.id : '', stateDate: S.date }) : call('topUp', { id: id, account: x.name, stateDate: S.date })).then(function (st) {
-        apply(st); S.lastId = null; S.back = { done: 'Taken out', run: function () { return slip ? call('slipBack', { slip: slip.id, stateDate: S.date }) : call('topUp', { id: id, undo: true, stateDate: S.date }); } };
+      act(slip ? call('slipAdd', { slip: slip.id, id: id, as: 'transfer', from: from, to: x.name, instead: slip.instead ? slip.instead.id : '', stateDate: S.date }) : call('topUp', { id: id, account: x.name, count: q.count, settle: q.settle, date: c.accounts.asOf, stateDate: S.date })).then(function (st) {
+        var full = st.filled; delete st.filled; apply(st); if (full) { toast(x.name + ' was filled already', true); return; }
+        S.lastId = null; S.back = { done: 'Taken out', run: function () { return slip ? call('slipBack', { slip: slip.id, stateDate: S.date }) : call('topUp', { id: id, undo: true, stateDate: S.date }); } };
         toast((moves ? 'Transferred ' : 'Settled ') + b2(amt) + (moves ? ' from ' : ' with ') + from);
       }, function () { b.disabled = false; });
     });
