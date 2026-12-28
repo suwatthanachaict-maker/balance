@@ -313,7 +313,7 @@ function applyMode() {
   @media (max-width:362px){.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:17px}.mt .v{font-size:15px}}
 
   /* slips, instalments, again, hidden amounts */
-  .slipbar{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-field);padding:8px 14px;font-size:13.5px;font-weight:600;margin:6px 0 0}.slipbar .chev{font-size:18px;line-height:1}
+  .slipbar{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-field);padding:8px 14px;font-size:13.5px;font-weight:600;margin:2px 0 0}#err:empty{min-height:8px}.slipbar .chev{font-size:18px;line-height:1}
   .btn.slim{padding:5px 12px;font-size:13px;flex:none}
   .planbox{border:1px solid var(--line);border-radius:var(--r-field);margin:10px 0 2px;padding:0 12px}.planhead{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:10px 0;font-size:14px;color:var(--ink)}
   .planhead .pv{margin-left:auto;color:var(--muted)}.planhead .chev{color:var(--faint);font-size:18px;line-height:1;transition:transform .2s ease}.planhead.open .chev{transform:rotate(90deg)}.planbody{padding-bottom:12px}
@@ -353,7 +353,6 @@ function applyMode() {
     </div>
     </div>
     <div id="stickSpace"></div>
-    <button class="slipbar" id="slipBar" type="button" aria-haspopup="dialog" style="display:none"><span id="slipBarMsg"></span><span class="chev">›</span></button>
     <div class="queue" id="queue"><span id="queueMsg"></span><button id="queueRetry">Retry</button></div>
 
     <div class="seg"><button id="segExp" class="on">Expense</button><button id="segInc">Income</button></div>
@@ -365,6 +364,7 @@ function applyMode() {
     <input class="field" id="note" placeholder="Note (optional)" autocomplete="off" maxlength="200">
     <div class="pad" id="pad"></div>
     <div class="err" id="err"></div>
+    <button class="slipbar" id="slipBar" type="button" aria-haspopup="dialog" style="display:none"><span id="slipBarMsg"></span><span class="chev">›</span></button>
     <div id="againBox" style="display:none"><h3>Again</h3><div class="again" id="again"></div></div>
 
     <h3 id="dayTitle">Today's entries</h3>
@@ -1693,7 +1693,7 @@ var BOOT = null;
     all = list.filter(function (x) { return x.ready && !x.same && x.day; });
     if (all.length > 1) slipBtn('Add ' + all.length, 'fill', function () { all.reduce(function (go, x) { return go.then(function () { return slipSend(x, slipPick(x), true); }); }, Promise.resolve()).then(function () { toast('Added ' + all.length + ' slips', true); }, function () {}); });
     slipBtn('Paste a slip', '', slipPaste);
-    if (MODE === 'pwa') slipBtn('Shortcut link', '', slipKey);
+    if (MODE === 'pwa') slipBtn('Shortcut link', '', function () { slipKey(); });
     slipBtn('Close', '', slipClose);
   }
   function slipPick(x) { return { as: x.as || 'expense', category: x.category || '', tag: x.tag || '', bill: x.bill || '', from: x.from || '', to: x.to || '', note: x.memo || (x.own || x.type === 'exchange' ? '' : x.name || ''), account: '' }; }
@@ -1751,8 +1751,14 @@ var BOOT = null;
     }, function () { $('slipErr').textContent = 'Allow Paste, then try again'; });
   }
   /* The Shortcut's own link. The key in it is made here; the sheet gets only its hash, and with it a slip can be added and nothing read. */
-  function slipKey() {
-    var link = getLink(), a = new Uint8Array(24), key = '';
+  function slipKey(sure) {
+    var link = getLink(), a = new Uint8Array(24), key = '', had = false;
+    try { had = !!localStorage.getItem('bs2027.slipkey'); } catch (e) { /* storage not available */ }
+    if (sure !== true) {   // a new link stops the one before, so it is never made by a stray tap
+      $('slipErr').textContent = ''; $('slipBody').innerHTML = ''; $('slipActs').innerHTML = ''; $('slipTitle').textContent = 'Shortcut link';
+      $('slipBody').appendChild(el('div', 'hint', had ? 'A link was made before. A new one replaces it, and the Shortcut needs the new one.' : 'For the iPhone Shortcut that sends slips here. It can only add slips and cannot read anything.'));
+      slipBtn(had ? 'Make a new link' : 'Make a link', 'fill', function () { slipKey(true); }); slipBtn('Back', '', function () { $('slipErr').textContent = ''; slipList(); }); return;
+    }
     if (!link || !window.crypto || !crypto.subtle) { $('slipErr').textContent = 'Not available on this phone'; return; }
     crypto.getRandomValues(a); a.forEach(function (n) { key += ('0' + n.toString(16)).slice(-2); });
     var url = link.u + '?slip=' + key, made = crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)).then(function (d) {
@@ -1760,8 +1766,9 @@ var BOOT = null;
       return act(call('setSlipKey', { hash: hash }), 'slipErr');
     });
     made.then(function () {
-      var box = $('slipBody'); box.innerHTML = ''; $('slipActs').innerHTML = ''; $('slipTitle').textContent = 'Shortcut link';
-      box.appendChild(el('div', 'hint', 'Paste it in the Shortcut. It can only add slips here. A new link replaces the one before.'));
+      try { localStorage.setItem('bs2027.slipkey', '1'); } catch (e) { /* storage not available */ }
+      var box = $('slipBody'); box.innerHTML = ''; $('slipActs').innerHTML = '';
+      box.appendChild(el('div', 'hint', 'Copy it now and paste it in the Shortcut. It is not shown again.'));
       var out = el('textarea', 'field'); out.readOnly = true; out.value = url; out.style.marginTop = '10px'; out.setAttribute('aria-label', 'Shortcut link'); box.appendChild(out);
       slipBtn('Copy', 'fill', function () { var ok = function () { toast('Copied', true); }, by = function () { out.focus(); out.select(); try { out.setSelectionRange(0, url.length); document.execCommand('copy'); ok(); } catch (e) { toast('Select the link and copy it', true); } }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, by); else by(); });
       slipBtn('Done', '', function () { slipList(); });
