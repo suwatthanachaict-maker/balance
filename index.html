@@ -1882,11 +1882,11 @@ var BOOT = null;
   $('slipFile').addEventListener('change', function () { var l = Array.prototype.slice.call(this.files || []); this.value = ''; slipPhotos(l.slice(0, 20)); });
   /* The Shortcut's own link. The key in it is made here; the sheet gets only its hash, and with it a slip can be added and nothing read. */
   function slipKey(sure) {
-    var link = getLink(), a = new Uint8Array(24), key = '', had = false;
+    var link = getLink(), a = new Uint8Array(24), key = '', had = false, ran = String((S.cfg || {}).slipRan || '').split(' ');
     try { had = !!localStorage.getItem('bs2027.slipkey'); } catch (e) { /* storage not available */ }
     if (sure !== true) {   // a new link stops the one before, so it is never made by a stray tap
       $('slipErr').textContent = ''; $('slipBody').innerHTML = ''; $('slipActs').innerHTML = ''; $('slipTitle').textContent = 'Shortcut link';
-      $('slipBody').appendChild(el('div', 'hint', had ? 'A link was made before. A new one replaces it, and the Shortcut needs the new one.' : 'For the iPhone Shortcut that sends slips here. It can only add slips and cannot read anything.'));
+      $('slipBody').appendChild(el('div', 'hint', had ? (ran[1] ? 'The Shortcut last ran ' + thDate(ran[0], true) + ' ' + ran[1] + '.' : 'The Shortcut has not run with this link yet.') + ' A new link replaces it, and the Shortcut needs the new one.' : 'For the iPhone Shortcut that sends slips here. It can only add slips and cannot read anything.'));
       slipBtn(had ? 'Make a new link' : 'Make a link', 'fill', function () { slipKey(true); }); slipBtn('Back', '', function () { $('slipErr').textContent = ''; slipList(); }); return;
     }
     if (!link || !window.crypto || !crypto.subtle) { $('slipErr').textContent = 'Not available on this phone'; return; }
