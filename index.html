@@ -2778,11 +2778,14 @@ var BOOT = null;
   // in dollars, on one scale: the largest at which the words of every row still have room. `small` is the same without words, for the card.
   var INK = null;
   function wide(t, size, bold) { if (!INK) INK = document.createElement('canvas').getContext('2d'); INK.font = (bold ? '600 ' : '400 ') + size + 'px ' + getComputedStyle(document.body).fontFamily; return INK.measureText(t).width; }
-  // Each stock keeps the colour it has under Holdings; the ones sold out take what is free. One colour through the whole year.
+  // The largest stocks of the year have a colour, the one they have under Holdings when they are there; the small ones are grey. One colour through the whole year.
+  function flowSize(s) { return Math.max(s.start + s.bought, s.sold + s.held); }
+  function flowLargest(stocks) { return stocks.slice().sort(function (a, b) { return flowSize(b) - flowSize(a); }); }
   function flowColours(stocks) {
-    var free = ['s1', 's2', 's3', 's4', 's5', 's6'], cls = {};
-    stocks.forEach(function (s) { var h = FLOW.hue[s.ticker]; if (free.indexOf(h) >= 0) { cls[s.ticker] = h; free.splice(free.indexOf(h), 1); } });
-    stocks.forEach(function (s) { if (!cls[s.ticker]) cls[s.ticker] = free.shift() || 'sx'; });
+    var free = ['s1', 's2', 's3', 's4', 's5', 's6'], cls = {}, big = flowLargest(stocks).slice(0, free.length);
+    big.forEach(function (s) { var h = FLOW.hue[s.ticker]; if (free.indexOf(h) >= 0) { cls[s.ticker] = h; free.splice(free.indexOf(h), 1); } });
+    big.forEach(function (s) { if (!cls[s.ticker]) cls[s.ticker] = free.shift(); });
+    stocks.forEach(function (s) { if (!cls[s.ticker]) cls[s.ticker] = 'sx'; });
     return cls;
   }
   function flowDraw(f, small) {
@@ -2798,7 +2801,7 @@ var BOOT = null;
       b.name = l.length > 1 ? l.length + ' others' : l[0].ticker; b.key = l.length > 1 ? '' : 'stock ' + l[0].ticker; b.into = b.start + b.bought; b.out = b.sold + b.held; b.v = Math.max(b.into, b.out);
       b.lines = [b.name, money(b.into), signed(b.profit)]; b.lab = small ? 0 : lab(b.lines) + 4; return b;
     };
-    var size = function (s) { return Math.max(s.start + s.bought, s.sold + s.held); }, bySize = all.slice().sort(function (a, b) { return size(b) - size(a); }), blocks = [], n;
+    var bySize = flowLargest(all), blocks = [], n;
     for (n = Math.min(all.length, 8); n > 0; n--) {
       var keep = n < all.length ? bySize.slice(0, n - 1) : all, rest = all.filter(function (s) { return keep.indexOf(s) < 0; });
       blocks = all.filter(function (s) { return keep.indexOf(s) >= 0; }).map(function (s) { return block([s]); }).concat(rest.length ? [block(rest)] : []);
@@ -2829,7 +2832,7 @@ var BOOT = null;
     }
 
     // --- how high each row is, and where it starts
-    var third = sent && unsent > 1, H = small ? { a: 5, ab: 9, b: 6, bc: 20, c: 8, cd: 20, d: 6, de: 18, e: 5 } : { a: third ? 47 : 34, ab: 38, b: f.changed > 0 ? 48 : 35, bc: 62, c: 54, cd: 72, d: 27, de: 64, e: 22 };
+    var third = sent && unsent > Math.max(1, f.sent / 100), H = small ? { a: 5, ab: 9, b: 6, bc: 20, c: 8, cd: 20, d: 6, de: 18, e: 5 } : { a: third ? 47 : 34, ab: 38, b: f.changed > 0 ? 48 : 35, bc: 62, c: 54, cd: 72, d: 27, de: 64, e: 22 };
     var above = IN.some(function (x) { return x.w < x.lab - 4 && x.key !== 'changed'; }), ya = 1, yb = sent ? ya + H.a + H.ab : small || !above ? 1 : 30, yc = IN.length ? yb + H.b + H.bc : yb, yd = yc + H.c + H.cd, ye = yd + H.d + H.de;
     var foot = small ? 1 : 14 + 13 * (Math.max.apply(null, OUT.map(function (x) { return x.lines.length; }).concat(1)) - 1) + 5, end = !IN.length ? ya + H.a + 2 : !blocks.length ? yb + H.b + 4 : OUT.length ? ye + H.e + foot : yd + H.d + (small ? 1 : 20);
     if (!blocks.length && OUT.length) { ye = yb + H.b + H.bc; end = ye + H.e + foot; }
