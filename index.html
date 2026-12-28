@@ -494,6 +494,10 @@ function applyMode() {
         <div class="actions"><a class="btn" id="ownerLink" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Open the sign-in page</a></div>
       </div>
     </div>
+    <div id="driveBox" class="card" style="display:none;padding:12px 14px;margin:8px 0">
+      <div class="hint" id="driveMsg" style="padding:0"></div>
+      <div class="actions"><a class="btn" id="driveLink" target="_blank" rel="noopener" style="text-decoration:none"></a></div>
+    </div>
 
     <details>
       <summary>Add a dividend or correct USD cash</summary>
@@ -1681,9 +1685,9 @@ var BOOT = null;
   (function () { var on = false; try { on = localStorage.getItem('bs2027.veil') === '1'; } catch (e) { /* storage not available */ } veil(on); })();
 
   /* ---------- Dime Save and dollars: what the bank's emails leave open ---------- */
-  /* Money that came into Dime Save from somewhere, dollars that could not be worked out, and documents of Dime that were left for a look. */
+  /* Money that came into Dime Save from somewhere, exchanges whose slip has not come, and documents of Dime that were left for a look. */
   function cashWait() {
-    var c = S.cfg, l = (c.pendingUsd || []).slice();
+    var c = S.cfg, l = (c.slipsMissing || []).concat(c.pendingUsd || []);
     if (MODE === 'pwa' && c.docsLeft > 0) l.push({ docs: c.docsLeft });
     return l;
   }
@@ -1699,14 +1703,27 @@ var BOOT = null;
       var go = getLink() && getLink().o ? el('a', 'btn fill', 'Look at it') : null; if (go) { go.href = getLink().o; go.target = '_blank'; go.rel = 'noopener'; go.style.textDecoration = 'none'; picks.appendChild(go); row.appendChild(picks); }
       return row;
     }
+    if (r.kind) {   // nothing is worked out for a slip that is missing: it is read, or typed in
+      var day = thDate(r.date, true);
+      if (r.kind === 'div') {
+        head('Dividend', 'Dime\'s statement of ' + day + ', $' + fmt2(r.gross) + ' before tax');
+        var got = el('input', 'mini'); got.inputMode = 'decimal'; got.placeholder = 'USD'; got.setAttribute('aria-label', 'USD received'); got.value = fmt2(r.usd); sale.appendChild(got);
+        btn(sale, 'Add', ' fill', function () { var v = Number(String(got.value).replace(/,/g, '')); if (!(v > 0)) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first', true); return; } send('addCashflow', { id: uid(), type: 'Dividend (USD)', date: r.date, usd: v, note: 'Dime\'s statement', stateDate: S.date }, 'Dividend $' + fmt2(v)); });
+        row.appendChild(sale); return row;
+      }
+      head('THB to USD', 'Slip missing. ' + (r.kind === 'end' ? '$' + fmt2(r.usd) + ' more on Dime\'s statement of ' + day : 'At least $' + fmt2(r.usd) + (r.kind === 'sold' ? ' sold on ' : ' spent on ') + day));
+      if (MODE === 'pwa') btn(picks, 'Choose photo', ' fill', function () { $('slipFile').click(); });
+      if (a && a.cashoutTo) btn(picks, 'Type it in', MODE === 'pwa' ? '' : ' fill', function () { slipClose(); trOpen(a.cashoutTo, a.usd); });
+      row.appendChild(picks); return row;
+    }
     var maybe = r.type === 'Bank deposit (to confirm)', inYear = String(r.date).slice(0, 4) === String(c.year);
-    var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount'); if (r.guess) inp.value = fmt2(r.guess); sale.appendChild(inp);
+    var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount'); sale.appendChild(inp);
     btn(sale, 'Set', ' fill', function () {
       var v = Number(String(inp.value).replace(/,/g, ''));
       if (inp.value === '' || isNaN(v) || v < 0) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first', true); return; }
       send('setCashflowUsd', { row: r.row, usd: v, date: S.date });
     });
-    if (!maybe) { head(r.type === 'Opening USD cash' ? 'Opening USD cash' : 'USD to THB', thDate(r.date, true), r.thb ? b2(r.thb) : ''); row.appendChild(sale); return row; }
+    if (!maybe) { head(r.type === 'Opening USD cash' ? 'Opening USD cash' : 'USD to THB', thDate(r.date, true) + (r.type === 'Opening USD cash' ? '' : ' · slip missing'), r.thb ? b2(r.thb) : ''); row.appendChild(sale); return row; }
     // The email does not say who sent it: the main account in one tap, anything else behind Other.
     head('Into Dime Save', thDate(r.date, true), b2(r.thb || 0)); more.style.display = 'none'; sale.style.display = 'none';
     var from = function (n) { return function () { send('addTransfer', { id: uid(), date: r.date, from: n, to: a.cashoutTo, amount: r.thb, stateDate: S.date }, 'Transferred ' + b2(r.thb)); }; };
@@ -1910,28 +1927,37 @@ var BOOT = null;
       return step(0);
     }).then(function () { return english ? w.reinitialize(['tha', 'eng']) : null; }).then(function () { pic.done(); return texts.length ? { texts: texts, qr: qr } : null; }, function (e) { if (pic) pic.done(); throw e; });
   }
+  /* The slip of an exchange is a paper worth keeping: its picture goes to the sheet, and from there into Drive. No other slip's does. */
+  function keepPicture(id, file) {
+    return picture(file).then(function (p) {
+      var w = Math.min(1080, p.img.naturalWidth), h = Math.round(p.img.naturalHeight * w / p.img.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(p.img, 0, 0, w, h); var u = cv.toDataURL('image/jpeg', 0.8); cv.width = cv.height = 0; p.done();
+      return call('keepSlip', { slip: id, photo: u.slice(u.indexOf(',') + 1) });
+    });
+  }
   function slipPhotos(files) {
-    var n = files.length, i = 0, got = { fresh: 0, own: 0, again: 0, bad: 0, none: 0 }, sent = Promise.resolve(), fail = '', late = false;
+    var n = files.length, i = 0, got = { added: 0, fresh: 0, own: 0, again: 0, bad: 0, none: 0 }, sent = Promise.resolve(), fail = '', late = false;
     if (!n || READING) return;
     slipOpen();
     var say = function (t) { READING = t; paintSlips(); };
     var free = function () { return !S.busy && !S.editing && !S.editBills && !S.editBudget && !document.querySelector('.scrim.on:not(#slipScrim)'); };
-    var send = function (r) {   // while the next picture is read, this one goes to the sheet
+    var send = function (r, f) {   // while the next picture is read, this one goes to the sheet
       var day = S.date, acts = S.acts;
       return call('readSlip', { photo: r, stateDate: day }).then(function (st) {
-        var x = st.slipRead || {}; delete st.slipRead; got[!x.found ? 'none' : !x.fresh ? 'again' : x.unread ? 'bad' : x.own ? 'own' : 'fresh']++;
+        var x = st.slipRead || {}; delete st.slipRead; got[!x.found ? 'none' : !x.fresh ? 'again' : x.unread ? 'bad' : x.added ? 'added' : x.own ? 'own' : 'fresh']++;
         if (free() && S.date === day && S.acts === acts) apply(st); else late = true;   // something else was done in the meantime
+        return x.keep ? keepPicture(x.id, f) : null;
       }).catch(function (e) { fail = errText(e); });
     };
     var next = function () {
       if (i >= n) return null;
       var f = files[i++]; say('Reading ' + i + ' of ' + n + '…' + (readerHere() ? '' : ' The first time also gets the reader (8 MB).'));
-      return within(readPicture(f), 180000, 'That picture took too long to read').then(function (r) { if (r) sent = sent.then(function () { return send(r); }); else got.none++; }, function (e) { fail = errText(e); if (!READER) i = n; else readerEnd(); }).then(next);
+      return within(readPicture(f), 180000, 'That picture took too long to read').then(function (r) { if (r) sent = sent.then(function () { return send(r, f); }); else got.none++; }, function (e) { fail = errText(e); if (!READER) i = n; else readerEnd(); }).then(next);
     };
     Promise.resolve(next()).then(function () { readerEnd(); say('Saving…'); return sent; }).then(function () {
       var s = function (k, a, b) { return k ? k + ' ' + (k === 1 ? a : b || a) : ''; };
       say(''); if (late) { S.at = 0; if (free()) load(S.date); }
-      var done = [s(got.fresh, 'to confirm'), s(got.own, 'between your accounts'), s(got.again, 'read before'), s(got.bad, 'not readable'), s(got.none, 'is not a slip', 'are not slips')].filter(function (t) { return t; }).join(', ');
+      var done = [s(got.added, 'added'), s(got.fresh, 'to confirm'), s(got.own, 'between your accounts'), s(got.again, 'read before'), s(got.bad, 'not readable'), s(got.none, 'is not a slip', 'are not slips')].filter(function (t) { return t; }).join(', ');
       if (fail && $('slipScrim').className === 'scrim on') $('slipErr').textContent = fail;
       if (done || fail) toast(done || fail, true);
     });
@@ -2710,19 +2736,22 @@ var BOOT = null;
     var TH = { 'Cash out to bank': 'Cash-out', 'Top up (THB to USD)': 'Top-up', 'Dividend (USD)': 'Dividend', 'Other USD adjustment': 'Adjustment', 'Opening USD cash': 'Opening cash', 'Bank deposit (to confirm)': 'Deposit?' };
     c.cashflows.forEach(function (r) {
       var row = el('div', 'row tap'), g = el('div', 'grow');
-      g.appendChild(el('div', 't', TH[r.type] || r.type)); g.appendChild(el('div', 's', thDate(r.date, true) + (r.account ? ' · ' + r.account : '') + (r.note && r.note !== 'Added in the app' ? ' · ' + r.note.replace(/^(Worked out) from.*/, '$1') : '')));   // from what is said when the row is opened
-      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd == null ? '' : usd(r.usd)) + (r.thb == null ? '' : (r.usd == null ? '' : ' · ') + (r.auto ? '≈' : '') + '฿' + fmt(r.thb, 2)))); row.appendChild(el('span', 'chev', '›'));
+      g.appendChild(el('div', 't', TH[r.type] || r.type)); g.appendChild(el('div', 's', thDate(r.date, true) + (r.note && r.note !== 'Added in the app' ? ' · ' + r.note : r.account ? ' · ' + r.account : '')));
+      row.appendChild(g); row.appendChild(el('div', 'r', (r.usd == null ? '' : usd(r.usd)) + (r.thb == null ? '' : (r.usd == null ? '' : ' · ') + '฿' + fmt(r.thb, 2)))); row.appendChild(el('span', 'chev', '›'));
       tappable(row, (TH[r.type] || r.type) + ' ' + thDate(r.date, true), function () {
-        infoOpen(TH[r.type] || r.type, [['Date', thDate(r.date)], ['USD', r.usd == null ? 'Not entered' : usd(r.usd)], ['THB', r.thb == null ? '–' : (r.auto ? '≈' : '') + '฿' + fmt(r.thb, 2)],
+        infoOpen(TH[r.type] || r.type, [['Date', thDate(r.date)], ['USD', r.usd == null ? 'Not entered' : usd(r.usd)], ['THB', r.thb == null ? '–' : '฿' + fmt(r.thb, 2)],
           ['Rate', r.usd && r.thb ? fmt(r.thb / r.usd, 4) + ' THB per USD' : '–'], ['Bank account', r.account || '–'], ['Note', r.note || '–'],
-          ['Source', r.mine ? 'Added in the app' : r.auto ? 'Worked out by the app' : 'Read from a bank email']], r.mine ? function () { return call('removeCashflow', { sid: r.sid, stateDate: S.date }); } : null,
-          r.mine ? '' : r.auto ? (r.thb == null ? '' : 'Dime sends no email for this. A receipt or Convert takes its place.') : 'From an email, so it cannot be deleted here.');
+          ['Source', /^Dime slip/.test(r.note) ? 'Dime\'s slip' : r.mine ? 'Added in the app' : r.auto ? 'Dime\'s statement' : 'Read from a bank email']], r.mine ? function () { return call('removeCashflow', { sid: r.sid, stateDate: S.date }); } : null,
+          r.mine ? '' : r.auto ? 'From the statement, so it cannot be deleted here.' : 'From an email, so it cannot be deleted here.');
       });
       cf.appendChild(row);
     });
     $('dimeDocs').style.display = MODE === 'pwa' ? 'none' : '';
     $('dimeLink').style.display = MODE === 'pwa' && getLink() && getLink().o ? '' : 'none';
     if (MODE === 'pwa' && getLink() && getLink().o) $('ownerLink').href = getLink().o;
+    $('driveBox').style.display = c.driveUrl || c.filesUrl ? '' : 'none';
+    $('driveMsg').textContent = c.driveUrl ? 'Trade notes, statements and exchange slips are kept in Drive.' : 'Trade notes, statements and exchange slips can be kept in Drive. Google asks once.';
+    $('driveLink').textContent = c.driveUrl ? 'Open in Drive' : 'Turn on'; $('driveLink').className = 'btn' + (c.driveUrl ? '' : ' fill'); $('driveLink').style.color = c.driveUrl ? 'inherit' : ''; $('driveLink').href = c.driveUrl || c.filesUrl || '#';
     $('pairOwner').style.display = MODE === 'gas' && c.appReady ? '' : 'none';
     if (c.appUrl) { $('appLink').href = c.appUrl; $('appLink').style.display = ''; }
     $('pwBox').style.display = c.hasPdfPassword ? 'none' : '';
