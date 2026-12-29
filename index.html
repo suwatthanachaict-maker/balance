@@ -2486,10 +2486,10 @@ var BOOT = null;
   }
   /* What an account is short of, put down in one tap as a transfer from the main account; the money itself is moved in the bank app, and its slip is
      then matched with this. What the main account has paid for it already is settled without a transfer. When a slip into this account waits, that is
-     the transfer. Any other amount goes through Transfer money. */
+     the transfer. Any other amount goes through Transfer money, which opens with this account and what it is short of filled in. */
+  function slipInto(name) { return (S.cfg.slips || []).filter(function (s) { return s.own && s.type === 'transfer' && s.to === name && s.from && s.ready && !s.same && s.day; })[0]; }
   function topUp(x) {
-    var c = S.cfg, q = x.short, box = el('div', 'picks'), b = el('button', 'btn fill');
-    var slip = (c.slips || []).filter(function (s) { return s.own && s.type === 'transfer' && s.to === x.name && s.from && s.ready && !s.same && s.day; })[0];
+    var c = S.cfg, q = x.short, box = el('div', 'picks'), b = el('button', 'btn fill'), slip = slipInto(x.name);
     var from = slip ? slip.from : q.from, amt = slip ? slip.amount : q.move > 0.005 ? q.move : q.settle, moves = slip || q.move > 0.005;
     b.type = 'button'; b.appendChild(document.createTextNode(moves ? 'Transfer ' : 'Settle ')); b.appendChild(el('span', 'hid', b2(amt))); b.appendChild(document.createTextNode((moves ? ' from ' : ' with ') + from));
     b.addEventListener('click', function (ev) {
@@ -2586,7 +2586,8 @@ var BOOT = null;
     act(call('setCreditLimit', send), 'limErr')
       .then(function (st) { limClose(); apply(st); toast('Saved', true); }, function () {});
   });
-  function trOpen(from, to) {
+  var TR_SUG = '';   // the amount that was filled in when the page opened, as long as it belongs to the two accounts shown
+  function trOpen(from, to, amt) {
     var a = S.cfg && S.cfg.accounts; if (!a) return;
     var names = a.list.map(function (x) { return x.name; }).concat([a.usd]);
     [['trFrom', from || a.incomeTo], ['trTo', to || '']].forEach(function (x) {
@@ -2595,7 +2596,8 @@ var BOOT = null;
       names.forEach(function (n) { var o = el('option', '', n); o.value = n; sel.appendChild(o); });
       sel.value = x[1];
     });
-    $('trAmt').value = ''; $('trUsd').value = ''; $('trNote').value = ''; $('trErr').textContent = '';
+    TR_SUG = amt > 0.004 ? fmt(amt, 2) : '';
+    $('trAmt').value = TR_SUG; $('trUsd').value = ''; $('trNote').value = ''; $('trErr').textContent = '';
     $('trDate').min = S.cfg.year + '-01-01'; $('trDate').max = S.cfg.year + '-12-31';
     setDate('trDate', S.cfg.inYear ? S.date : ''); trPaint();
     $('trScrim').className = 'scrim on';
@@ -2613,11 +2615,17 @@ var BOOT = null;
     [[f, tv], [t, fv]].forEach(function (x) {
       if (x[1] === '' && !x[0].querySelector('option[value=""]')) { var o = el('option', '', 'Choose'); o.value = ''; x[0].insertBefore(o, x[0].firstChild); }
       x[0].value = x[1];
-    }); $('trErr').textContent = ''; trPaint();
+    }); $('trErr').textContent = ''; trOther();
   });
+  /* Other accounts than the page opened with: the amount filled in was not meant for them. One typed in stays. */
+  function trOther() { if (TR_SUG && $('trAmt').value === TR_SUG) $('trAmt').value = ''; TR_SUG = ''; trPaint(); }
   function trClose() { $('trScrim').className = 'scrim'; }
-  $('trFrom').addEventListener('change', trPaint); $('trTo').addEventListener('change', trPaint);
-  $('trOpen').addEventListener('click', function () { trOpen(); });
+  $('trFrom').addEventListener('change', trOther); $('trTo').addEventListener('change', trOther);
+  $('trAmt').addEventListener('focus', function () { var i = this; if (TR_SUG && i.value === TR_SUG) setTimeout(function () { try { i.setSelectionRange(0, i.value.length); } catch (e) { /* the caret stays where it was put */ } }, 0); });   // typing replaces it
+  $('trOpen').addEventListener('click', function () {
+    var a = S.cfg && S.cfg.accounts, x = a && a.list.filter(function (q) { return q.short && q.short.count - q.short.settle > 0.004 && !slipInto(q.name); })[0];
+    if (x) trOpen(x.short.from, x.name, x.short.count - x.short.settle); else trOpen();
+  });
   $('trCancel').addEventListener('click', trClose);
   $('trScrim').addEventListener('click', function (ev) { if (ev.target === $('trScrim')) trClose(); });
   $('pfDeposit').addEventListener('click', function () { var a = S.cfg && S.cfg.accounts; if (a) trOpen(a.incomeTo, a.cashoutTo); });
@@ -2629,7 +2637,8 @@ var BOOT = null;
     var bad = !f || !t ? 'Pick the two accounts' : (f === t ? 'Pick two different accounts' : (!(amt > 0) ? 'Enter the amount in baht' : (fx && !(u > 0) ? 'Enter the amount in USD' : (!$('trDate').value ? 'Pick a date' : ''))));
     if (bad) { $('trErr').textContent = bad; return; }
     $('trErr').textContent = '';
-    act(call('addTransfer', { id: uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date }), 'trErr')
+    // Left as it was filled in, it stands for what will be moved: a slip of another amount takes its place, as with the button on the account.
+    act(call('addTransfer', { id: (TR_SUG && $('trAmt').value === TR_SUG ? 'tap-' : '') + uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date }), 'trErr')
       .then(function (st) { trClose(); apply(st); toast((fx ? 'Converted ' : 'Transferred ') + b2(amt), true); }, function () {});
   });
   var SERIES = 4;   // stock colours in a fixed order; stocks past the fourth share one neutral, the two kinds of cash have their own
