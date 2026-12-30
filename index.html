@@ -382,7 +382,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 @keyframes fromR{from{transform:translateX(34px);opacity:.25}}@keyframes fromL{from{transform:translateX(-34px);opacity:.25}}.view.fromR{animation:fromR .2s ease-out}.view.fromL{animation:fromL .2s ease-out}
 @media (prefers-reduced-motion:reduce){.view.fromR,.view.fromL{animation:none}.tabs,.chev.turn{transition:none}}
 @media (max-width:362px){.stat .l{font-size:10.5px}.tab{font-size:9px;letter-spacing:-.2px}.tab.find{width:40px;height:40px}.tabs{gap:6px;padding-left:8px;padding-right:8px}.w3{gap:6px}.w3 .w{padding:9px 8px}.w3 .v{font-size:13px}.w3 .v.long{font-size:11.5px}.w3 .v.longer{font-size:10px}.stat .x{font-size:10px}.bt{grid-template-columns:minmax(0,1fr) auto 74px;column-gap:7px}.units button{font-size:11px}.rate{grid-template-columns:72px minmax(0,1fr)}}
-.stat.span{grid-column:1/-1}.fact .left{text-align:left;flex:1}
+.stat.span{grid-column:1/-1}.fact .left{text-align:left;flex:1}.steps .fact .k{width:10px}
 .msum:empty::after{content:none!important}
 .dg.day.open>.row .s{display:none}   /* what a category's one entry was stands with the entry once it is open */
 .bp .err:empty{display:none}
@@ -2676,10 +2676,15 @@ var BOOT = null;
     var m = AH.d && AH.d.months[AH.i]; if (!m) return; var o = { month: m.ym, ahead: true }, send = function (v) { return billSend(o, 'income', { amount: v }); };
     taxAmt({ title: 'Income expected in ' + mon(m.ym), label: 'Amount (THB)', value: m.income || '', hint: 'It also counts for the months after, until another amount is typed there.', clear: m.typed, blank: true, send: send });
   });
+  // The notice of bills due today and tomorrow. It comes from the Shortcut that reads the slips, so as long as that runs there is nothing to set up.
   $('billBell').addEventListener('click', function () {
-    var box = el('div', 'steps'); [['In Shortcuts, open Automation and tap +'], ['Pick Time of Day: 09:00, Daily, Run Immediately'], ['Pick the shortcut Balance slips']].forEach(function (t, i) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', String(i + 1))); r.appendChild(el('span', 'v left', t[0])); box.appendChild(r); });
-    infoOpen('Reminders on the iPhone', [], null, 'A notification names the bills due that day and the day after.', box);
-    $('infoBody').appendChild(el('div', 'hint', 'Without this automation it comes with the first bank app closed after 08:00.'));
+    var c = S.cfg, t = c.today, ran = String(c.slipRan || '').split(' '), on = ran[1] && (parse(t) - parse(ran[0])) / 864e5 <= 3.5, box = el('div', 'steps');
+    var open = c.bills.filter(function (b) { return !b.paid && b.amount > 0 && b.due >= t; }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; }), due = open.length ? open[0].due : '', eve = due ? parse(due) : null;
+    if (eve) eve.setDate(eve.getDate() - 1);
+    var facts = [['Now', on ? 'On, nothing to set up' : ran[1] ? 'Shortcut last ran ' + thDate(ran[0], true) : 'Needs the Shortcut from Slips'], ['Comes', 'When a bank app is closed, the first time after 08:00'], ['Names', 'Bills due that day and the next']];
+    if (due) facts.push(['Next', thDate(due === t ? t : ymd(eve), true) + ': ' + open.filter(function (b) { return b.due === due; }).map(function (b) { return b.name; }).join(', ') + (due === t ? ', due today' : ', due tomorrow')]);
+    ['Automation, then +', 'Time of Day: 09:00, Daily', 'Run Immediately, then Next. The iPhone runs it by itself and does not ask.', 'Balance slips'].forEach(function (x, i) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', String(i + 1))); r.appendChild(el('span', 'v left', x)); box.appendChild(r); });
+    infoOpen('Bill reminders', facts, null, 'Optional, for a set time as well. In the app Shortcuts on the iPhone:', box);
   });
 
   // The month's bills by what they are for, and all of them against the income that came in this month.
