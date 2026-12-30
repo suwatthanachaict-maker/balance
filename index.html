@@ -3198,7 +3198,8 @@ var BOOT = null;
         row.className = 'row tap'; row.setAttribute('role', 'button'); row.tabIndex = 0;
         if (x.short) { row.className += ' wraps'; row.appendChild(topUp(x)); }
         row.addEventListener('click', function () {
-          taxAmt({ title: x.name, label: 'Balance ' + day + ' (THB)', value: x.balance, hint: 'As the bank shows it. What is already recorded stays as it is.',
+          var open = (c.slips || []).length;   // confirmed after the balance was typed, a slip would come on top of it
+          taxAmt({ title: x.name, label: 'Balance ' + day + ' (THB)', value: x.balance, hint: 'As the bank shows it. ' + (open ? 'Confirm the ' + (open > 1 ? open + ' waiting slips first, or they change' : 'waiting slip first, or it changes') + ' this balance again.' : 'What is already recorded stays as it is.'),
             send: function (v) { return act(call('setBalance', { account: x.name, balance: v, stateDate: S.date }), 'taErr').then(apply); } });
         });
       });
