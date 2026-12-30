@@ -327,14 +327,10 @@ function applyMode() {
   #limPlans .row:has(+.planmore+details),#limPlans .planmore:has(+details){border-bottom:0}#limPlans details{padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);border-radius:0}
   .again{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.again::-webkit-scrollbar{display:none}.again .chip{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.again .chip:active{background:var(--key-down)}
   .hero .stat,.hero .stats{position:relative}.eye{position:absolute;top:0;left:calc(50% - 44px);border:0;background:none;color:var(--hero-sub);width:40px;height:34px;display:grid;place-items:center;padding:0}.eye svg.i{width:16px;height:16px}
-  /* Amounts out of sight: dots in place of the figure, always as many, so nothing tells how large it is. What is opened up shows its figures, and so does every
-     dialog. Where the dots stand and which colour they have is said by the figure itself. */
-  .stat .v,.trio .v,.thead .v,.thead .s,.taxsub,.w3 .v{--vl:0;--vr:auto}.mt .v,.hid{--vl:0;--vr:0;--va:center}.hid{--vs:1em;--vt:.5px}.btop span:last-child{--vr:14px}
-  .stat .v,.taxsub,.w3 .v,.hero .hid{--vc:#fff}.stat.warn .v,.stat.warn .hid{--vc:#C2362B}
-  .veil .wrap :is(.stat .v,.row .r,.btop span:last-child,.trio .v,.mt .v,.lv,.totline span:last-child,.thead .v,.thead .s,.thead .r,.tfoot .sp,.msum,.ck .n,.taxsub,.owebar .amt,.fsum .amt,.hid,.w3 .v):not(.dls *):not(.bp *){position:relative;color:transparent!important;-webkit-text-fill-color:transparent;-webkit-user-select:none;user-select:none}
-  .veil .wrap :is(.stat .v,.row .r,.btop span:last-child,.trio .v,.mt .v,.lv,.totline span:last-child,.thead .v,.thead .s,.thead .r,.tfoot .sp,.msum,.ck .n,.taxsub,.owebar .amt,.fsum .amt,.hid,.w3 .v):not(.dls *):not(.bp *) :not(.chev){color:transparent!important;-webkit-text-fill-color:transparent}
-  .veil .wrap :is(.stat .v,.row .r,.btop span:last-child,.trio .v,.mt .v,.lv,.totline span:last-child,.thead .v,.thead .s,.thead .r,.tfoot .sp,.msum,.ck .n,.taxsub,.owebar .amt,.fsum .amt,.hid,.w3 .v):not(.dls *):not(.bp *)::after{content:'\2022\2022\2022\2022';position:absolute;top:0;left:var(--vl,auto);right:var(--vr,0);text-align:var(--va,right);color:var(--muted);-webkit-text-fill-color:var(--vc,currentColor);font-size:var(--vs,max(1em,13px));letter-spacing:var(--vt,1px);font-weight:700;white-space:nowrap}
-  .veil .wrap .hid:not(.dls *):not(.bp *){display:inline-block;width:2.9em;overflow:hidden;vertical-align:bottom;white-space:nowrap}
+  /* Amounts out of sight: blurred until the eye, or a figure in the blue header, is tapped. The blur grows with the size of the figure, so none can be read.
+     What is opened up shows its figures, and so does every dialog. Safari does not blur text inside a drawing, so there the figure is left out. */
+  .veil .wrap :is(.stat .v,.row .r,.btop .fig,.trio .v,.mt .v,.lv,.totline span:last-child,.thead .v,.thead .s,.thead .r,.tfoot .sp,.msum,.ck .n,.taxsub,.owebar .amt,.fsum .amt,.hid,.w3 .v):not(.dls *):not(.bp *){filter:blur(min(.46em,7px));-webkit-user-select:none;user-select:none}
+  .veil .wrap .hid:not(.dls *):not(.bp *){display:inline-block}
   .veil .wrap :is(.donut text,.flow .fv,.yflow .fm,.yflow .amt,.clab.amt){fill:transparent!important;stroke:none}
 .under{padding-left:14px}.chev.down{display:inline-block;transform:rotate(90deg)}#slipBody .hint{padding-left:0;padding-right:0}#slipBody .link{display:block;margin-top:6px}
 .slipbar.quiet{background:none;color:var(--muted);font-weight:500;border:1px solid var(--line)}.slipbar>span:first-child{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slipbar .go{flex:none;color:var(--accent);margin:0 6px 0 10px}@media (max-width:362px){.slipbar .go{display:none}}.others{flex-basis:100%;display:flex;gap:18px;margin-top:2px}.others .link{font-size:13px}
@@ -1564,7 +1560,7 @@ var BOOT = null;
         var pct = b.budget ? Math.min(100, b.spent / b.budget * 100) : (b.spent > 0 ? 100 : 0);
         var col = b.spent > b.budget ? 'var(--neg)' : (pct > 80 ? 'var(--warn)' : 'var(--accent)');
         r = el('div'); r.style.padding = '8px 0'; r.style.borderBottom = '1px solid var(--line)';
-        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : '') + (b.credit ? ' · credit' : ''))); var fig = el('span', '', '฿' + fmt2(b.spent) + ' / ' + fmt2(b.budget)); top.appendChild(fig);
+        var top = el('div', 'btop'); top.appendChild(el('span', '', b.group + (b.custom ? ' *' : '') + (b.credit ? ' · credit' : ''))); var fig = el('span'); fig.appendChild(el('span', 'fig', '฿' + fmt2(b.spent) + ' / ' + fmt2(b.budget))); top.appendChild(fig);
         if (c.month.items) { r.className = 'btap'; fig.appendChild(el('span', 'chev', '›')); tappable(r, b.group + ', ' + b2(b.spent) + ' of ' + b2(b.budget), function () { budgetDetail(b); }); }
         var bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; fill.style.background = col; bar.appendChild(fill);
         r.appendChild(top); r.appendChild(bar);
