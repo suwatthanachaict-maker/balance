@@ -1611,7 +1611,9 @@ var BOOT = null;
   function payPaint() {
     var box = $('payList'), cat = PAY.cat, now = payFor(cat), w = whatFor(cat), lines = payLines(cat), first = PAY.step === 'line'; box.innerHTML = '';
     $('payTitle').textContent = first ? 'Paid with' : now; $('paySub').textContent = first || !acctOf(now) ? '' : usedLine(acctOf(now));
-    $('payBack').style.display = !first && lines.length > 1 ? '' : 'none';
+    var done = !first && !!tagOf(cat);   // what is picked here counts at once: this button only closes, and says so
+    $('payBack').style.display = !first && lines.length > 1 ? '' : 'none'; $('payBack').style.order = done ? 1 : 0;
+    $('payCancel').textContent = first ? 'Cancel' : done ? 'Done' : 'Close'; $('payCancel').className = 'btn' + (done ? ' fill' : '');
     if (first) {
       [['Pay later', 'Credit'], ['Credit cards', 'Card']].forEach(function (k) {
         var h = el('div', 'paygrp'); h.appendChild(el('span', '', k[0]));
