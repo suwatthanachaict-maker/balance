@@ -319,13 +319,13 @@ function applyMode() {
   /* slips, instalments, again, hidden amounts */
   .slipbar{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-field);padding:8px 14px;font-size:13.5px;font-weight:600;margin:2px 0 0}#err:empty{min-height:8px}.slipbar .chev{font-size:18px;line-height:1}
   .btn.slim{padding:5px 12px;font-size:13px;flex:none}
-  .planbox{border:1px solid var(--line);border-radius:var(--r-field);margin:10px 0 2px;padding:0 12px}.planhead{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:10px 0;font-size:14px;color:var(--ink)}
-  .planhead .pv{margin-left:auto;color:var(--muted)}.planhead .chev{color:var(--faint);font-size:18px;line-height:1;transition:transform .2s ease}.planhead.open .chev{transform:rotate(90deg)}.planbody{padding-bottom:12px}
-  .tags.what.four{grid-template-columns:repeat(4,1fr)}#limPlans .row:has(+details){border-bottom:0}#limPlans details{padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);border-radius:0}
+  .planmore{padding:2px 0 14px;border-bottom:1px solid var(--line)}.planlb{font-size:12px;color:var(--muted);margin:10px 0 0}.plansay{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;margin:6px 0 0}.plansay.neg{color:var(--neg)}
+  .planeach{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 0;font-size:13px;color:var(--muted)}.planeach .mini{width:104px}
+  .tags.what.five{grid-template-columns:repeat(4,1fr) 1.35fr;margin-top:5px}.tag.own{width:100%;min-width:0;outline:none;font-weight:400;appearance:none;-webkit-appearance:none}.tag.own::placeholder{color:var(--muted);font-size:13px;opacity:1}.tag.own:focus{border-color:var(--accent-2)}.tag.own.on{font-weight:600}.tag.own.on::placeholder{color:var(--on-accent)}
+  #limPlans .row:has(+.planmore+details),#limPlans .planmore:has(+details){border-bottom:0}#limPlans details{padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);border-radius:0}
   .again{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.again::-webkit-scrollbar{display:none}.again .chip{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.again .chip:active{background:var(--key-down)}
   .hero .stat{position:relative}.eye{position:absolute;top:0;right:0;border:0;background:none;color:var(--hero-sub);width:40px;height:34px;display:grid;place-items:center;padding:0}.eye svg.i{width:16px;height:16px}.stat.warn .eye{color:#C2362B}
-  .veil .stat .v,.veil .hero .sub,.veil .minisum,.veil .row .r,.veil .chip b,.veil .btop span:last-child,.veil .trio .v,.veil .mt .v,.veil .donut text,.veil .lv,.veil .mini,.veil .totline span:last-child,.veil .flow .fv,.veil .fact .v,.veil .paid,.veil .thead .v,.veil .thead .s,.veil .yflow .fm,.veil .yflow .amt,.veil #flowRows .s,.veil .thead .r,.veil .tfoot .sp,.veil #budgetSum,.veil #kindSum,.veil #acCreditList .s,.veil #acCardList .s,.veil .s.short,.veil .taxsub,.veil .clab,.veil .planhead .pv,.veil #limPlans .s,.veil #trList .r{filter:blur(7px)}
-  @media (prefers-reduced-motion:reduce){.planhead .chev{transition:none}}
+  .veil .stat .v,.veil .hero .sub,.veil .minisum,.veil .row .r,.veil .chip b,.veil .btop span:last-child,.veil .trio .v,.veil .mt .v,.veil .donut text,.veil .lv,.veil .mini,.veil .totline span:last-child,.veil .flow .fv,.veil .fact .v,.veil .paid,.veil .thead .v,.veil .thead .s,.veil .yflow .fm,.veil .yflow .amt,.veil #flowRows .s,.veil .thead .r,.veil .tfoot .sp,.veil #budgetSum,.veil #kindSum,.veil #acCreditList .s,.veil #acCardList .s,.veil .s.short,.veil .taxsub,.veil .clab,.veil .plansay,.veil #paySub,.veil #payList .s,.veil #limPlans .s,.veil #trList .r{filter:blur(7px)}
 .under{padding-left:14px}.chev.down{display:inline-block;transform:rotate(90deg)}#slipBody .hint{padding-left:0;padding-right:0}#slipBody .link{display:block;margin-top:6px}
 .slipbar.quiet{background:none;color:var(--muted);font-weight:500;border:1px solid var(--line)}.others{flex-basis:100%;display:flex;gap:18px;margin-top:2px}.others .link{font-size:13px}
 .hint.flat{padding:9px 0 2px}.row.wraps{flex-wrap:wrap}.picks{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.picks .btn{padding:8px 13px;font-size:13px;margin:0}.picks .s{font-size:12px;color:var(--muted)}
@@ -677,7 +677,9 @@ function applyMode() {
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="actTitle">
     <div class="sheetttl" id="actTitle"></div>
     <div class="hint" id="actSub" style="padding:0;margin:4px 0 14px"></div>
-    <div class="actions"><button class="btn fill" id="actEdit" type="button">Edit</button><button class="btn danger" id="actDel" type="button">Delete</button><button class="btn" id="actCancel" type="button">Cancel</button></div>
+    <div id="actPlan"></div>
+    <div class="err" id="actErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="actSave" type="button">Save</button><button class="btn fill" id="actEdit" type="button">Edit</button><button class="btn danger" id="actDel" type="button">Delete</button><button class="btn" id="actCancel" type="button">Cancel</button></div>
   </div>
 </div>
 <div class="scrim" id="taScrim">
@@ -1608,7 +1610,7 @@ var BOOT = null;
   }
   function payPaint() {
     var box = $('payList'), cat = PAY.cat, now = payFor(cat), w = whatFor(cat), lines = payLines(cat), first = PAY.step === 'line'; box.innerHTML = '';
-    $('payTitle').textContent = first ? 'Paid with' : 'What was it?'; $('paySub').textContent = first ? '' : now;
+    $('payTitle').textContent = first ? 'Paid with' : now; $('paySub').textContent = first || !acctOf(now) ? '' : usedLine(acctOf(now));
     $('payBack').style.display = !first && lines.length > 1 ? '' : 'none';
     if (first) {
       [['Pay later', 'Credit'], ['Credit cards', 'Card']].forEach(function (k) {
@@ -1634,43 +1636,65 @@ var BOOT = null;
       });
       box.appendChild(g);
     };
-    if (S.cfg.plans) box.appendChild(planBox());
-    chips(w.categories);
+    if (S.cfg.plans) { box.appendChild(el('div', 'paygrp', 'Pay')); box.appendChild(planTabs(function () { return S.plan; }, function (q) { S.plan = q; paintPaid(); }, function () { return Number(S.amount); })); }
+    box.appendChild(el('div', 'paygrp', 'What was it?')); chips(w.categories);
     if (w.kinds.length) { var h2 = el('div', 'paygrp'); h2.appendChild(el('span', '', 'Kinds under ' + (S.cfg.tags ? S.cfg.tags.category : 'Etc.'))); box.appendChild(h2); chips(w.kinds); }
   }
   function payClose() { $('payScrim').className = 'scrim'; }
-  /* ---------- on the next bill in full, or in instalments: one line that opens when it is wanted ---------- */
+  /* ---------- on the next month's bill in full, or in instalments ---------- */
   function planOf(id) { var q = ((S.cfg && S.cfg.plans) || []).filter(function (x) { return id && x.entry === id; })[0]; return q ? { months: q.months, each: q.interest > 0 ? q.each : '' } : null; }
   function planFor(cat) { return S.plan && S.plan.months && payLines(cat).length ? S.plan : null; }
   function planText(q, amount) { if (!q) return ''; var each = q.each || (amount > 0 ? amount / q.months : 0); return q.months + (each ? ' × ' + b2(each) : ' months'); }
-  function planBox() {
-    var wrap = el('div', 'planbox'), head = el('button', 'planhead'), body = el('div', 'planbody'), open = !!S.plan;
-    head.type = 'button'; body.style.display = open ? '' : 'none';
-    var say = function () { head.innerHTML = ''; head.appendChild(el('span', '', 'Bill')); head.appendChild(el('span', 'pv', S.plan ? planText(S.plan, Number(S.amount)) : 'Next month')); head.appendChild(el('span', 'chev', '›')); head.className = 'planhead' + (open ? ' open' : ''); head.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-    head.addEventListener('click', function () { open = !open; body.style.display = open ? '' : 'none'; say(); });
-    body.appendChild(planTabs(function () { return S.plan; }, function (q) { S.plan = q; say(); paintPaid(); }, function () { return Number(S.amount); }));
-    say(); wrap.appendChild(head); wrap.appendChild(body); return wrap;
+  // A month with interest can not be less than an equal share of the price, nor more than all of it.
+  function planBad(q, amount) { if (!q || !q.each || !(amount > 0)) return ''; return q.each < amount / q.months - 0.01 ? 'A month is at least ' + b2(amount / q.months) : q.each > amount ? 'A month is more than the whole ' + b2(amount) : ''; }
+  // What it comes to: how much a month, and which bills it is on. The first one is next month's, unless it is known.
+  function planSay(q, amount, first) {
+    var d = first ? parse(first + '-01') : parse(S.cfg.date), ym = function (n) { var x = new Date(d.getFullYear(), d.getMonth() + n + (first ? 0 : 1), 1); return { m: MONTHS[x.getMonth()], y: x.getFullYear() }; }, a = ym(0), z = ym(q.months - 1), each = q.each || (amount > 0 ? amount / q.months : 0);
+    return (each ? b2(each) + ' a month, ' : 'On the bills of ') + a.m + (a.y === z.y ? '' : ' ' + a.y) + ' to ' + z.m + ' ' + z.y + (q.each && amount > 0 && q.each * q.months - amount > 0.01 ? ', ' + b2(q.each * q.months - amount) + ' of it interest' : '');
   }
-  // The two tabs, and under the second one how many months and, when there is interest, how much a month.
-  function planTabs(get, set, amount) {
-    var box = el('div'), seg = el('div', 'seg'), more = el('div'), chips = el('div', 'tags what four'), two = el('div', 'two'), tabs = ['Next month', 'Instalments'].map(function (t) { var b = el('button', '', t); b.type = 'button'; seg.appendChild(b); return b; });
-    var field = function (label, ph, mode) { var d = el('div'), l = el('label', 'lb', label), i = el('input', 'field'); i.type = 'text'; i.inputMode = mode; i.placeholder = ph; i.autocomplete = 'off'; i.id = 'pl' + uid(); l.htmlFor = i.id; d.appendChild(l); d.appendChild(i); two.appendChild(d); return i; };
-    var mon = field('Months', '3', 'numeric'), each = field('A month, with interest', 'optional', 'decimal'), last = 3;
-    var paint = function () {
-      var q = get(), on = !!q; tabs[0].className = on ? '' : 'on'; tabs[1].className = on ? 'on' : ''; more.style.display = on ? '' : 'none';
-      if (!on) return;
-      last = q.months; if (document.activeElement !== mon) mon.value = q.months; if (document.activeElement !== each) each.value = q.each || '';
-      Array.prototype.forEach.call(chips.children, function (c) { c.className = 'tag' + (c.textContent === String(q.months) ? ' on' : ''); });
+  // 3, 6, 10 and 12 in one tap; any other number of months is typed into the last one.
+  function monthsRow(get, set) {
+    var row = el('div', 'tags what five'), own = el('input', 'tag own'), typing = false, picked = 3, ok = function (m) { return m >= 2 && m <= 60; };
+    own.type = 'text'; own.inputMode = 'numeric'; own.maxLength = 2; own.placeholder = 'Other'; own.autocomplete = 'off'; own.setAttribute('aria-label', 'Other number of months');
+    var chips = [3, 6, 10, 12].map(function (n) { var c = el('button', 'tag', String(n)); c.type = 'button'; c.setAttribute('aria-label', n + ' months'); c.addEventListener('click', function () { own.value = ''; own.blur(); picked = n; set(n); row.paint(); }); row.appendChild(c); return c; });
+    row.bad = function () { return typing && own.value !== '' && !ok(Number(own.value)); };
+    row.paint = function () {
+      var m = get(), bad = row.bad(), mine = chips.every(function (c) { return c.textContent !== String(m); });
+      if (!typing) own.value = mine ? m : '';
+      chips.forEach(function (c) { var on = !bad && c.textContent === String(m); c.className = 'tag' + (on ? ' on' : ''); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      own.className = 'tag own' + (mine && !bad ? ' on' : '');
     };
-    [3, 6, 10, 12].forEach(function (n) { var c = el('button', 'tag', String(n)); c.type = 'button'; c.setAttribute('aria-label', n + ' months'); c.addEventListener('click', function () { set({ months: n, each: '' }); mon.value = n; each.value = ''; paint(); }); chips.appendChild(c); });
+    own.addEventListener('focus', function () { typing = true; });
+    own.addEventListener('blur', function () { typing = false; row.paint(); if (row.said) row.said(); });
+    own.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') own.blur(); });
+    own.addEventListener('input', function () { own.value = own.value.replace(/\D/g, ''); var m = Number(own.value); if (own.value === '') set(picked); else if (ok(m)) set(m); row.paint(); if (row.said) row.said(); });
+    row.appendChild(own); return row;
+  }
+  // The two tabs, and under the second one over how many months and, when there is interest, how much a month.
+  function planTabs(get, set, amount, first) {
+    var box = el('div'), seg = el('div', 'seg'), more = el('div'), said = el('div', 'plansay'), last = 3, typing = false, paint;
+    var tabs = ['Next month', 'Instalments'].map(function (t) { var b = el('button', '', t); b.type = 'button'; seg.appendChild(b); return b; });
+    var months = monthsRow(function () { return (get() || { months: last }).months; }, function (m) { if (get() && get().months === m) return; last = m; set({ months: m, each: '' }); paint(); });
+    var line = el('div', 'planeach'), l = el('label', '', 'A month, with interest'), each = el('input', 'mini'); each.type = 'text'; each.inputMode = 'decimal'; each.placeholder = 'optional'; each.autocomplete = 'off'; each.id = 'pl' + uid(); l.htmlFor = each.id;
+    var say = function () {
+      var q = get(); if (!q) return; var no = months.bad() ? 'From 2 to 60 months' : planBad(q, amount());
+      said.textContent = no || planSay(q, amount(), first); said.className = 'plansay' + (no ? ' neg' : '');
+    };
+    months.said = say;
+    paint = function () {
+      var q = get(), on = !!q; tabs[0].className = on ? '' : 'on'; tabs[1].className = on ? 'on' : ''; tabs.forEach(function (t, i) { t.setAttribute('aria-pressed', (i === 1) === on ? 'true' : 'false'); }); more.style.display = on ? '' : 'none';
+      if (!on) return;
+      last = q.months; months.paint(); if (!typing) each.value = q.each || ''; say();
+    };
     tabs[0].addEventListener('click', function () { set(null); paint(); });
     tabs[1].addEventListener('click', function () { if (!get()) set({ months: last, each: '' }); paint(); });
-    var typed = function () { var m = Math.round(Number(mon.value)), e = Number(each.value.replace(/,/g, '')); if (m >= 2 && m <= 60) { set({ months: m, each: e > 0 ? Math.round(e * 100) / 100 : '' }); paint(); } };
-    mon.addEventListener('input', typed); each.addEventListener('input', typed);
-    more.appendChild(chips); more.appendChild(two); box.appendChild(seg); box.appendChild(more); paint(); return box;
+    each.addEventListener('focus', function () { typing = true; }); each.addEventListener('blur', function () { typing = false; });
+    each.addEventListener('input', function () { var e = Number(each.value.replace(/,/g, '')); set({ months: get().months, each: e > 0 ? Math.round(e * 100) / 100 : '' }); paint(); });
+    line.appendChild(l); line.appendChild(each); [el('div', 'planlb', 'Months'), months, said, line].forEach(function (x) { more.appendChild(x); });
+    box.appendChild(seg); box.appendChild(more); paint(); return box;
   }
   $('payBack').addEventListener('click', function () { PAY.step = 'line'; payPaint(); });
-  $('paidHint').addEventListener('click', function () { if (S.cfg && whatFor(S.category)) payOpen(S.category); });
+  $('paidHint').addEventListener('click', function () { if (S.cfg && whatFor(S.category)) payOpen(S.category, S.payFrom ? 'what' : ''); });
   $('payCancel').addEventListener('click', payClose);
   $('payScrim').addEventListener('click', function (ev) { if (ev.target === $('payScrim')) payClose(); });
   function paintPaid() {
@@ -1678,18 +1702,27 @@ var BOOT = null;
     if (c && c.accounts && S.category) {
       if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = i.name + ' · ' + baht(i.balance); }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
-        if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick what it was') + ' · ' : '') + (S.plan ? planText(S.plan, Number(S.amount)) + ' · ' : '') + (a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' available');
+        if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick what it was') + ' · ' : '') + (c.plans && w ? (S.plan ? planText(S.plan, Number(S.amount)) : 'Next month') + ' ›' : a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' available');
         else if (a) t = a.name + ' · ' + baht(a.balance); }
     }
     var h = $('paidHint'); h.textContent = t; h.className = 'paid' + (w ? ' tapit' : '');
     if (w) { h.setAttribute('role', 'button'); h.tabIndex = 0; } else { h.removeAttribute('role'); h.removeAttribute('tabindex'); }
   }
-  var ACT = null;
+  var ACT = null, ACT_PLAN = null;   // the entry that is open, and how it is to be paid when that was changed
   function actOpen(e) {
     ACT = e; $('actTitle').textContent = entryLabel(e) + ' ฿' + fmt2(e.amount);
     $('actSub').textContent = [e.tag, e.account, planText(planOf(e.id)), e.note, thDate(S.cfg.date)].filter(function (x) { return x; }).join(' · ');
-    $('actScrim').className = 'scrim on';
+    var box = $('actPlan'), a = e.kind === 'expense' && acctOf(e.account), was = planOf(e.id), now = was; box.innerHTML = ''; $('actErr').textContent = ''; ACT_PLAN = null;
+    var paint = function () { ACT_PLAN = JSON.stringify(now) === JSON.stringify(was) ? null : { was: was, now: now }; $('actSave').style.display = ACT_PLAN ? '' : 'none'; $('actEdit').className = 'btn' + (ACT_PLAN ? '' : ' fill'); };
+    if (S.cfg.plans && a && isCr(a)) { box.appendChild(el('div', 'paygrp', 'Pay')); box.appendChild(planTabs(function () { return now; }, function (q) { now = q; $('actErr').textContent = ''; paint(); }, function () { return e.amount; })); }
+    paint(); $('actScrim').className = 'scrim on';
   }
+  $('actSave').addEventListener('click', function () {
+    var e = ACT, p = ACT_PLAN; if (!e || !p) return;
+    var bad = planBad(p.now, e.amount); if (bad) { $('actErr').textContent = bad; return; }
+    var put = function (q) { return call('setPlan', q ? { entry: e.id, months: q.months, each: q.each, stateDate: S.date } : { entry: e.id, stateDate: S.date }); };
+    act(put(p.now), 'actErr').then(function (st) { actClose(); apply(st); S.lastId = null; S.back = { done: 'Changed back', run: function () { return put(p.was); } }; toast(p.now ? planText(p.now, e.amount) : 'On next month\'s bill'); }, function () {});
+  });
   function actClose() { $('actScrim').className = 'scrim'; ACT = null; }
   $('actCancel').addEventListener('click', actClose);
   $('actScrim').addEventListener('click', function (ev) { if (ev.target === $('actScrim')) actClose(); });
@@ -1727,6 +1760,7 @@ var BOOT = null;
     if (!(Number(S.amount) > 0)) { $('err').textContent = 'Enter an amount first'; return; }
     if (!S.cfg.inYear) { $('err').textContent = 'This file only takes ' + S.cfg.year + ' dates. Tap the date at the top to change it.'; return; }
     if (whatFor(S.category) && !tagOf(S.category)) { payOpen(S.category, 'what', save); return; }
+    var noPlan = planBad(planFor(S.category), Number(S.amount)); if (noPlan) { payOpen(S.category, 'what'); return; }
     if (S.editing) {
       var was = S.editing, nid = uid(), wasPlan = planOf(was.id);
       act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: payFor(S.category), tag: tagOf(S.category), plan: planFor(S.category) }), 'err')
@@ -2547,23 +2581,29 @@ var BOOT = null;
     var mine = c.plans.filter(function (q) { return q.line === x.name && q.left > 0; });
     if (mine.length) box.appendChild(el('div', 'paygrp', 'Instalments'));
     mine.forEach(function (q) {
-      var row = el('div', 'row'), g = el('div', 'grow'), ym = function (s) { return MONTHS[Number(s.slice(5)) - 1] + ' ' + s.slice(0, 4); };
+      var row = el('div', 'row tap'), g = el('div', 'grow'), more = el('div', 'planmore'), go = el('button', 'btn fill', 'Save'), was = { months: q.months, each: q.interest > 0 ? q.each : '' }, now = was, ym = function (s) { return MONTHS[Number(s.slice(5)) - 1] + ' ' + s.slice(0, 4); };
       g.appendChild(el('div', 't', q.item || 'Instalments')); g.appendChild(el('div', 's', q.months + ' × ' + b2(q.each) + ', ' + ym(q.first) + ' to ' + ym(q.last)));
-      var off = el('button', 'link', 'Next bill in full'); off.type = 'button';
-      off.addEventListener('click', function () { act(call('setPlan', q.entry ? { entry: q.entry, stateDate: S.date } : { id: q.id, stateDate: S.date }), 'limErr').then(function (st) { apply(st); limPlans(x); }, function () {}); });
-      row.appendChild(g); row.appendChild(off); box.appendChild(row);
+      row.appendChild(g); row.appendChild(el('span', 'chev', '›')); more.style.display = 'none'; go.type = 'button'; go.style.cssText = 'display:none;margin-top:10px';
+      tappable(row, (q.item || 'Instalments') + ', ' + q.months + ' months of ' + fmt2(q.each) + ' baht. Change', function () { more.style.display = more.style.display ? '' : 'none'; });
+      more.appendChild(planTabs(function () { return now; }, function (p) { now = p; $('limErr').textContent = ''; go.style.display = JSON.stringify(now) === JSON.stringify(was) ? 'none' : ''; }, function () { return q.total; }, q.first));
+      go.addEventListener('click', function () {
+        var bad = planBad(now, q.total), send = q.entry ? { entry: q.entry } : { id: q.id, line: q.line, item: q.item, total: q.total, first: q.first }; if (bad) { $('limErr').textContent = bad; return; }
+        if (now) { send.months = now.months; send.each = now.each; } send.stateDate = S.date;
+        act(call('setPlan', send), 'limErr').then(function (st) { apply(st); limPlans(x); toast(now ? planText(now, q.total) : 'On the next bill in full', true); }, function () {});
+      });
+      more.appendChild(go); box.appendChild(row); box.appendChild(more);
     });
     if (!(x.used > 0)) return;
-    var d = el('details'), sum = el('summary', '', 'Split what is owed'), two = el('div', 'two'), two2 = el('div', 'two'), q = { months: 3, each: '' };
+    var d = el('details'), sum = el('summary', '', 'Split what is owed'), two = el('div', 'two'), two2 = el('div', 'two'), q = { months: 3 };
     var field = function (to, label, node) { var w = el('div'), l = el('label', 'lb', label); node.className = 'field'; node.id = 'lp' + uid(); l.htmlFor = node.id; w.appendChild(l); w.appendChild(node); to.appendChild(w); return node; };
     var num = function (mode, v) { var i = el('input'); i.type = 'text'; i.inputMode = mode; i.autocomplete = 'off'; i.value = v; return i; };
-    var item = field(two, 'What', num('text', '')), total = field(two, 'Total (THB)', num('decimal', String(x.used))), mon = field(two2, 'Months', num('numeric', '3')), each = field(two2, 'A month, with interest', num('decimal', '')); each.placeholder = 'optional';
+    var item = field(two, 'What', num('text', '')), total = field(two, 'Total (THB)', num('decimal', String(x.used))), each = field(two2, 'A month, with interest', num('decimal', '')), months = monthsRow(function () { return q.months; }, function (m) { q.months = m; }); each.placeholder = 'optional'; months.paint();
     var first = el('select'); for (var m = 1; m <= 12; m++) { var o = el('option', '', MONTHS[m - 1] + ' ' + c.year); o.value = c.year + '-' + ('0' + m).slice(-2); first.appendChild(o); }
-    first.value = c.date.slice(0, 7); d.appendChild(sum); d.appendChild(two); d.appendChild(two2); field(d, 'First bill', first);
+    first.value = c.date.slice(0, 7); d.appendChild(sum); d.appendChild(two); d.appendChild(el('div', 'planlb', 'Months')); d.appendChild(months); d.appendChild(two2); field(two2, 'First bill', first);
     var go = el('button', 'btn fill', 'Split'); go.type = 'button'; go.style.marginTop = '10px';
     go.addEventListener('click', function () {
       var n = function (i) { return Number(i.value.replace(/,/g, '').trim()); };
-      act(call('setPlan', { id: uid(), line: x.name, item: item.value.trim(), total: n(total), months: n(mon), each: each.value.trim() ? n(each) : '', first: first.value, stateDate: S.date }), 'limErr').then(function (st) { apply(st); limPlans(x); toast('Split over ' + mon.value + ' months', true); }, function () {});
+      act(call('setPlan', { id: uid(), line: x.name, item: item.value.trim(), total: n(total), months: q.months, each: each.value.trim() ? n(each) : '', first: first.value, stateDate: S.date }), 'limErr').then(function (st) { apply(st); limPlans(x); toast('Split over ' + q.months + ' months', true); }, function () {});
     });
     d.appendChild(go); box.appendChild(d);
   }
@@ -2607,7 +2647,7 @@ var BOOT = null;
     $('trUsdBox').style.display = fx ? '' : 'none';
     $('trTitle').textContent = fx ? (t === a.usd ? 'Convert THB to USD' : 'Convert USD to THB') : 'Transfer money';
     $('trSave').textContent = fx ? 'Convert' : 'Transfer';
-    $('trHint').textContent = fx ? 'Enter both amounts as Dime shows them.' : '';
+    $('trHint').textContent = !fx ? '' : S.cfg.slipRan ? 'A slip in Photos goes in by itself. By hand: both amounts as Dime shows them.' : 'Enter both amounts as Dime shows them.';
   }
   /* Swap: the same sheet does a conversion or a transfer in either direction. */
   $('trSwap').addEventListener('click', function () {

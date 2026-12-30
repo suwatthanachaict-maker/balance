@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone so it opens without a connection.
 // Entries made offline wait in the app's queue; calls to the sheet are never cached here.
-const CACHE = 'balance-6d559b3f3dcb';
+const CACHE = 'balance-bbeba86ba8cd';
 const READER = 'balance-reader-1';   // the slip reader (8 MB): fetched when the first picture is read, and kept from one version of the app to the next
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
