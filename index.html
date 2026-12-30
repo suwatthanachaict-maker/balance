@@ -686,7 +686,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 </div><button class="tab find" data-tab="find" aria-label="Search"><span class="ic" data-i="find"></span></button></nav>
 <div class="scrim" id="lockScrim">
   <div class="lock" id="lockBox" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
-    <div class="lktop"><div class="lkico" id="lockIco" aria-hidden="true"></div><div class="lkttl" id="lockTitle"></div><div class="dots" id="lockDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="lksay" id="lockSay" aria-live="polite"></div></div>
+    <div class="lktop"><div class="lkico" id="lockIco" aria-hidden="true"></div><div class="lkttl" id="lockTitle"></div><div class="dots" id="lockDots" aria-hidden="true"></div><div class="lksay" id="lockSay" aria-live="polite"></div></div>
     <div class="lkeys" id="lockKeys"></div>
     <div class="lacts" id="lockActs"></div>
     <div class="lkfoot"><button id="lockL" type="button"></button><button id="lockR" type="button"></button></div>
@@ -2262,7 +2262,7 @@ var BOOT = null;
   // As long as it is locked, every tap that would bring figures up asks first, and then does what it was meant to do. What an entry needs is free. Away for more than
   // a minute counts as opened anew. The code is kept on this phone as a salted hash. Face ID is a passkey of this page (WebAuthn): the phone looks at the face, the page
   // only learns that it was the owner.
-  var LOCK = { open: MODE !== 'pwa', step: '', typed: '', first: '', then: null, tick: 0, out: 0 }, LSTORE = 'bs2027.lock', LEN = 4;
+  var LOCK = { open: MODE !== 'pwa', step: '', typed: '', first: '', then: null, tick: 0, out: 0, up: false }, LSTORE = 'bs2027.lock', LEN = 6;
   var FACE = /iPhone/.test(navigator.userAgent) ? 'Face ID' : 'Face ID or fingerprint';
   function lockGet() { try { return JSON.parse(localStorage.getItem(LSTORE) || 'null'); } catch (e) { return null; } }
   function lockSet(o) { try { if (o) localStorage.setItem(LSTORE, JSON.stringify(o)); else localStorage.removeItem(LSTORE); } catch (e) { /* storage not available */ } }
@@ -2272,6 +2272,7 @@ var BOOT = null;
   function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
   function unb64(s) { var x = atob(s), o = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) o[i] = x.charCodeAt(i); return o; }
   function rnd(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+  function lockLen() { return LOCK.step === 'ask' ? (lockGet() || {}).n || 4 : LEN; }   // one that was set before 31 Dec 2026 has four digits
   function lockHash(code, salt) {
     return crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']).then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 120000 }, k, 256); }).then(b64);
   }
@@ -2283,8 +2284,11 @@ var BOOT = null;
   function faceAsk() {
     var k = lockGet(); if (!k || !k.face || LOCK.face) return; LOCK.face = true;
     navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64(k.face), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } }).then(function (c) {
-      LOCK.face = false; if (new Uint8Array(c.response.authenticatorData)[32] & 4) lockOpen();   // the bit that says the person was checked, not only the phone
+      LOCK.face = false; if (new Uint8Array(c.response.authenticatorData)[32] & 4) lockIn();   // the bit that says the person was checked, not only the phone
     }, function () { LOCK.face = false; });   // closed or not known: the code is there
+  }
+  function lockIn() {   // the right passcode or the face. A passcode of four digits is followed by a new one of six, asked for once
+    var k = lockGet(); if (k && k.hash && (k.n || 4) < LEN && !k.later) { LOCK.up = true; lockStep('new'); } else lockOpen();
   }
   function lockOpen() {   // let in, and on with what was tapped
     var go = LOCK.then, k = lockGet(); if (k && k.hash && k.miss) { k.miss = 0; k.wait = 0; lockSet(k); }
@@ -2294,7 +2298,7 @@ var BOOT = null;
   function lockShow() { var a = document.activeElement; if (a && a.blur) a.blur(); clearTimeout(LOCK.out); $('lockScrim').className = 'scrim on'; document.documentElement.classList.add('lockup'); applyMode(); }   // dark up to the upper edge of the phone, in both themes
   function lockShut() {
     if (lockUp()) { $('lockScrim').className = 'scrim off'; LOCK.out = setTimeout(function () { $('lockScrim').className = 'scrim'; }, 240); }
-    document.documentElement.classList.remove('lockup'); applyMode(); LOCK.step = LOCK.typed = LOCK.first = ''; LOCK.then = null; LOCK.menu = false; clearInterval(LOCK.tick);
+    document.documentElement.classList.remove('lockup'); applyMode(); LOCK.step = LOCK.typed = LOCK.first = ''; LOCK.then = null; LOCK.menu = LOCK.up = false; clearInterval(LOCK.tick);
   }
   function lockAsk(then) {
     var k = lockGet(); LOCK.then = then || null; lockStep(k && k.hash ? 'ask' : 'new'); lockShow(); if (k && k.hash) faceAsk();
@@ -2304,7 +2308,7 @@ var BOOT = null;
     var k = lockGet() || {}, acts = $('lockActs'), keys = /^(ask|new|again)$/.test(step); LOCK.step = step; LOCK.typed = ''; acts.innerHTML = ''; clearInterval(LOCK.tick);
     var act = function (cls, text, fn) { var b = el('button', 'lbtn' + cls, text); b.type = 'button'; b.addEventListener('click', fn); acts.appendChild(b); };
     $('lockTitle').textContent = { ask: 'Enter passcode', 'new': 'Create a passcode', again: 'Verify your passcode', face: 'Use ' + FACE + '?', menu: 'Passcode and ' + FACE, forgot: 'Forgot passcode?' }[step];
-    $('lockSay').textContent = say || { ask: '', 'new': 'Asked once each time the app is opened, before any amount shows.', again: '', face: 'The phone asks to save a passkey named Balance. After that ' + FACE + ' opens it, and the passcode still works.',
+    $('lockSay').textContent = say || { ask: '', 'new': LOCK.up ? 'Passcodes now have six digits. The old one works until a new one is set.' : 'Asked once each time the app is opened, before any amount shows.', again: '', face: 'The phone asks to save a passkey named Balance. After that ' + FACE + ' opens it, and the passcode still works.',
       menu: 'Asked once each time the app is opened, before any amount shows.', forgot: 'Disconnect this phone, then connect it again with a new pairing code from the page on your computer (Portfolio, Phone app). Nothing in the sheet is lost.' }[step];
     $('lockBox').className = 'lock' + (keys ? '' : ' ask'); $('lockSay').className = 'lksay' + (say ? ' bad' : ''); lockDots();
     var ic = $('lockIco'); ic.innerHTML = ''; if (step === 'ask' || !keys) ic.appendChild(step === 'face' ? icon('face') : padlock());
@@ -2323,13 +2327,16 @@ var BOOT = null;
     var g = svgEl('svg', { viewBox: '0 0 24 24', 'class': 'i' }); g.appendChild(svgEl('path', { d: 'M7.7 11.500V7.700a4.300 4.300 0 0 1 8.600 0V11.500' }));
     g.appendChild(svgEl('rect', { x: 4.8, y: 10.6, width: 14.4, height: 10.6, rx: 2.7, fill: 'currentColor', stroke: 'none' })); return g;
   }
-  function lockSide() { $('lockR').textContent = LOCK.typed ? 'Delete' : 'Cancel'; }   // as on the iPhone: one place for both
+  function lockSide() { var R = $('lockR'); R.textContent = LOCK.typed ? 'Delete' : 'Cancel'; R.style.visibility = LOCK.up && !LOCK.typed ? 'hidden' : ''; }   // as on the iPhone: one place for both
   $('lockR').addEventListener('click', function () { if (LOCK.typed) lockKey('⌫'); else lockShut(); });
   $('lockL').addEventListener('click', function () {
     if (LOCK.step === 'ask') lockStep('forgot'); else if (LOCK.step === 'again') { LOCK.first = ''; lockStep('new'); }
-    else if (LOCK.step === 'new') { lockSet({ off: true }); lockOpen(); }   // it can be set at the foot of Entry later
+    else if (LOCK.step === 'new') { var k = lockGet(); if (LOCK.up && k) k.later = 1; lockSet(LOCK.up && k ? k : { off: true }); lockOpen(); }   // it can be set or changed at the foot of Entry later
   });
-  function lockDots(bad) { var n = LOCK.typed.length; Array.prototype.forEach.call($('lockDots').children, function (d, i) { d.className = i < n ? 'on' : ''; }); $('lockDots').className = 'dots' + (bad ? ' no' : ''); }
+  function lockDots(bad) {
+    var n = LOCK.typed.length, box = $('lockDots'), need = lockLen(); while (box.children.length < need) box.appendChild(el('i')); while (box.children.length > need) box.removeChild(box.lastChild);
+    Array.prototype.forEach.call(box.children, function (d, i) { d.className = i < n ? 'on' : ''; }); box.className = 'dots' + (bad ? ' no' : '');
+  }
   function lockHold() {   // too many wrong ones
     var paint = function () { var s = lockWait(); if (s) { $('lockSay').className = 'lksay bad'; $('lockSay').textContent = 'Try again in ' + s + (s === 1 ? ' second' : ' seconds'); } else { clearInterval(LOCK.tick); $('lockSay').className = 'lksay'; $('lockSay').textContent = ''; } };
     paint(); clearInterval(LOCK.tick); LOCK.tick = setInterval(paint, 500);
@@ -2337,23 +2344,23 @@ var BOOT = null;
   function lockKey(d) {
     if (!/^(ask|new|again)$/.test(LOCK.step) || LOCK.busy || (LOCK.step === 'ask' && lockWait())) return;
     if (d === '⌫') { LOCK.typed = LOCK.typed.slice(0, -1); lockDots(); lockSide(); return; }
-    if (LOCK.typed.length >= LEN) return; if (!LOCK.typed) { $('lockSay').className = 'lksay'; if (LOCK.step === 'ask') $('lockSay').textContent = ''; } LOCK.typed += d; lockDots(); lockSide(); if (LOCK.typed.length < LEN) return;
+    var need = lockLen(); if (LOCK.typed.length >= need) return; if (!LOCK.typed) { $('lockSay').className = 'lksay'; if (LOCK.step === 'ask') $('lockSay').textContent = ''; } LOCK.typed += d; lockDots(); lockSide(); if (LOCK.typed.length < need) return;
     var code = LOCK.typed; LOCK.busy = true;
-    setTimeout(function () {   // the fourth dot is seen before anything happens
+    setTimeout(function () {   // the last dot is seen before anything happens
       LOCK.busy = false;
       if (LOCK.step === 'new') { LOCK.first = code; lockStep('again'); return; }
       if (LOCK.step === 'again') {
         if (code !== LOCK.first) { LOCK.first = ''; lockStep('new', 'Passcodes did not match. Try again.'); return; }
         var salt = b64(rnd(16)), was = lockGet() || {}; LOCK.busy = true;
         lockHash(code, salt).then(function (h) {
-          LOCK.busy = false; LOCK.first = ''; var o = { salt: salt, hash: h }; if (was.face) o.face = was.face; lockSet(o); if (LOCK.menu) { lockShut(); LOCK.open = true; lockPaint(); toast('The passcode is set', true); if (o.face) return; }
+          LOCK.busy = false; LOCK.first = ''; var o = { salt: salt, hash: h, n: LEN }; if (was.face) o.face = was.face; lockSet(o); if (LOCK.up) toast('The passcode is set', true); if (LOCK.menu) { lockShut(); LOCK.open = true; lockPaint(); toast('The passcode is set', true); if (o.face) return; }
           faceCan().then(function (can) { if (can && !o.face) { lockShow(); lockStep('face'); } else lockOpen(); });
         }, function () { LOCK.busy = false; lockStep('new', 'That did not work. Try once more.'); });
         return;
       }
       var k = lockGet(); LOCK.busy = true;
       lockHash(code, k.salt).then(function (h) {
-        LOCK.busy = false; if (h === k.hash) { lockOpen(); return; }
+        LOCK.busy = false; if (h === k.hash) { lockIn(); return; }
         k.miss = (k.miss || 0) + 1; if (k.miss % 5 === 0) k.wait = Date.now() + 60000 * (k.miss / 5); lockSet(k); LOCK.typed = ''; lockDots(true); lockSide();
         if (lockWait()) lockHold(); else { $('lockSay').className = 'lksay bad'; $('lockSay').textContent = 'Wrong passcode'; }
       }, function () { LOCK.busy = false; });
