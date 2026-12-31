@@ -197,6 +197,7 @@ function applyMode() {
   .row.sub{padding:7px 0 7px 14px}.row.sub .t{font-size:13px}.row.head{border-bottom-color:var(--line)}
   .strong{font-weight:600}.row .s.multi{white-space:normal}
   .tlist{margin-top:2px}.tlist .row{padding:8px 0}.tlist .row .t{font-size:13px}
+  .tgrp{font-size:12.5px;color:var(--muted);padding:14px 0 3px}
   .trio.tap{cursor:pointer}.trio .chev{align-self:center;color:var(--faint);font-size:18px;line-height:1;transition:transform .2s ease}.trio.open .chev{transform:rotate(90deg)}
   .chartbox{max-height:0;overflow:hidden;opacity:0;padding:0 14px;margin-top:0;transition:max-height .3s ease,opacity .2s ease,padding .3s ease,margin-top .3s ease}
   .chartbox.on{max-height:360px;opacity:1;padding:12px 14px 6px;margin-top:8px}
@@ -1723,7 +1724,7 @@ var BOOT = null;
     (c.recent || []).filter(function (e) { return (e.kind === 'income') === inc; }).slice().reverse().forEach(function (e) { var g = group(e.category, entryLabel(e)); g.lines.push(e); g.known += e.amount; if (e.note) noted.push(e.note); });
     if (!inc) c.day.items.forEach(function (it) {
       var bill = it.category === 'Bill' || it.category === 'Rental cost', g = group(it.category, it.category === 'Bill' ? 'Bills' : it.category); g.total = r2((g.total || 0) + it.amount);
-      if (bill) c.bills.forEach(function (b) { if (b.paid && b.due === c.date && (b.name === 'Rental cost') === (it.category === 'Rental cost')) { g.lines.push({ bill: b, amount: b.amount }); g.known += b.amount; } });
+      if (bill) c.bills.forEach(function (b) { if (b.paid && billDay(b) === c.date && (b.name === 'Rental cost') === (it.category === 'Rental cost')) { g.lines.push({ bill: b, amount: b.amount }); g.known += b.amount; } });
     });
     var rank = inc ? c.income.map(function (i) { return i.key; }) : columns(c), at = function (g) { var i = rank.indexOf(g.name); return i < 0 ? rank.length - 1.5 : i; };
     groups.sort(function (a, b) { return at(a) - at(b); });
@@ -1798,14 +1799,16 @@ var BOOT = null;
   /* ---------- one figure of the month opened up: every entry and bill behind it, newest first ---------- */
   function monthName() { var d = parse(S.cfg.date); return MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
   function entryLine(e) { return { d: e.d, id: e.id, name: e.c + (e.t ? ' · ' + e.t : ''), more: [e.a, e.n].filter(function (x) { return x; }).join(' · '), amount: e.x }; }
-  function billLine(b, amount, more) { return { d: b.due || '', name: b.name, more: more || (b.paid ? 'Paid' : 'Not paid yet'), amount: amount == null ? b.amount : amount, bill: true }; }
+  // The day a paid bill counts on: when it was paid, held inside its own month. An older sheet script only knows the due date.
+  function billDay(b) { return b.day || b.due || ''; }
+  function billLine(b, amount, more) { var on = b.paid && b.on; return { d: on || b.due || '', name: b.name, more: more || (on ? '' : b.paid ? 'Paid' : 'Not paid yet'), amount: amount == null ? b.amount : amount, bill: on ? 'Paid ' : 'Due ' }; }
   function detailOpen(title, facts, list, total) {
     var sum = list.reduce(function (a, x) { return a + x.amount; }, 0), box = el('div', 'dlist'), over = Math.round((total - sum) * 100) / 100;
     list.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
     if (over > 0.005) list.push({ d: '', name: 'Typed in the sheet', more: '', amount: over });
     list.forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x.name));
-      g.appendChild(el('div', 's', [x.d ? (x.bill ? 'Due ' + thDate(x.d, true) : DAYS[parse(x.d).getDay()] + ' ' + thDate(x.d, true)) : '', x.more].filter(function (t) { return t; }).join(' · ')));
+      g.appendChild(el('div', 's', [x.d ? (x.bill ? x.bill + thDate(x.d, true) : DAYS[parse(x.d).getDay()] + ' ' + thDate(x.d, true)) : '', x.more].filter(function (t) { return t; }).join(' · ')));
       row.appendChild(g); row.appendChild(el('div', 'r', b2(x.amount)));
       if (x.bill || x.d) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, x.name + ', ' + b2(x.amount) + (x.bill ? '. Go to the bills' : '. Go to that day'), function () {
         infoClose(); kindClose();
@@ -1837,7 +1840,7 @@ var BOOT = null;
       if (has(to)) list.push(entryLine(e));
     });
     c.bills.forEach(function (b) {
-      if (b.amount > 0 && has(label(b)) && (used ? b.kind !== 'Debt repayment' : b.paid && String(b.due || '').slice(0, 7) === c.date.slice(0, 7))) list.push(billLine(b));
+      if (b.amount > 0 && has(label(b)) && (used ? b.kind !== 'Debt repayment' : b.paid && billDay(b).slice(0, 7) === c.date.slice(0, 7))) list.push(billLine(b));
       if (used && b.paid && b.over > 0 && has('Interest or unrecorded')) list.push(billLine(b, b.over, 'Above what was recorded'));
     });
     detailOpen(x.name, [[used ? 'Used' : 'Spent', b2(x.value), ' strong']], list, x.value);
@@ -2773,7 +2776,7 @@ var BOOT = null;
     return act(p, errId).then(function (r) { BSENT--; if (BSENT) return r; if (o.ahead) { aheadSet(r); S.at = 0; } else apply(r); return r; }, function (e) { BSENT--; throw e; });
   }
   function dueText(b, late) {
-    var t = S.cfg.today, d = parse(t); d.setDate(d.getDate() + 1); if (!b.due) return 'No due date';
+    var t = S.cfg.today, d = parse(t); d.setDate(d.getDate() + 1); if (b.paid && b.on) return 'Paid ' + thDate(b.on, true); if (!b.due) return 'No due date';
     return late ? 'Overdue, ' + thDate(b.due, true) : b.paid ? 'Due ' + thDate(b.due, true) : b.due === t ? 'Due today' : b.due === ymd(d) ? 'Due tomorrow' : 'Due ' + thDate(b.due, true);
   }
   function billRow(c, b, o) {
@@ -2859,6 +2862,10 @@ var BOOT = null;
         }, function () {});
       }); gone.setAttribute('aria-label', 'Remove ' + b.name + ' from ' + mon(o.month)); set.appendChild(gone);
       box.appendChild(set);
+    } else if (b.on !== undefined) {   // the day it was paid, to put right when it was ticked later
+      var now = S.cfg.today, m0 = parse(o.month + '-01'); m0.setMonth(m0.getMonth() - 1); var from = ymd(m0) < S.cfg.year + '-01-01' ? S.cfg.year + '-01-01' : ymd(m0);
+      var po = button('datemini', b.on ? 'Paid ' + thDate(b.on, true) : 'Set the day it was paid', function () { calOpen({ at: po, sel: b.on || '', lo: from > now ? now : from, hi: now, pick: function (key) { if (key && key !== b.on) billSend(o, 'setBill', { row: b.row, name: b.name, on: key }).then(null, function () {}); } }); });
+      po.setAttribute('aria-haspopup', 'dialog'); po.setAttribute('aria-label', b.on ? b.name + ' was paid on ' + thDate(b.on) + '. Change the day' : 'Set the day ' + b.name + ' was paid'); set.appendChild(po); box.appendChild(set);
     }
     var err = el('div', 'err'); err.id = 'bpErr'; err.style.minHeight = '0'; err.style.textAlign = 'left'; box.appendChild(err);
     return box;
@@ -2877,8 +2884,8 @@ var BOOT = null;
       var after = cash - c.billsUnpaid, isShort = after < -0.005;
       $('billsCash').textContent = b2(cash); $('billsAfterL').textContent = isShort ? 'Deficit' : 'After bills'; $('billsAfter').textContent = b2(Math.abs(after)); $('billsAfterBox').className = 'stat' + (isShort ? ' warn' : '');
     }
-    // Paid bills go below the ones still to pay; each part stays in order of due date.
-    billList(c, c.bills.filter(function (b) { return !b.paid; }).concat(c.bills.filter(function (b) { return b.paid; })), { month: c.inYear ? c.date.slice(0, 7) : '', removed: c.billsRemoved, short: short },
+    // Paid bills go below the ones still to pay: these in order of due date, those in the order they were paid.
+    billList(c, c.bills.filter(function (b) { return !b.paid; }).concat(c.bills.filter(function (b) { return b.paid; }).sort(function (a, b) { var x = a.on || a.due || '9', y = b.on || b.due || '9'; return x < y ? -1 : x > y ? 1 : 0; })), { month: c.inYear ? c.date.slice(0, 7) : '', removed: c.billsRemoved, short: short },
       !c.inYear ? 'Pick a day in ' + c.year : c.bills.length ? '' : 'No bills this month');
     paintKinds(c);
   }
@@ -3579,8 +3586,8 @@ var BOOT = null;
   function kind(t) { return t.type === 'OPEN' ? 'Carried over' : t.label; }
   function shares(u) { return Number(u || 0).toLocaleString('en-US', { maximumFractionDigits: 7 }) + ' shares'; }
   function tradeFacts(t) {
-    var f = [['Date', thDate(t.date)], ['Shares', fmt(t.units, 7)]];
-    if (t.pl == null) { if (t.price != null) f.push(['Price', usd(t.price)]); f.push([t.type === 'REW' ? 'Value' : 'Cost', money(t.net)]); return f; }
+    var f = [['Date', thDate(t.date)], ['Shares', fmt(t.units, 7)]], out = t.type === 'SEL';
+    if (t.pl == null) { if (t.price != null) f.push([out ? 'Sold at' : 'Price', usd(t.price)]); f.push([t.type === 'REW' ? 'Value' : out ? 'Sold for' : 'Cost', money(t.net)]); return f; }
     var cost = t.net - t.pl;
     if (t.price != null) f.push(['Sold at', usd(t.price)]);
     f.push(['Sold for', money(t.net)]);
@@ -3609,8 +3616,10 @@ var BOOT = null;
     if (held && x.unrealized != null) f.push(['Unrealized', signed(x.unrealized), tone(x.unrealized)]);
     if (x.sold > 0) { f.push(['Sold for', money(x.sold)]); f.push(['Realized', signed(x.realized || 0), tone(x.realized || 0)]); }
     if (x.sold > 0 && held && x.unrealized != null) f.push(['Profit', signed(stockProfit(x)), tone(stockProfit(x))]);
-    var list = el('div', 'tlist');
-    (p.trades || []).filter(function (t) { return t.ticker === x.ticker; }).reverse().forEach(function (t) { list.appendChild(tradeRow(t, true)); });
+    // the oldest first: what was bought before the year began, what it came to on 1 January, and what followed
+    var list = el('div', 'tlist'), mine = (p.trades || []).filter(function (t) { return t.ticker === x.ticker; }).reverse(), past = mine.filter(function (t) { return t.past; });
+    if (past.length) { list.appendChild(el('div', 'tgrp', 'Before ' + S.cfg.year)); past.forEach(function (t) { list.appendChild(tradeRow(t, true)); }); list.appendChild(el('div', 'tgrp', String(S.cfg.year))); }
+    mine.filter(function (t) { return !t.past; }).forEach(function (t) { list.appendChild(tradeRow(t, true)); });
     infoOpen(x.ticker + (x.adr ? ' · ADR' : ''), f, null, x.adr ? 'Its dividends are taxed by the company\'s own country, not by the US.' : null, list);
   }
   function renderLog(p) {
@@ -3634,9 +3643,10 @@ var BOOT = null;
       return row;
     };
     if (S.log === 'date') {
-      var done = trades.filter(function (t) { return t.type !== 'OPEN'; });
-      if (!done.length) box.appendChild(el('div', 'hint', 'No buys or sells yet'));
+      var done = trades.filter(function (t) { return t.type !== 'OPEN' && !t.past; }), past = trades.filter(function (t) { return t.past; });
+      if (!done.length) box.appendChild(el('div', 'hint', past.length ? 'No buys or sells in ' + S.cfg.year + ' yet' : 'No buys or sells yet'));
       done.forEach(function (t) { box.appendChild(tradeRow(t, false)); });
+      if (past.length) { box.appendChild(el('div', 'tgrp', 'Before ' + S.cfg.year)); past.forEach(function (t) { box.appendChild(tradeRow(t, false)); }); }
     } else (S.log === 'profit' ? by.slice().sort(function (a, b) { return stockProfit(b) - stockProfit(a); }) : by).forEach(function (x) { box.appendChild(stockRow(x)); });
   }
   /* ---------- Dime's month-end statement against this sheet ---------- */
@@ -3892,7 +3902,7 @@ var BOOT = null;
   function svg(tag, attrs) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
   function renderChart(pf) {
     var box = $('perfChart'), pts = (pf && pf.series) || []; box.innerHTML = '';
-    if (pts.length < 2) { box.appendChild(el('div', 'hint', 'The chart starts once there are two days of data')); return; }
+    if (pts.length < 2) { box.appendChild(el('div', 'hint', pts.length ? 'Starts from ' + thDate(pts[0][0], true) + '. The lines are drawn from the second day on.' : 'The chart starts once there are two days of data')); return; }
     var W = 340, H = 176, L = 36, R = 10, T = 8, B = 22, DAY = 86400000;
     var t0 = parse(pts[0][0]).getTime(), days = pts.map(function (p) { return Math.round((parse(p[0]).getTime() - t0) / DAY); }), span = Math.max(1, days[days.length - 1]);
     var lo = 0, hi = 0;
