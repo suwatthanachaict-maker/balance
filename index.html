@@ -2586,7 +2586,7 @@ var BOOT = null;
     var read = navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('Pasting is not available here'));
     read.then(function (t) {
       if (!t || !t.trim()) { $('slipErr').textContent = 'Nothing copied. Hold on the slip in Photos, then Copy All'; return; }
-      return act(call('readSlip', { text: t, stateDate: S.date }), 'slipErr').then(function (st) { var got = st.slipRead || {}; delete st.slipRead; apply(st); $('slipErr').textContent = got.found && got.fresh ? '' : got.found ? 'Read before' : 'That text is not a slip'; }, function () {});
+      return act(call('readSlip', { text: t, stateDate: S.date }), 'slipErr').then(function (st) { var got = st.slipRead || {}; delete st.slipRead; apply(st); $('slipErr').textContent = got.found && got.fresh ? '' : got.found ? 'Read before' : 'That text is not a slip'; if (got.added) toast(got.line.replace(/\. Added$/, ' added'), true); }, function () {});
     }, function () { $('slipErr').textContent = 'Allow Paste, then try again'; });
   }
   /* ---------- slips from the photo library ---------- */
