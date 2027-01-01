@@ -129,7 +129,7 @@ function applyMode() {
   .amount .num{font-size:30px;font-weight:600;letter-spacing:-.3px;line-height:46px}
   .amount .num.empty{color:var(--faint)}.amount.inc .num:not(.empty){color:var(--pos)}
   .cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 7px}
-  .cats.three{grid-template-columns:repeat(3,1fr)}
+  .cats.three{grid-template-columns:repeat(3,1fr)}.cats.four{grid-template-columns:repeat(4,1fr)}
   .cat{background:var(--card);border:1px solid var(--line);border-radius:var(--r-tile);padding:7px 2px 5px;text-align:center;min-width:0;color:var(--ink)}
   .cat:active{background:var(--key-down)}
   .cat .ic{color:var(--muted)}.cat .ic svg.i{margin:0 auto}
@@ -335,7 +335,7 @@ function applyMode() {
   .thead.four{row-gap:12px;margin:2px 0 0}.thead .s{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}.thead .v.pos{color:var(--pos)}.thead .v.neg{color:var(--neg)}.flowcard{padding:14px;cursor:pointer}.flowcard .thead .v{font-size:15px}.flowcard:active{opacity:.75}
   .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-s6{fill:var(--s6)}.f-s7{fill:var(--s7)}.f-sx{fill:var(--faint)}
   /* the sheet's sidebar and very small phones: the ring above its list, and longer names in two columns */
-  @media (max-width:362px){.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:15px}.mt .v{font-size:14.5px}}
+  @media (max-width:362px){.cats.four .nm{font-size:10.4px;letter-spacing:-.1px}.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:15px}.mt .v{font-size:14.5px}}
 
   /* slips, instalments, again, hidden amounts */
   .slipbar{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-field);padding:8px 14px;font-size:13.5px;font-weight:600;margin:2px 0 0}#err:empty{min-height:8px}.slipbar .chev{font-size:18px;line-height:1}
@@ -435,7 +435,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .bks{display:grid;grid-template-columns:minmax(0,1fr) 138px;column-gap:10px;row-gap:6px;align-items:center;font-size:14.5px}.bks .h{grid-column:1/-1;font-size:11.5px;color:var(--muted);text-align:right;padding-right:2px}.bks .mini{width:100%;padding:8px 10px;font-size:16px;font-weight:600;background:var(--card)}
 .bks .line{grid-column:1/-1;height:1px;background:var(--line);margin:3px 0 1px}.bks .strong{font-weight:600}.bks .n{text-align:right;padding-right:11px;font-size:16px}.banks .bp .hint{padding:8px 0 0}.banks .bp .err{text-align:left;margin-top:6px}@media (max-width:362px){.bks{grid-template-columns:minmax(0,1fr) 122px;column-gap:6px}.bks .bkwho{gap:6px}}
 /* a balance that was typed may have this already: two answers, each with what it comes to */
-#hasScrim{z-index:10}.hasacts{display:grid;gap:8px}.hasacts .btn{width:100%;min-height:46px}.had{margin:8px 0 2px}.had .seg{margin-top:6px}.had .seg button{padding:8px 4px;line-height:1.25}
+#gapBox .slipbar{margin-top:8px}#gapBox+h3{margin-top:18px}#hasScrim{z-index:10}.hasacts{display:grid;gap:8px}.hasacts .btn{width:100%;min-height:46px}.had{margin:8px 0 2px}.had .seg{margin-top:6px}.had .seg button{padding:8px 4px;line-height:1.25}
 
 </style>
 </head>
@@ -549,6 +549,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     </div>
     <div id="worthBox" style="display:none"><div class="w3" id="worth" role="button" tabindex="0" aria-haspopup="dialog"></div></div>
     <div class="actions"><button class="btn fill" id="trOpen" type="button">Transfer money</button></div>
+    <div id="gapBox" style="display:none"></div>
     <h3>Spending accounts</h3>
     <div class="card" id="acSpendList"></div>
     <div class="card" id="oweBox" style="display:none;margin-top:8px"></div>
@@ -754,6 +755,14 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     <div class="hint" id="hasSay" style="padding:0;margin:4px 0 12px"></div>
     <div class="hasacts" id="hasActs"></div>
     <div class="actions"><button class="btn" id="hasCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div class="scrim" id="gapScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gapTitle">
+    <div class="sheetttl" id="gapTitle">Not recorded</div>
+    <div id="gapBody"></div>
+    <div class="err" id="gapErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="gapAdd" type="button">Add</button><button class="btn" id="gapLeave" type="button">Leave it</button><button class="btn" id="gapClose" type="button">Close</button></div>
   </div>
 </div>
 <div class="scrim" id="slipScrim">
@@ -1420,11 +1429,12 @@ var BOOT = null;
     people: 'M9 11.600a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600zM2.800 19.200c.3-3.400 2.800-5.300 6.200-5.300s5.900 1.900 6.200 5.300M15.800 5.300a3.100 3.100 0 0 1 0 6M17.400 14.200c2.200.500 3.500 2.300 3.800 5',
     face: 'M4 8V6.500A2.500 2.500 0 0 1 6.500 4H8M16 4h1.500A2.500 2.500 0 0 1 20 6.500V8M20 16v1.500a2.500 2.500 0 0 1-2.500 2.500H16M8 20H6.500A2.500 2.500 0 0 1 4 17.500V16M9 9.400v.9M15 9.400v.9M8.700 14.500s1.200 1.600 3.300 1.600 3.300-1.600 3.300-1.600',
     repeat: 'M4 11V9.500A3.500 3.500 0 0 1 7.500 6H19l-3-3M20 13v1.500a3.500 3.500 0 0 1-3.500 3.500H5l3 3',
+    gift: 'M4 9h16v3.500H4zM5.500 12.500V20h13v-7.500M12 9v11M12 9C10.500 5.200 9.200 4 7.800 4a2.200 2.200 0 0 0-2.200 2.300C5.600 8.400 8.600 9 12 9zM12 9c1.500-3.800 2.800-5 4.200-5a2.200 2.200 0 0 1 2.200 2.300C18.400 8.400 15.400 9 12 9z',
     bell: 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15L6 16.500zM10 20.800a2.300 2.300 0 0 0 4 0',
     dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
   };
   var CAT_ICON = { 'Meal': 'meal', 'Drink': 'drink', '7/11': 'store', 'Water': 'water', 'Fare': 'fare', 'Dental': 'tooth', 'Braces': 'tooth', 'Skincare': 'bottle', 'Utilities': 'bolt', 'Household': 'basket',
-    'Etc.': 'dots', 'Later': 'clock', 'BNPL': 'clock', 'Bill': 'bill', 'Rental cost': 'home', 'salary': 'case', 'loan': 'cap', 'other': 'plus' };
+    'Etc.': 'dots', 'Later': 'clock', 'BNPL': 'clock', 'Bill': 'bill', 'Rental cost': 'home', 'salary': 'case', 'allowance': 'gift', 'loan': 'cap', 'other': 'plus' };
   function icon(key) {
     var d = ICONS[key] || ICONS.dot;
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true');
@@ -1606,8 +1616,8 @@ var BOOT = null;
   function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = S.tag = S.into = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; if (S.cfg) renderEntry(); else { renderCats(); paintAmount(); } }
   function renderCats() {
     var c = S.cfg, box = $('cats'); box.innerHTML = '';
-    var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
-    box.className = 'cats' + (S.mode === 'income' ? ' three' : '');
+    var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.key === 'other' ? 'Other' : i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
+    box.className = 'cats' + (S.mode === 'income' ? (list.length > 3 ? ' four' : ' three') : '');
     list.forEach(function (x) {
       var b = el('button', 'cat' + (S.category === x.name ? ' on' : '')); b.type = 'button';
       var ic = el('div', 'ic'); ic.appendChild(icon(CAT_ICON[x.name])); b.appendChild(ic); b.appendChild(el('div', 'nm', x.label));
@@ -1947,6 +1957,11 @@ var BOOT = null;
     cat = S.cfg.categories.filter(function (x) { return x.name === catName; })[0];
     return cat.account;
   }
+  // An expense that was put down for another bank than its category's (gapOpen) keeps that bank while it is changed. '' is the usual one.
+  function keptFrom(catName) {
+    var e = S.editing, a = e && e.kind === 'expense' && acctOf(e.account), cat = S.cfg.categories.filter(function (x) { return x.name === catName; })[0];
+    return a && !isCr(a) && cat && cat.account !== a.name && !payLines(catName).length ? a.name : '';
+  }
   function usedLine(a) { return b2(a.used) + ' used' + (a.limit == null ? '' : ' of ' + b2(a.limit) + ' · ' + b2(a.left) + ' available'); }
   // Two steps for something bought on credit: who is owed for it, then what it was. The second one is also asked for at Save when it is missing.
   var PAY = null;
@@ -2081,7 +2096,7 @@ var BOOT = null;
     var c = S.cfg, t = '', w = whatFor(S.category);
     if (c && c.accounts && S.category) {
       if (S.mode === 'income') { var i = acctOf(intoOf()); if (i) t = (intoList().length ? 'Paid into ' : '') + i.name + ' · ' + baht(i.balance); }
-      else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
+      else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category) || keptFrom(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
         if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick a category') + ' · ' : '') + (c.plans && w ? (S.plan ? planText(S.plan, Number(S.amount)) : 'Next month') + ' ›' : a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' available');
         else if (a) t = a.name + ' · ' + baht(a.balance); }
     }
@@ -2143,7 +2158,7 @@ var BOOT = null;
     if (whatFor(S.category) && !tagOf(S.category)) { payOpen(S.category, 'what', save); return; }
     var noPlan = planBad(planFor(S.category), Number(S.amount)); if (noPlan) { payOpen(S.category, 'what'); return; }
     if (S.editing) {
-      var was = S.editing, nid = uid(), wasPlan = planOf(was.id), kept = S.has, next = { kind: was.kind, category: S.category, account: S.mode === 'income' ? intoSent() : payFor(S.category) };
+      var was = S.editing, nid = uid(), wasPlan = planOf(was.id), kept = S.has, next = { kind: was.kind, category: S.category, account: S.mode === 'income' ? intoSent() : payFor(S.category) || keptFrom(S.category) };
       if (kept === undefined && hasAsk(movesSum(entryMoves(was, -(was.whole || was.amount)).concat(entryMoves(next, Number(S.amount)))), { put: was.put || '' }, function (held) { S.has = held; save(); })) return;
       S.has = undefined;
       act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: next.account, tag: tagOf(S.category), plan: planFor(S.category), held: kept }), 'err')
@@ -3358,7 +3373,7 @@ var BOOT = null;
     if (bal && (v === '' || !(v >= 0 && v <= 1000000000))) { $('bkErr').textContent = 'The amount is not valid'; return; }
     if (other && no && no.length !== 4) { $('bkErr').textContent = 'Type the last 4 digits'; return; }
     (other ? act(call('setAccountNumber', { account: x.name, number: no, stateDate: S.date }), 'bkErr').then(function (st) { x.number = no; apply(st); }) : Promise.resolve())
-      .then(function () { return bal ? act(call('setBalance', { account: x.name, balance: v, id: uid(), stateDate: S.date }), 'bkErr').then(apply) : null; }).then(bkClose, function () {});
+      .then(function () { return bal ? act(call('setBalance', { account: x.name, balance: v, id: uid(), stateDate: S.date }), 'bkErr').then(function (st) { apply(st); if (gapOf(x.name)) toast(gapOf(x.name), true); }) : null; }).then(bkClose, function () {});
   }
   $('bkSave').addEventListener('click', bkDone);
   $('bkCancel').addEventListener('click', bkClose);
@@ -3393,7 +3408,7 @@ var BOOT = null;
     var id = uid(); BANKS.sent = l; if ($('bankErr')) $('bankErr').textContent = '';
     act(call('setBalance', { balances: l, id: id, stateDate: S.date }), 'bankErr').then(function (st) {
       BANKS.sent = null; l.forEach(function (q) { if (bankNum(BANKS.typed[q.account]) === q.balance) delete BANKS.typed[q.account]; }); apply(st);
-      if (!bankTyping()) { S.lastId = null; S.back = { done: 'Changed back', run: function () { return call('setBalance', { balances: was, back: id, stateDate: S.date }); } }; toast(l.length > 1 ? 'Balances saved' : 'Balance of ' + l[0].account + ' saved'); }
+      if (!bankTyping()) { S.lastId = null; S.back = { done: 'Changed back', run: function () { return call('setBalance', { balances: was, back: id, stateDate: S.date }); } }; toast(gapOf(l[0].account) || (l.length > 1 ? 'Balances saved' : 'Balance of ' + l[0].account + ' saved')); }
       bankSend();
     }, function (e) {
       BANKS.sent = null; if ($('bankErr')) { bankAgain(); return; }   // it had closed already: open again, with what was typed still in it
@@ -3469,7 +3484,7 @@ var BOOT = null;
         if (open) { BANKS.paint = function () { var t = bankSum(x.name); right.textContent = $('bankTotal').textContent = b2(t); right.className = 'r' + (t < 0 ? ' neg' : ''); }; BANKS.paint(); }
       });
     };
-    fill('acSpendList', 'Spending');
+    fill('acSpendList', 'Spending'); gapRows();
     // What the bank slips leave uneven: another bank paid than the category's own, and it has not been transferred back yet.
     var ob = $('oweBox'), ow = a.owes || []; ob.innerHTML = ''; ob.style.display = ow.length ? '' : 'none';
     ow.forEach(function (o) {
@@ -3548,6 +3563,99 @@ var BOOT = null;
     infoOpen(o.from + ' owes ' + o.to, [['Transfer in the bank app', o.from + ' → ' + o.to], ['Amount', b2(o.amount), ' strong']], function () { return settle(false); }, '', box, 'Paid back', ['Leave it', function () { return settle(true); }]);
     $('infoBody').appendChild(el('div', 'hint', 'Leave it: the banks stay as they are and the balances here follow them.'));
   }
+  /* ---------- a balance was typed as less or more than the app had, and nothing says why ---------- */
+  // A bar for it over the accounts, as for slips that wait, until it is put down or left as it is. It opens with what it can have been: an expense, a bill or an income that was never
+  // put down, or money between two of his accounts. The balance stays as it was typed in any case.
+  var GAP = null;   // { g, p: the account it went to or came from when that was typed too, as, category, tag, bill, other, amount, note }
+  function gapList() {   // what left one account and came into another is one line
+    var l = (S.cfg.accounts.gaps || []).slice(), used = [];
+    return l.map(function (g) {
+      if (used.indexOf(g) >= 0) return null; used.push(g);
+      var p = l.filter(function (q) { return used.indexOf(q) < 0 && r2(q.x + g.x) === 0; })[0]; if (!p) return { g: g }; used.push(p);
+      return g.x > 0 ? { g: p, p: g } : { g: g, p: p };
+    }).filter(function (q) { return q; });
+  }
+  function gapWay(q) { return q.p ? q.g.account + ' → ' + q.p.account : (q.g.x < 0 ? 'Out of ' : 'Into ') + q.g.account; }
+  function gapWhen(g) { var t = g.at.split(' '); return thDate(t[0], true) + ' ' + t[1]; }
+  function gapRows() {
+    var box = $('gapBox'), l = gapList(); box.innerHTML = ''; box.style.display = l.length ? '' : 'none';
+    l.forEach(function (q) {
+      var b = el('button', 'slipbar'), x = b2(Math.abs(q.g.x)); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog');
+      b.appendChild(said('span', '', q.p ? x + ', ' + gapWay(q) + ', is not recorded' : x + ' ' + gapWay(q).replace(/^./, function (c) { return c.toLowerCase(); }) + ' is not recorded')); b.appendChild(el('span', 'chev', '›')); b.addEventListener('click', function () { gapOpen(q); }); box.appendChild(b);
+    });
+  }
+  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && billFrom(b.name) === g.account; }) : []; }   // those of the month on screen, as on Bills
+  function gapOpen(q) {
+    if (locked()) { lockAsk(function () { gapOpen(q); }); return; }
+    GAP = { g: q.g, p: q.p, as: q.p ? 'transfer' : q.g.x < 0 ? 'expense' : 'income', category: '', tag: '', bill: '', other: q.p ? q.p.account : '', amount: fmt2(Math.abs(q.g.x)), note: '' };
+    $('gapErr').textContent = ''; gapPaint(); $('gapScrim').className = 'scrim on';
+  }
+  function gapClose() { GAP = null; $('gapScrim').className = 'scrim'; }
+  function gapNum() { var v = Number(String(GAP.amount).replace(/[,\s\u0e3f]/g, '')); return v > 0 && v <= 10000000 ? r2(v) : 0; }
+  // A wallet that the app fills by itself holds just what was typed for it. Money for it would only take the place of what it was filled with that day.
+  function gapWallet(a) { return !!a.refill && !inOf(a); }
+  // The other account has it in what was typed for it as well when that was changed the other way.
+  function gapBoth() { var o = (S.cfg.accounts.gaps || []).filter(function (y) { return y.account === GAP.other; })[0]; return !!o && o.x * GAP.g.x < 0; }
+  function gapSay() {
+    var g = GAP.g, v = gapNum(), rest = r2(Math.abs(g.x) - v), a = acctOf(g.account), o = GAP.as === 'transfer' && acctOf(GAP.other), t = a.name + ' stays ' + b2(a.balance);
+    if (o) t += gapBoth() ? ', ' + o.name + ' stays ' + b2(o.balance) : ', ' + o.name + ' goes to ' + b2(r2(o.balance + (g.x < 0 ? v : -v)));
+    put($('gapSay'), !v ? '' : t + '.' + (rest > 0.004 ? ' ' + b2(rest) + ' is still not recorded.' : rest < -0.004 ? ' That is ' + b2(-rest) + ' more than is missing.' : ''));
+    $('gapAdd').disabled = !(v && (GAP.as === 'transfer' ? GAP.other : GAP.as === 'bill' ? GAP.bill : GAP.category));
+  }
+  function gapPaint() {
+    var q = GAP, g = q.g, c = S.cfg, box = $('gapBody'), bills = gapBills(g), chips, facts = el('div', 'facts'); box.innerHTML = '';
+    var fact = function (k, v, cls) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', k)); r.appendChild(el('span', 'v' + (cls || ''), v)); facts.appendChild(r); };
+    fact(gapWay(q), b2(Math.abs(g.x)), ' strong'); if (g.n === 1) fact(g.account + ' in the app', b2(r2(g.as - g.x))); fact(g.account + ' as typed, ' + gapWhen(g), b2(g.as)); box.appendChild(facts);
+    if (g.first && g.x > 0) { var was = el('div', 'hint', 'The first balance typed for ' + g.account + '. Was the money there before? Then leave it.'); was.style.margin = '0 0 8px'; was.style.padding = '0'; box.appendChild(was); }
+    var ways = (g.x < 0 ? [['expense', 'Expense']].concat(bills.length ? [['bill', 'Bill']] : []) : [['income', 'Income']]).concat([['transfer', 'My accounts']]), seg = el('div', 'seg' + (ways.length > 2 ? ' three' : ''));
+    ways.forEach(function (k) { var b = el('button', q.as === k[0] ? 'on' : '', k[1]); b.type = 'button'; b.setAttribute('aria-pressed', q.as === k[0] ? 'true' : 'false'); b.addEventListener('click', function () { if (q.as === 'bill' && q.as !== k[0]) { q.bill = ''; q.amount = fmt2(Math.abs(g.x)); } q.as = k[0]; gapPaint(); }); seg.appendChild(b); }); box.appendChild(seg);
+    var group = function (label) { box.appendChild(el('div', 'paygrp', label)); chips = el('div', 'tags what'); box.appendChild(chips); };
+    var chip = function (label, on, fn) { var t = el('button', 'tag' + (on ? ' on' : ''), label); t.type = 'button'; t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.addEventListener('click', function () { fn(); gapPaint(); }); chips.appendChild(t); };
+    if (q.as === 'expense') {
+      group('Category'); slipCats().forEach(function (k) { chip(k.name, q.category === k.name, function () { if (q.category !== k.name) q.tag = ''; q.category = k.name; }); });
+      if (q.category && c.tags && c.tags.category === q.category && c.tags.list.length) { group('Kind'); c.tags.list.forEach(function (k) { chip(k, q.tag === k, function () { q.tag = q.tag === k ? '' : k; }); }); }
+    } else if (q.as === 'income') { group('Kind'); c.income.forEach(function (k) { chip(k.label, q.category === k.key, function () { q.category = k.key; }); }); }
+    else if (q.as === 'bill') { group('Bill'); bills.forEach(function (b) { chip(b.name, q.bill === b.name, function () { q.bill = b.name; q.amount = fmt2(b.amount > 0 ? b.amount : Math.abs(g.x)); }); }); }
+    else { group(g.x < 0 ? 'To' : 'From'); c.accounts.list.forEach(function (a) { if (!isCr(a) && a.name !== g.account && (g.x < 0 || !a.refill || a.balance > 0.004 || q.other === a.name)) chip(a.name, q.other === a.name, function () { q.other = a.name; }); }); }
+    box.appendChild(el('div', 'paygrp', 'Amount (THB)')); var am = el('input', 'field'); am.type = 'text'; am.inputMode = 'decimal'; am.autocomplete = 'off'; am.maxLength = 16; am.value = q.amount; am.setAttribute('aria-label', 'Amount in baht');
+    am.addEventListener('focus', function () { setTimeout(function () { try { am.setSelectionRange(0, am.value.length); } catch (e) { /* the caret stays */ } }, 0); }); am.addEventListener('input', function () { q.amount = am.value; $('gapErr').textContent = ''; gapSay(); });
+    am.addEventListener('blur', function () { if (GAP && gapNum()) { q.amount = am.value = fmt2(gapNum()); } }); am.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') am.blur(); }); box.appendChild(am);
+    if (q.as !== 'bill') { var nt = el('input', 'field'); nt.placeholder = 'Note (optional)'; nt.maxLength = 200; nt.value = q.note; nt.style.marginTop = '8px'; nt.setAttribute('aria-label', 'Note'); nt.addEventListener('input', function () { q.note = nt.value; }); nt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nt.blur(); }); box.appendChild(nt); }
+    var say = el('div', 'hint'); say.id = 'gapSay'; say.style.marginTop = '8px'; box.appendChild(say); gapSay();
+  }
+  $('gapAdd').addEventListener('click', function () {
+    var q = GAP, v = q && gapNum(); if (!v) return; $('gapErr').textContent = '';
+    var g = q.g, c = S.cfg, id = uid(), day = g.day > c.today ? c.today : g.day, held = [g.account + '|gap'], note = q.note.trim(), send, back, what, first, last;   // the day it was typed for: it happened before
+    if (q.as === 'transfer') {
+      var o = acctOf(q.other), both = gapBoth(), to = r2(o.balance + (g.x < 0 ? v : -v));
+      if (!both && o.refill && to < 0) { $('gapErr').textContent = o.name + ' has only ' + b2(o.balance) + ' here'; return; }   // one that another account fills is never below nothing
+      if (!both && gapWallet(o)) {   // what it holds with this is typed for it first, and then this is the reason
+        var tid = uid(); first = { account: o.name, balance: to, id: tid, stateDate: S.date }; last = { account: o.name, balance: o.balance, back: tid, stateDate: S.date };
+      }
+      if (both || first) held.push(q.other + '|gap'); what = g.x < 0 ? g.account + ' → ' + q.other : q.other + ' → ' + g.account;
+      send = ['addTransfer', { id: id, date: day, from: g.x < 0 ? g.account : q.other, to: g.x < 0 ? q.other : g.account, amount: v, note: note }]; back = ['removeTransfer', { id: id }];
+    } else if (q.as === 'bill') {
+      var b = gapBills(g).filter(function (y) { return y.name === q.bill; })[0]; if (!b) return; what = b.name;
+      send = ['setBill', { date: S.date, row: b.row, name: b.name, paid: true, on: day }]; back = ['setBill', { date: S.date, row: b.row, name: b.name, paid: false }];
+      if (b.auto || Math.abs(v - b.amount) > 0.004) { send[1].amount = v; back[1].amount = b.auto ? '' : b.amount; }
+    } else {
+      var usual = q.as === 'income' ? c.accounts.incomeTo : paysFor(q.category); what = q.as === 'income' ? incomeOf(q.category).label : q.category + (q.tag ? ' · ' + q.tag : '');
+      send = ['addEntry', { id: id, kind: q.as, date: day, category: q.category, amount: v, note: note }]; if (usual !== g.account) send[1].account = g.account; if (q.tag) send[1].tag = q.tag; back = ['undoEntry', { id: id }];
+    }
+    var run = function (x) { return call(x[0], Object.assign({ held: held, stateDate: S.date }, x[1])); };
+    act((first ? call('setBalance', first) : Promise.resolve()).then(function () { return run(send); }), 'gapErr').then(function (st) {
+      gapClose(); apply(st); S.lastId = null; S.back = { done: 'Undone', run: function () { return run(back).then(function (s) { return last ? call('setBalance', last) : s; }); } }; toast('Added ' + b2(v) + ' · ' + what);
+    }, function () {});
+  });
+  $('gapLeave').addEventListener('click', function () {
+    var q = GAP; if (!q) return; $('gapErr').textContent = '';
+    act(call('leaveGap', { accounts: [q.g.account].concat(q.p ? [q.p.account] : []), stateDate: S.date }), 'gapErr').then(function (st) {
+      var ids = st.gapLeft || []; delete st.gapLeft; gapClose(); apply(st); S.lastId = null; S.back = { done: 'Back in the list', run: function () { return call('leaveGap', { back: ids, stateDate: S.date }); } }; toast('Left as it is');
+    }, function () {});
+  });
+  $('gapClose').addEventListener('click', gapClose); $('gapScrim').addEventListener('click', function (ev) { if (ev.target === $('gapScrim')) gapClose(); });
+  // For the message once a balance was saved: how much of it nothing explains. '' when it is all there.
+  function gapOf(name) { var l = (S.cfg.accounts.gaps || []).filter(function (g) { return g.account === name || (inOf(acctOf(g.account)) || g.account) === (inOf(acctOf(name)) || name); })[0]; return l ? 'Saved. ' + b2(Math.abs(l.x)) + ' is not recorded' : ''; }
   function cardClose() { $('cardScrim').className = 'scrim'; $('cardName').blur(); }
   var CARD_FOR = null;   // the category the card is being added for, when it was asked for while entering something
   function cardOpen(cat) { CARD_FOR = cat || null; $('cardName').value = ''; $('cardErr').textContent = ''; $('cardScrim').className = 'scrim on'; }
@@ -4541,7 +4649,7 @@ var BOOT = null;
     // income
     var box = $('taxIncome'); box.innerHTML = '';
     var has50 = d.salary50 !== null && d.salary50 !== undefined;
-    box.appendChild(taxRow('Salary', has50 ? 'From the 50 Tawi' : 'As recorded', tb(has50 ? d.salary50 : d.salaryRec), function () {
+    box.appendChild(taxRow('Salary', has50 ? 'From the 50 Tawi' : 'As recorded, without Allowance', tb(has50 ? d.salary50 : d.salaryRec), function () {
       taxAmt({ title: 'Salary on the 50 Tawi', value: has50 ? d.salary50 : '', hint: 'Recorded so far: ' + tb(d.salaryRec) + '. Clear to use the recorded figure.', clear: has50, save: function (v) { return { salary50: v }; } });
     }));
     box.appendChild(taxRow('Tax withheld on salary', '', tb(d.withheld50), function () {
