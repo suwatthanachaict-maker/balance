@@ -438,6 +438,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .bks .line{grid-column:1/-1;height:1px;background:var(--line);margin:3px 0 1px}.bks .strong{font-weight:600}.bks .n{text-align:right;padding-right:11px;font-size:16px}.banks .bp .hint{padding:8px 0 0}.banks .bp .err{text-align:left;margin-top:6px}@media (max-width:362px){.bks{grid-template-columns:minmax(0,1fr) 122px;column-gap:6px}.bks .bkwho{gap:6px}}
 /* a balance that was typed may have this already: two answers, each with what it comes to */
 #gapBox .slipbar{margin-top:8px}#gapBox+h3{margin-top:18px}#hasScrim{z-index:10}.hasacts{display:grid;gap:8px}.hasacts .btn{width:100%;min-height:46px}.had{margin:8px 0 2px}.had .seg{margin-top:6px}.had .seg button{padding:8px 4px;line-height:1.25}
+.dcash{padding:8px 14px 6px;cursor:pointer}.dcash .ck{margin:0}.ck .strong{font-weight:600;color:var(--ink)}.fspan{margin:12px 0 4px}
 
 </style>
 </head>
@@ -587,6 +588,11 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     <h3>Stocks and cash</h3>
     <div class="card alloc" id="alloc"></div>
     <div class="actions"><button class="btn" id="pfDeposit" type="button">Deposit</button><button class="btn" id="pfConvert" type="button">Convert</button><button class="btn" id="pfWithdraw" type="button">Withdraw</button></div>
+
+    <div id="dcashBox" style="display:none">
+      <h3><span>Cash in Dime</span><span class="hr" id="dcashMonth"></span></h3>
+      <div class="card tap dcash" id="dcashCard" role="button" tabindex="0" aria-haspopup="dialog"></div>
+    </div>
 
     <div id="flowBox" style="display:none">
       <h3><span id="flowHead"></span><span class="hr" id="flowAsOf"></span></h3>
@@ -1382,6 +1388,32 @@ function dimeFlow(o) {
   return f;
 }
 
+/**
+ * The cash in the Dime account by month, in baht (Dime Save) and in dollars: what the month before left, what came and went, and what it leaves for the next one.
+ * It has its own carrying over, apart from the banks': money there is part of the portfolio. o: as for dimeFlow, with baht: { open, rows: [{ date, what, x }] }.
+ * Gives the months from January to the one of `through`, each { ym, thb: { start, lines: [{ key, x }], end }, usd: { the same } }.
+ */
+function dimeCash(o, through) {
+  function r2(x) { return Math.round((x + (x < 0 ? -1e-9 : 1e-9)) * 100) / 100; }
+  var THB = ['sent', 'interest', 'paidIn', 'returned', 'changed', 'back', 'typed'], USD = ['changed', 'sold', 'dividends', 'other', 'bought', 'returned'];
+  var year = o.first.slice(0, 4), last = Number(through.slice(5, 7)), thb = {}, usd = {}, open = 0, out = [], m, atThb, atUsd;
+  function put(where, date, key, x) { if (!x || date > through) return; var k = date < o.first ? o.first.slice(0, 7) : date.slice(0, 7); where[k] = where[k] || {}; where[k][key] = (where[k][key] || 0) + x; }
+  ((o.baht || {}).rows || []).forEach(function (r) { put(thb, r.date, r.what, r.x); });
+  (o.cash || []).forEach(function (c) {
+    var x = Number(c.usd) || 0;
+    if (c.type === 'Opening USD cash') open += x;
+    else if (c.date >= o.first) put(usd, c.date, c.type === 'Top up (THB to USD)' ? 'changed' : c.type === 'Cash out to bank' ? 'returned' : c.type === 'Dividend (USD)' ? 'dividends' : 'other', c.type === 'Cash out to bank' ? -x : x);
+  });
+  (o.trades || []).forEach(function (t) { if (t.type === 'BUY') put(usd, t.date, 'bought', -t.net); if (t.type === 'SEL') put(usd, t.date, 'sold', t.net); });
+  function side(start, got, keys) {
+    var lines = keys.map(function (k) { return { key: k, x: r2((got || {})[k] || 0) }; }).filter(function (l) { return l.x; });
+    return { start: r2(start), lines: lines, end: r2(start + keys.reduce(function (a, k) { return a + ((got || {})[k] || 0); }, 0)) };
+  }
+  atThb = (o.baht || {}).open || 0; atUsd = open;
+  for (m = 1; m <= last; m++) { var ym = year + '-' + ('0' + m).slice(-2), a = side(atThb, thb[ym], THB), b = side(atUsd, usd[ym], USD); out.push({ ym: ym, thb: a, usd: b }); atThb = a.end; atUsd = b.end; }
+  return out;
+}
+
 </script>
 <script>
 var MODE = 'pwa';
@@ -1821,7 +1853,7 @@ var BOOT = null;
     if (!c.inYear) { box.appendChild(el('div', 'hint', 'Pick a date in ' + c.year)); return; }
     var m = c.month, from = [];
     if (S.mode !== 'income' && m.went) { monthCard(c, box); return; }
-    if (m.carried) from.push(['Carried over', m.carried, '']);
+    if (m.carried) from.push(['Carried over', m.carried, '', carriedFrom(), m.began ? carriedOpen : null]);
     (c.income || []).forEach(function (i) { if (i.amount) from.push([i.label, i.amount, '']); });
     var dl = asideRows(m).map(function (x) { return [x.name, x.value, '', x.sub || (S.mode === 'income' ? 'Not income' : ''), x.open]; });
     (S.mode === 'income' ? from.concat([['Money in', m.income, ' strong']], dl)
@@ -1832,6 +1864,14 @@ var BOOT = null;
       row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100))); opens(row, x[0], x[4]);
       box.appendChild(row);
     });
+  }
+  // What the month before left in the banks and wallets, by account. The cash in Dime is part of the portfolio and is carried over there.
+  function carriedFrom() { var m = parse(S.cfg.date).getMonth(); return m ? 'From ' + MONTHS[m - 1] : ''; }
+  function carriedOpen() {
+    var m = S.cfg.month, d = parse(S.cfg.date), was = new Date(d.getFullYear(), d.getMonth(), 0), box = el('div', 'dlist'), aside = m.began.filter(function (b) { return b.aside; })[0];
+    m.began.forEach(function (b) { if (b.aside) return; var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', b.a)); row.appendChild(g); row.appendChild(el('div', 'r' + (b.x < 0 ? ' neg' : ''), b2(b.x))); box.appendChild(row); });
+    infoOpen('Carried over · ' + monthName(), [['Left on ' + thDate(ymd(was), true), b2(m.carried), m.carried < 0 ? ' neg' : ' strong']], null, '', box);
+    $('infoBody').appendChild(el('div', 'hint', (aside ? aside.a + ' had ' + b2(aside.x) + ' then. ' : '') + 'Cash in Dime is part of the portfolio. It is carried over there, not here.'));
   }
   function opens(row, name, fn) { if (!fn) return; row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, name + '. What it is', fn); }
   // Money between the banks and Dime Save, both ways taken together: it moves the balance and is neither income nor spending.
@@ -1941,10 +1981,28 @@ var BOOT = null;
     if (m.items) X.open = function (x) { partDetail(which, x); };
     if (!used) X.last = asideRows(m).concat([{ name: 'Balance', value: cents(m.remaining), end: true }]);
     // the month on screen from the figures on screen, so an entry just made is in it before the sheet answers
+    if (!used && c.trend && c.trend.length && c.trend[0].got) X.year = function () { return yearEnds(c, X); };
     if (c.trend) X.months = c.trend.map(function (t) { var on = t.m === d.getMonth() + 1; return { m: t.m, parts: monthParts(c, which, on ? null : used ? t.by : t.went) }; });
     X.key = which; X.over = used ? 'Used by month' : 'Spent by month';
     X.note = used ? (m.parts && m.parts.over > 0 ? 'Interest or unrecorded: billed more than was recorded. Interest, a fee, or a purchase that was not entered.' : '') : '';
     return X;
+  }
+  // The year so far as one flow. What a month carries over to the next is the same money again, so only what was there on 1 January is carried into the year, and the
+  // balance at the end is what the last month leaves. Money that went to Dime and came back is taken together.
+  function yearEnds(c, X) {
+    var from = [], to = [], by = {}, got = {}, now = parse(c.date).getMonth() + 1, cents = function (x) { return Math.round(x * 100) / 100; }, sums = { fromDime: 0, friends: 0, unrecorded: 0 }, last = c.trend[c.trend.length - 1], parts = [];
+    c.trend.forEach(function (t) {
+      var on = t.m === now; (on ? c.income.map(function (i) { return { name: i.label, amount: i.amount }; }) : t.got).forEach(function (g) { got[g.name] = (got[g.name] || 0) + g.amount; });
+      Object.keys(sums).forEach(function (k) { sums[k] += (on ? c.month : t)[k] || 0; });
+      monthParts(c, 'spent', on ? null : t.went).forEach(function (x) { if (!by[x.name]) { by[x.name] = { name: x.name, cls: x.cls, value: 0 }; parts.push(by[x.name]); } by[x.name].value += x.value; });
+    });
+    c.income.forEach(function (i) { flowAdd(from, i.label, got[i.label] || 0, 'in'); });
+    var start = c.trend[0].m === 1 ? (now === 1 ? c.month.carried : c.trend[0].carried) || 0 : 0, side = function (l, name, v, cls) { flowAdd(l, name, cents(v), cls); };
+    side(from, 'Carried over', start, 'in'); side(from, 'From Dime', sums.fromDime, 'dime'); side(from, 'Back from friends', sums.friends, 'again'); side(from, 'Not recorded', sums.unrecorded, 'sx');
+    parts.sort(function (a, b) { return b.value - a.value; }).forEach(function (x) { side(to, x.name, x.value, x.cls); });
+    side(to, 'To Dime', -sums.fromDime, 'dime'); side(to, 'Paid for friends', -sums.friends, 'again'); side(to, 'Not recorded', -sums.unrecorded, 'over'); side(to, 'Deficit last year', -start, 'over');
+    var a = flowSum(from), b = flowSum(to); flowAdd(from, 'Over income', b - a, 'over'); flowAdd(to, 'Balance', a - b, 'in');
+    return { from: from, to: to, title: 'Spent · ' + c.year + ' to ' + MONTHS[last.m - 1], note: 'What one month leaves for the next is the same money, so it is in here once: as the balance at the end.' };
   }
   function monthCard(c, box) {
     var m = c.month, tabs = el('div', 'mtabs'); tabs.setAttribute('role', 'tablist');
@@ -3147,14 +3205,14 @@ var BOOT = null;
       $('kindSum').textContent = b2(all); chartCard('bills', kindChart(), function () { return KIND && kindChart(); }, kl);
     }
     var inc = $('incomes'); inc.innerHTML = '';
-    var rows = [{ label: 'Carried over', amount: c.month.carried || 0, sub: 'Not income' }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
+    var rows = [{ label: 'Carried over', amount: c.month.carried || 0, sub: 'Not income' + (carriedFrom() ? ', ' + carriedFrom().charAt(0).toLowerCase() + carriedFrom().slice(1) : ''), open: c.month.began ? carriedOpen : null }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
       asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: x.sub || 'Not income', open: x.open }; })).filter(function (r, i) { return r.amount || i === 1; });   // what there is, and the salary in any case
     rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); if (r.sub) g.appendChild(el('div', 's', r.sub)); row.appendChild(g); row.appendChild(el('div', 'r', b2(r.amount))); opens(row, r.label, r.open); inc.appendChild(row); });
   }
 
   /* ---------- bills against income: a ring that winds on, and a flow ---------- */
   var KCLS = { 'Housing': 's1', 'Utilities': 's7', 'Phone and internet': 's2', 'Subscription': 's3', 'Debt repayment': 's4', 'Insurance': 's5' };
-  var KIND = null, CHART = null;
+  var KIND = null, CHART = null, FYEAR = false;   // FYEAR: the Sankey of what was spent shows the year so far
   function kindRing(cls) {
     var laps = KIND.earned > 0 ? KIND.all / KIND.earned : 0;
     return laps ? lapRing(KIND.parts, KIND.all, KIND.earned, cls, 'Bills by kind', 'of income') : ring(KIND.parts, KIND.all, cls, 'Bills by kind', b2(KIND.all), 'Total');
@@ -3255,7 +3313,7 @@ var BOOT = null;
     box.appendChild(stack); box.appendChild(seg);
     if (CHART && CHART.at === at) chartPaint();
   }
-  function chartOpen(at, get) { CHART = { at: at, get: get }; chartPaint(); $('kindScrim').className = 'scrim on'; $('kindScrim').querySelector('.sheet').scrollTop = 0; }
+  function chartOpen(at, get) { FYEAR = false; CHART = { at: at, get: get }; chartPaint(); $('kindScrim').className = 'scrim on'; $('kindScrim').querySelector('.sheet').scrollTop = 0; }
   function chartPaint() {
     var big = $('kindBig'), rows = $('kindRows'), X = CHART && CHART.get(); big.innerHTML = ''; rows.innerHTML = ''; if (!X) return; var tab = chartTab(CHART.at, X);
     CTABS.forEach(function (t) { $(t[2]).className = t[0] === tab ? 'on' : ''; });
@@ -3278,13 +3336,18 @@ var BOOT = null;
       var both = function (x, bare) { return x.back ? '' : [of(x.value, X.base, X.ofBase), bare ? '' : of(x.value, X.all, X.ofAll)].filter(function (t) { return t; }).join(' · '); };
       X.parts.forEach(function (x) { line(x, both(x), false, X.open && x); }); if (X.parts.length) line({ name: 'Total', value: X.all }, both({ value: X.all }), true); (X.last || []).forEach(function (x) { line(x, both(x, true), !!x.end); });
     } else {   // the same money in lines: where it came from, then where it went
-      var ends = X.ends(); if (ends.from.length || ends.to.length) big.appendChild(flowSvg(ends.from, ends.to)); else big.appendChild(el('div', 'hint', 'Nothing yet this month'));
+      var whole1 = X.year && FYEAR ? X.year() : null, ends = whole1 || X.ends();
+      if (X.year) {
+        var span = el('div', 'seg fspan'); [['This month', false], ['Year so far', true]].forEach(function (k) { var b = el('button', FYEAR === k[1] ? 'on' : '', k[0]); b.type = 'button'; b.setAttribute('aria-pressed', FYEAR === k[1] ? 'true' : 'false'); b.addEventListener('click', function () { FYEAR = k[1]; chartPaint(); }); span.appendChild(b); });
+        big.appendChild(span); if (whole1) $('kindTitle').textContent = whole1.title;
+      }
+      if (ends.from.length || ends.to.length) big.appendChild(flowSvg(ends.from, ends.to)); else big.appendChild(el('div', 'hint', 'Nothing yet this month'));
       [ends.from, ends.to].forEach(function (l, i) {
         if (!l.length) return; var whole = flowSum(l), h = el('div', 'paygrp fgrp'); h.appendChild(el('span', '', X.sides[i])); h.appendChild(el('span', 'fsum2', b2(whole))); rows.appendChild(h);
-        l.forEach(function (x) { var p = i ? X.parts.filter(function (q) { return q.name === x.name && q.cls === x.cls; })[0] : null; line({ name: x.name, cls: x.cls, value: x.value, of: p && p.of }, of(x.value, whole, ''), false, p && X.open ? p : null); });
+        l.forEach(function (x) { var p = i && !whole1 ? X.parts.filter(function (q) { return q.name === x.name && q.cls === x.cls; })[0] : null; line({ name: x.name, cls: x.cls, value: x.value, of: p && p.of }, of(x.value, whole, ''), false, p && X.open ? p : null); });
       });
     }
-    if (X.note) rows.appendChild(el('div', 'hint', X.note));
+    if (X.note) rows.appendChild(el('div', 'hint', X.note)); else if (tab === 'flow' && X.year && FYEAR) rows.appendChild(el('div', 'hint', X.year().note));
   }
   // Every month of the year side by side. What is ticked is stacked, and the dashed line is the average month of what is ticked.
   // The running month is not over yet, so it only counts towards the average when no other month does.
@@ -4058,9 +4121,37 @@ var BOOT = null;
     call('getFlow').then(function (d) {
       FLOW.busy = false; if (!d || !d.trades) return; FLOW.data = d; FLOW.key = key;
       if (MODE === 'pwa') { try { localStorage.setItem('bs2027.flow', JSON.stringify(d)); } catch (e) { /* storage not available */ } }
-      flowPaint();
+      flowPaint(); dcashPaint();
     }, function () { FLOW.busy = false; });   // looked for again when the state comes in next
   }
+  /* ---------- the cash in the Dime account by month: what it carries over, apart from the banks ---------- */
+  var CASHED = { sent: 'From ', back: 'To ', interest: 'Interest', paidIn: 'Paid in', returned: 'Changed from USD', changed: 'Changed to USD', typed: 'Not recorded' }, CASHED$ = { changed: 'Changed from THB', returned: 'Changed to THB', sold: 'Stocks sold', bought: 'Stocks bought', dividends: 'Dividends', other: 'Other' };
+  function dcashMonths() {
+    var d = FLOW.data, c = S.cfg, now = d.today < d.first ? d.first : d.today > d.year + '-12-31' ? d.year + '-12-31' : d.today, l = dimeCash(d, now), end = l[l.length - 1], p = c.portfolio || {}, save = c.accounts && acctOf(c.accounts.cashoutTo);
+    var odd = function (side, real, key) { if (real == null) return; var x = r2(real - side.end); if (Math.abs(x) > 0.009) { side.lines.push({ key: key, x: x }); side.end = r2(real); } };   // what the papers do not say, so that it ends at what is there
+    odd(end.usd, p.cash, 'other'); if (save) odd(end.thb, save.balance, 'typed'); return l;
+  }
+  function dcashName(k, usd) { return usd ? CASHED$[k] : k === 'sent' || k === 'back' ? CASHED[k] + flowBank() : CASHED[k]; }
+  function dcashPaint() {
+    var d = FLOW.data, box = $('dcashBox'), card = $('dcashCard'), show = d && d.baht && S.cfg && d.year === S.cfg.year; box.style.display = show ? '' : 'none'; if (!show) return;
+    var l = dcashMonths(), x = l[l.length - 1], t = el('div', 'ck'), name = MONTHS[Number(x.ym.slice(5)) - 1], before = Number(x.ym.slice(5)) > 1 ? MONTHS[Number(x.ym.slice(5)) - 2] : '', gone = function (s, up) { return s.lines.reduce(function (a, q) { return a + (up ? Math.max(0, q.x) : Math.min(0, q.x)); }, 0); };
+    var line = function (k, a, b, cls) { t.appendChild(el('span', 'k' + (cls || ''), k)); [a, b].forEach(function (v) { t.appendChild(el('span', 'n' + (cls || ''), v)); }); }, sign = function (v, f) { return v ? (v > 0 ? '+' : '−') + f(Math.abs(v)) : f(0); };
+    $('dcashMonth').textContent = name + ' ' + x.ym.slice(0, 4); card.innerHTML = ''; ['', 'THB', 'USD'].forEach(function (h) { t.appendChild(el('span', 'h', h)); });
+    line('Carried over' + (before ? ' from ' + before : ''), b2(x.thb.start), money(x.usd.start)); line('In', sign(gone(x.thb, true), b2), sign(gone(x.usd, true), money)); line('Out', sign(gone(x.thb, false), b2), sign(gone(x.usd, false), money)); line('Now', b2(x.thb.end), money(x.usd.end), ' strong');
+    card.appendChild(t); card.setAttribute('aria-label', 'Cash in Dime, ' + name + ': ' + b2(x.thb.end) + ' and ' + money(x.usd.end) + '. Show in full');
+  }
+  function dcashOpen() {
+    var l = dcashMonths(), x = l[l.length - 1], box = el('div', 'dlist'), name = function (ym) { return MONTHS[Number(ym.slice(5)) - 1]; }, before = l.length > 1 ? ' from ' + name(l[l.length - 2].ym) : '';
+    var part = function (title, s, f, usd) {
+      box.appendChild(el('div', 'paygrp', title)); var row = function (k, v, strong) { var r = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't' + (strong ? ' strong' : ''), k)); r.appendChild(g); r.appendChild(el('div', 'r' + (strong ? ' strong' : ''), v)); box.appendChild(r); };
+      row('Carried over' + before, f(s.start)); s.lines.forEach(function (q) { row(dcashName(q.key, usd), (q.x > 0 ? '+' : '−') + f(Math.abs(q.x))); }); row('Now', f(s.end), true);
+    };
+    part('THB in Dime Save', x.thb, b2); part('USD', x.usd, money, true);
+    if (l.length > 1) { box.appendChild(el('div', 'paygrp', 'Left at the end of')); l.slice(0, -1).reverse().forEach(function (q) { var r = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', name(q.ym))); r.appendChild(g); r.appendChild(el('div', 'r', b2(q.thb.end) + ' · ' + money(q.usd.end))); box.appendChild(r); }); }
+    infoOpen('Cash in Dime · ' + name(x.ym) + ' ' + x.ym.slice(0, 4), [], null, '', box);
+    $('infoBody').appendChild(el('div', 'hint', 'It waits here to be invested, so it is not in the balance of the month. What goes between here and ' + flowBank() + ' is To Dime or From Dime there.'));
+  }
+  tappable($('dcashCard'), 'Cash in Dime', dcashOpen);
   // The year up to each month end whose prices are known, and up to today at today's prices.
   function flowViews() {
     var d = FLOW.data, live = {}, views = [], last = d.year + '-12-31', m, end;
@@ -4350,7 +4441,7 @@ var BOOT = null;
       row.appendChild(g); row.appendChild(right); h.appendChild(row);
     });
     renderAlloc(parts, hue, cash, whole, p);
-    FLOW.hue = hue; flowPaint(); flowLoad();
+    FLOW.hue = hue; flowPaint(); dcashPaint(); flowLoad();
     renderLog(p); renderStmts();
     var pu = $('pendingUsd'), wait = cashWait(); pu.innerHTML = '';
     $('pendBox').style.display = wait.length ? '' : 'none'; wait.forEach(function (r) { pu.appendChild(cashRow(r)); });
