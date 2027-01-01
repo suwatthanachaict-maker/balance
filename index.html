@@ -129,7 +129,8 @@ function applyMode() {
   .amount .num{font-size:30px;font-weight:600;letter-spacing:-.3px;line-height:46px}
   .amount .num.empty{color:var(--faint)}.amount.inc .num:not(.empty){color:var(--pos)}
   .cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 7px}
-  .cats.three{grid-template-columns:repeat(3,1fr)}.cats.four{grid-template-columns:repeat(4,1fr)}
+  .cats.three{grid-template-columns:repeat(3,1fr)}.cats.four{grid-template-columns:repeat(4,1fr)}.cats.five{grid-template-columns:1fr 1fr 1.22fr 1fr 1fr}.cats.five .nm{letter-spacing:-.15px}
+  .tags.banks5{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr)}
   .cat{background:var(--card);border:1px solid var(--line);border-radius:var(--r-tile);padding:7px 2px 5px;text-align:center;min-width:0;color:var(--ink)}
   .cat:active{background:var(--key-down)}
   .cat .ic{color:var(--muted)}.cat .ic svg.i{margin:0 auto}
@@ -238,6 +239,7 @@ function applyMode() {
   .swap:active{transform:rotate(180deg);transition:transform .2s}
   @media (prefers-reduced-motion:reduce){.swap:active{transform:none}}.sheet select.field{appearance:auto;-webkit-appearance:menulist;height:42px;padding:6px 10px;color:var(--ink)}
   .facts{margin:8px 0 4px}.fact{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .fact.tap{cursor:pointer;align-items:center}.fact.tap .k{flex:1;min-width:0;color:var(--ink)}.fact.tap .k .s{display:block;color:var(--muted);font-size:12px}.fact.tap .chev{color:var(--faint);font-size:18px;line-height:1;margin-left:-8px}
   .fact .k{color:var(--muted);flex:none}.fact .v{text-align:right;min-width:0;overflow-wrap:anywhere}.fact:last-of-type{border-bottom:0}
   .paid{min-height:17px;font-size:12px;color:var(--muted);text-align:center;margin:-2px 0 6px}
   .sheet{max-height:92vh;overflow-y:auto}
@@ -335,7 +337,7 @@ function applyMode() {
   .thead.four{row-gap:12px;margin:2px 0 0}.thead .s{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}.thead .v.pos{color:var(--pos)}.thead .v.neg{color:var(--neg)}.flowcard{padding:14px;cursor:pointer}.flowcard .thead .v{font-size:15px}.flowcard:active{opacity:.75}
   .f-s1{fill:var(--s1)}.f-s2{fill:var(--s2)}.f-s3{fill:var(--s3)}.f-s4{fill:var(--s4)}.f-s5{fill:var(--s5)}.f-s6{fill:var(--s6)}.f-s7{fill:var(--s7)}.f-sx{fill:var(--faint)}
   /* the sheet's sidebar and very small phones: the ring above its list, and longer names in two columns */
-  @media (max-width:362px){.cats.four .nm{font-size:10.4px;letter-spacing:-.1px}.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:15px}.mt .v{font-size:14.5px}}
+  @media (max-width:362px){.cats.four .nm{font-size:10.4px;letter-spacing:-.1px}.cats.five{grid-template-columns:repeat(3,1fr);gap:5px 6px}.cats.five .cat{display:flex;align-items:center;justify-content:center;gap:3px;padding:2px 1px}.cats.five .cat .nm{margin-top:0;font-size:10.4px;letter-spacing:-.1px}.cats.five .cat .ic svg.i{width:15px;height:15px}.tags.banks5{grid-template-columns:repeat(4,minmax(0,1fr))}.tags.banks5 .tag:nth-child(5){grid-column:span 2}.tags.into .tag{font-size:11.6px;padding:0 3px}.alloc{flex-direction:column;align-items:stretch;gap:8px}.alloc>svg{align-self:center}.tags.what{grid-template-columns:1fr 1fr}.thead .v{font-size:15px}.mt .v{font-size:14.5px}}
 
   /* slips, instalments, again, hidden amounts */
   .slipbar{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-field);padding:8px 14px;font-size:13.5px;font-weight:600;margin:2px 0 0}#err:empty{min-height:8px}.slipbar .chev{font-size:18px;line-height:1}
@@ -1430,11 +1432,12 @@ var BOOT = null;
     face: 'M4 8V6.500A2.500 2.500 0 0 1 6.500 4H8M16 4h1.500A2.500 2.500 0 0 1 20 6.500V8M20 16v1.500a2.500 2.500 0 0 1-2.500 2.500H16M8 20H6.500A2.500 2.500 0 0 1 4 17.500V16M9 9.400v.9M15 9.400v.9M8.700 14.500s1.200 1.600 3.300 1.600 3.300-1.600 3.300-1.600',
     repeat: 'M4 11V9.500A3.500 3.500 0 0 1 7.500 6H19l-3-3M20 13v1.500a3.500 3.500 0 0 1-3.500 3.500H5l3 3',
     gift: 'M4 9h16v3.500H4zM5.500 12.500V20h13v-7.500M12 9v11M12 9C10.500 5.200 9.200 4 7.800 4a2.200 2.200 0 0 0-2.200 2.300C5.600 8.400 8.600 9 12 9zM12 9c1.500-3.800 2.800-5 4.200-5a2.200 2.200 0 0 1 2.200 2.300C18.400 8.400 15.400 9 12 9z',
+    rate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.300 8.700l-6.600 6.600M9.300 8a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zM14.700 13.400a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z',
     bell: 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15L6 16.500zM10 20.800a2.300 2.300 0 0 0 4 0',
     dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
   };
   var CAT_ICON = { 'Meal': 'meal', 'Drink': 'drink', '7/11': 'store', 'Water': 'water', 'Fare': 'fare', 'Dental': 'tooth', 'Braces': 'tooth', 'Skincare': 'bottle', 'Utilities': 'bolt', 'Household': 'basket',
-    'Etc.': 'dots', 'Later': 'clock', 'BNPL': 'clock', 'Bill': 'bill', 'Rental cost': 'home', 'salary': 'case', 'allowance': 'gift', 'loan': 'cap', 'other': 'plus' };
+    'Etc.': 'dots', 'Later': 'clock', 'BNPL': 'clock', 'Bill': 'bill', 'Rental cost': 'home', 'salary': 'case', 'allowance': 'gift', 'loan': 'cap', 'interest': 'rate', 'other': 'plus' };
   function icon(key) {
     var d = ICONS[key] || ICONS.dot;
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true');
@@ -1617,7 +1620,7 @@ var BOOT = null;
   function renderCats() {
     var c = S.cfg, box = $('cats'); box.innerHTML = '';
     var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.key === 'other' ? 'Other' : i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
-    box.className = 'cats' + (S.mode === 'income' ? (list.length > 3 ? ' four' : ' three') : '');
+    box.className = 'cats' + (S.mode === 'income' ? (list.length > 4 ? ' five' : list.length > 3 ? ' four' : ' three') : '');
     list.forEach(function (x) {
       var b = el('button', 'cat' + (S.category === x.name ? ' on' : '')); b.type = 'button';
       var ic = el('div', 'ic'); ic.appendChild(icon(CAT_ICON[x.name])); b.appendChild(ic); b.appendChild(el('div', 'nm', x.label));
@@ -1630,7 +1633,7 @@ var BOOT = null;
     });
     // The catch-all category can say what kind of thing it was: one tap, or none. Income says which bank it was paid into.
     var tg = $('tags'), kinds = tagsFor(S.category), into = intoList(); tg.innerHTML = ''; tg.style.display = kinds.length || into.length ? '' : 'none';
-    tg.style.gridTemplateColumns = into.length ? 'repeat(' + Math.min(into.length, 4) + ',minmax(0,1fr))' : '';
+    tg.style.gridTemplateColumns = into.length && into.length !== 5 ? 'repeat(' + Math.min(into.length, 4) + ',minmax(0,1fr))' : ''; tg.className = 'tags' + (into.length ? ' into' : '') + (into.length === 5 ? ' banks5' : '');
     into.forEach(function (n) {
       var on = intoOf() === n, t = el('button', 'tag' + (on ? ' on' : ''), n); t.type = 'button'; t.setAttribute('aria-label', 'Paid into ' + n); t.setAttribute('aria-pressed', on ? 'true' : 'false');
       t.addEventListener('click', function () { S.into = n; renderCats(); paintPaid(); });
@@ -1649,11 +1652,13 @@ var BOOT = null;
     var c = S.cfg, a = c && c.accounts, main = a && a.incomeTo, inc = S.mode === 'income' && S.category && incomeOf(S.category), l;
     if (!main || !inc || inc.into == null) return [];
     l = a.list.filter(function (x) { return x.name !== main && x.type === 'Spending' && (x.into || !x.refill); }).sort(function (x, y) { return (y.into === main) - (x.into === main); }).map(function (x) { return x.name; });
+    if (inc.ask && acctOf(a.cashoutTo) && a.cashoutTo !== main && l.indexOf(a.cashoutTo) < 0) l.push(a.cashoutTo);   // interest: each bank pays it for what it holds, Dime Save as well
     if (S.editing && S.editing.account && S.editing.account !== main && l.indexOf(S.editing.account) < 0) l.push(S.editing.account);
     return l.length ? [main].concat(l) : [];
   }
   function incomeOf(key) { return (S.cfg.income || []).filter(function (x) { return x.key === key; })[0]; }
-  function intoOf() { var l = intoList(), want = S.into || (incomeOf(S.category) || {}).into; return l.indexOf(want) >= 0 ? want : S.cfg.accounts.incomeTo; }
+  // '' while it is still to be picked: interest comes from another bank each time, so none is proposed.
+  function intoOf() { var l = intoList(), inc = incomeOf(S.category) || {}, want = S.into || (inc.ask ? '' : inc.into); return l.indexOf(want) >= 0 ? want : inc.ask && l.length ? '' : S.cfg.accounts.incomeTo; }
   function intoSent() { var n = S.cfg.accounts ? intoOf() : ''; return n === (S.cfg.accounts || {}).incomeTo ? '' : n; }   // '' is the usual one
   // Bought on credit: what it was, another category or a kind of the catch-all one. An older sheet script does not know this yet.
   function whatFor(cat) { var c = S.cfg; return S.mode === 'expense' && c && c.later && payLines(cat).length ? c.later : null; }
@@ -1782,7 +1787,8 @@ var BOOT = null;
     $('dayNote').textContent = rest ? 'Note in the sheet: ' + rest : ''; $('dayNote').style.display = rest ? '' : 'none';
     if (OPEN.flash) { var f = box.querySelector('.flash'); if (f) { OPEN.flash = ''; setTimeout(function () { still(); f.scrollIntoView({ block: 'center' }); }, 0); setTimeout(function () { f.className = f.className.replace(' flash', ''); }, 1800); } }
   }
-  function lineMore(e) { return [e.tag, e.note, e.account || e.bank, planText(planOf(e.id), e.whole || e.amount)].filter(function (x) { return x; }).join(' · '); }
+  function bankOf(e) { var i = e.kind === 'income' && incomeOf(e.category); return e.account || e.bank || (i && i.ask && S.cfg.accounts ? S.cfg.accounts.incomeTo : ''); }   // of interest the bank is always told
+  function lineMore(e) { return [e.tag, e.note, bankOf(e), planText(planOf(e.id), e.whole || e.amount)].filter(function (x) { return x; }).join(' · '); }
   function dayGroup(c, g) {
     if (g.lines.some(function (e) { return e.id && e.id === OPEN.flash; })) OPEN.on[g.name] = true;
     var open = !!OPEN.on[g.name], wrap = el('div', 'dg day' + (open ? ' open' : '')), row = el('div', 'row tap'), t = el('div', 'grow'), n = g.lines.length, ic = el('span', 'dic'), first = g.lines[0] || {};
@@ -2095,7 +2101,7 @@ var BOOT = null;
   function paintPaid() {
     var c = S.cfg, t = '', w = whatFor(S.category);
     if (c && c.accounts && S.category) {
-      if (S.mode === 'income') { var i = acctOf(intoOf()); if (i) t = (intoList().length ? 'Paid into ' : '') + i.name + ' · ' + baht(i.balance); }
+      if (S.mode === 'income') { var i = acctOf(intoOf()); t = i ? (intoList().length ? 'Paid into ' : '') + i.name + ' · ' + baht(i.balance) : 'Which bank paid it?'; }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category) || keptFrom(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
         if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick a category') + ' · ' : '') + (c.plans && w ? (S.plan ? planText(S.plan, Number(S.amount)) : 'Next month') + ' ›' : a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' available');
         else if (a) t = a.name + ' · ' + baht(a.balance); }
@@ -2106,7 +2112,7 @@ var BOOT = null;
   var ACT = null, ACT_PLAN = null;   // the entry that is open, and how it is to be paid when that was changed
   function actOpen(e) {
     var whole = e.whole || e.amount; ACT = e; $('actTitle').textContent = entryLabel(e) + ' ' + b2(whole);
-    $('actSub').textContent = [e.friends ? b2(e.amount) + ' of it mine' : '', e.tag, e.account || e.bank, planText(planOf(e.id), whole), e.note, thDate(S.cfg.date) + (e.at ? ' ' + e.at : '')].filter(function (x) { return x; }).join(' · ');
+    $('actSub').textContent = [e.friends ? b2(e.amount) + ' of it mine' : '', e.tag, bankOf(e), planText(planOf(e.id), whole), e.note, thDate(S.cfg.date) + (e.at ? ' ' + e.at : '')].filter(function (x) { return x; }).join(' · ');
     var box = $('actPlan'), a = e.kind === 'expense' && acctOf(e.account), was = planOf(e.id), now = was; box.innerHTML = ''; $('actErr').textContent = ''; ACT_PLAN = null;
     var paint = function () { ACT_PLAN = JSON.stringify(now) === JSON.stringify(was) ? null : { was: was, now: now }; $('actSave').style.display = ACT_PLAN ? '' : 'none'; $('actEdit').className = 'btn' + (ACT_PLAN ? '' : ' fill'); };
     if (S.cfg.plans && a && isCr(a)) box.appendChild(planPick(function () { return now; }, function (q) { now = q; $('actErr').textContent = ''; paint(); }, function () { return whole; }));
@@ -2133,7 +2139,7 @@ var BOOT = null;
       S.back = { done: 'Put back', run: function () { return call('addEntry', { id: uid(), was: e.id, kind: e.kind, date: day, category: e.category, amount: e.whole || e.amount, note: e.note || '', account: e.account || '', tag: e.tag || '', plan: plan, friends: e.friends, held: held }); } };
       toast('Deleted ' + entryLabel(e) + ' ' + b2(e.whole || e.amount));
     }, function () {}); };
-    if (!hasAsk(entryMoves(e, -(e.whole || e.amount)), { put: e.put || '' }, go)) go();
+    if (!hasAsk(entryMoves(e, -(e.whole || e.amount)), { put: e.put || '', id: e.id, day: day }, go)) go();
   });
   function entryLabel(e) {
     if (e.kind !== 'income') return e.category;
@@ -2153,13 +2159,13 @@ var BOOT = null;
   }
   function save() {
     $('err').textContent = '';
-    var wrong = !S.category ? 'Pick a category first' : !(Number(S.amount) > 0) ? 'Enter an amount first' : !S.cfg.inYear ? 'This file only takes ' + S.cfg.year + ' dates. Tap the date at the top to change it.' : '';
+    var wrong = !S.category ? 'Pick a category first' : !(Number(S.amount) > 0) ? 'Enter an amount first' : S.mode === 'income' && S.cfg.accounts && !intoOf() ? 'Pick the bank that paid it' : !S.cfg.inYear ? 'This file only takes ' + S.cfg.year + ' dates. Tap the date at the top to change it.' : '';
     if (wrong) { $('err').textContent = wrong; if (PAD.on) padRoom(); return; }
     if (whatFor(S.category) && !tagOf(S.category)) { payOpen(S.category, 'what', save); return; }
     var noPlan = planBad(planFor(S.category), Number(S.amount)); if (noPlan) { payOpen(S.category, 'what'); return; }
     if (S.editing) {
       var was = S.editing, nid = uid(), wasPlan = planOf(was.id), kept = S.has, next = { kind: was.kind, category: S.category, account: S.mode === 'income' ? intoSent() : payFor(S.category) || keptFrom(S.category) };
-      if (kept === undefined && hasAsk(movesSum(entryMoves(was, -(was.whole || was.amount)).concat(entryMoves(next, Number(S.amount)))), { put: was.put || '' }, function (held) { S.has = held; save(); })) return;
+      if (kept === undefined && hasAsk(movesSum(entryMoves(was, -(was.whole || was.amount)).concat(entryMoves(next, Number(S.amount)))), { put: was.put || '', id: was.id, day: S.cfg.date }, function (held) { S.has = held; save(); })) return;
       S.has = undefined;
       act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: next.account, tag: tagOf(S.category), plan: planFor(S.category), held: kept }), 'err')
         .then(function (st) { S.editing = null; S.amount = ''; S.category = S.tag = S.into = S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount(); S.lastId = null;
@@ -2190,7 +2196,7 @@ var BOOT = null;
     }
     if (c.recent) c.recent.unshift({ id: item.id, kind: item.kind, category: item.category, amount: item.amount, note: item.note, account: item.account || '', tag: item.tag || '', sending: true });
     S.lastId = item.id; S.back = null; S.amount = ''; $('note').value = ''; padOpen(false, true); entryClear();
-    var label = item.kind === 'income' ? 'Income' : item.category + (item.tag ? ' · ' + item.tag : '');
+    var label = item.kind === 'income' ? (incomeOf(item.category) || { label: 'Income' }).label : item.category + (item.tag ? ' · ' + item.tag : '');
     qSet(qGet().concat([item])); render();
     toast('Saved ฿' + fmt2(item.amount) + ' · ' + label);
     flush();
@@ -2209,17 +2215,35 @@ var BOOT = null;
   // Whatever is put down, changed or taken out moves the balance by its amount. When a balance was changed by hand and nobody knows why, it may have this already.
   // Then it is asked, with both results to choose from: for a day that is over, for what had been put down before the balance was typed, and for the same amount.
   function paysFor(cat) { return (S.cfg.categories.filter(function (k) { return k.name === cat; })[0] || {}).account; }
-  // What d does to an account, as [{ a: account, d }]. A wallet pays with what it has, and the rest comes out of the bank that fills it: that one is asked about when the wallet was never typed.
-  function movesOf(n, d) {
-    var a = acctOf(n), b = a && a.refill && !a.typed && d < 0 ? acctOf(a.refill) : null;
-    return !a || !d ? [] : !b ? [{ a: a, d: d }] : [{ a: b, d: r2(Math.min(d + Math.max(a.balance, 0), 0)) }].filter(function (y) { return y.d; });
-  }
+  function movesOf(n, d) { var a = acctOf(n); return a && d ? [{ a: a, d: d }] : []; }   // what d does to an account, as [{ a: account, d }]
   function movesSum(l) { var o = []; l.forEach(function (y) { var h = o.filter(function (z) { return z.a === y.a; })[0]; if (h) h.d = r2(h.d + y.d); else o.push({ a: y.a, d: y.d }); }); return o.filter(function (y) { return y.d; }); }
   function entryMoves(e, x) { return movesOf(e.account || e.bank || (e.kind === 'income' ? (S.cfg.accounts || {}).incomeTo : paysFor(e.category)), e.kind === 'income' ? x : -x); }
-  // when: { day } of what is put down now, or { put }, since when something has been in the app that is changed or taken out
+  // What the accounts come to with these moves on that day, by name: { to: as shown, by: how much each moved by itself }. stay: those that have it already. One that another account
+  // fills pays with what it has and that one pays the rest; what comes in makes up first for what it was filled with from that day on. Of banks that are one sum the others stand in
+  // for the main one when that is empty. As in the sheet (accounts_).
+  function fills(a) { return !!a.refill && a.refill !== a.name && !!acctOf(a.refill); }
+  function comes(moves, day, stay) {
+    var l = S.cfg.accounts.list, own = {}, was = {}, to = {}, by = {}, off = function (a) { return (stay || []).indexOf(a.name) >= 0; };
+    var go = function (n, d, deep) {
+      var a = acctOf(n), f = 0, run = a.run || (a.refilled ? [['9999', a.refilled, own[n]]] : []);
+      if (fills(a) && deep < 4) {
+        var then = run.filter(function (r) { return r[0] >= day; }), had = then.length && then[0][0] === day ? [] : run.filter(function (r) { return r[0] < day; }).slice(-1);   // had: what it held on that day when nothing happened on it
+        f = d > 0 ? Math.min(d, then.reduce(function (s, r) { return s + r[1]; }, 0)) : Math.min(0, d + Math.max(0, had.concat(then).reduce(function (m, r) { return Math.min(m, r[2]); }, own[n])));
+        if (f) go(a.refill, f, deep + 1);
+      }
+      own[n] += d - f;
+    };
+    l.forEach(function (a) { own[a.name] = was[a.name] = a.balance - (a.lent || 0); });
+    movesSum(moves).forEach(function (y) { if (!(off(y.a) && fills(y.a))) go(y.a.name, y.d, 0); });
+    l.forEach(function (a) { if (off(a)) own[a.name] = was[a.name]; by[a.name] = r2(own[a.name] - was[a.name]); });
+    l.forEach(function (a) { var h = inOf(a), x = h ? Math.min(-own[h], own[a.name]) : 0; if (x > 0.004) { own[h] += x; own[a.name] -= x; } });
+    l.forEach(function (a) { to[a.name] = r2(own[a.name]); }); return { to: to, by: by };
+  }
+  // when: { day } of what is put down now, or { put, id, day }: since when something has been in the app that is changed or taken out, what it is, and the day it counts on
   // The balance that may have it already: [what was typed, why it is asked]. more: by how much that changed what was there, less what has explained it since; null: not known
   function typedHas(y, when) {
-    var l = y.a.sets || [], off = function (t) { return t.more === null ? 1e12 : Math.abs(t.more - y.d); }, open = function (t) { return t.more !== 0; }, hit;
+    var l = y.a.sets || [], off = function (t) { return t.more === null ? 1e12 : Math.abs(t.more - y.d); }, open = function (t) { return t.more !== 0; }, hit, id = String(when.id || '').replace(/\s/g, '%20');
+    if (id) { hit = l.filter(function (t) { return (t.has || []).indexOf(id) >= 0; }).pop(); if (hit) return [hit, '. It had this already.']; }
     if (when.put !== undefined) { hit = l.filter(function (t) { return when.put <= t.at; })[0]; if (hit && open(hit)) return [hit, ', after this was put down.']; }
     else if (when.day < S.cfg.today) { hit = l.filter(function (t) { return open(t) && when.day <= t.at.slice(0, 10); }).sort(function (a, b) { return off(a) - off(b); })[0]; if (hit) return [hit, hit.at.slice(0, 10) > when.day ? ', after this day.' : '. It may have this already.']; }
     // the same amount, or for a bill a part of it, in the last week
@@ -2227,16 +2251,34 @@ var BOOT = null;
     return hit ? [hit, '. It may have this already.'] : null;
   }
   function typedSay(a, t) { var p = t.at.split(' '); return 'You typed ' + a.name + ' as ' + b2(t.as) + (p[0] === S.cfg.today ? '' : ' on ' + thDate(p[0], true)) + ' at ' + p[1]; }
-  // What each answer comes to: [it moves, it stays]
-  function typedEnds(y) { var a = y.a, to = r2(a.balance - (a.lent || 0) - (a.refill ? a.refilled : 0) + y.d); return [a.name + ' goes to ' + b2(a.refill ? Math.max(to, 0) : to), a.name + ' stays ' + b2(a.balance)]; }
+  // What each answer about one account comes to: [it moves, it stays]. stay: the accounts that are known to have it. null when it is the same either way. One that another account
+  // fills can look the same and that one not: then it is said of that one.
+  function endsOf(a, moves, day, stay) {
+    var to = comes(moves, day, stay).to, or = comes(moves, day, (stay || []).concat(a.name)).to, l = S.cfg.accounts.list.filter(function (x) { return Math.abs(to[x.name] - or[x.name]) > 0.004; }), own = l.filter(function (x) { return x === a; });
+    var say = function (o) { return (own.length ? own : l).map(function (x) { return x.name + (Math.abs(o[x.name] - x.balance) > 0.004 ? ' goes to ' : ' stays ') + b2(o[x.name]); }).join(', '); };
+    return l.length ? [say(to), say(or)] : null;
+  }
+  // By how much an account moves, for the question about it: one that another account fills by what is put down for it, any other with what it then gives to those.
+  function movesBy(a, moves, day, stay) { return fills(a) ? moves.reduce(function (s, y) { return y.a === a ? r2(s + y.d) : s; }, 0) : comes(moves, day, stay).by[a.name]; }
+  // The accounts in the order in which they are asked about: first those that another one fills, as what they no longer take stays there.
+  function askOrder() { var l = S.cfg.accounts.list; return l.filter(fills).concat(l.filter(function (a) { return !fills(a); })); }
+  // The next account to ask about. done: those that have been asked
+  function askNext(moves, when, stay, done) {
+    var day = when.day || S.cfg.today, hit = null;
+    askOrder().some(function (a) {
+      var d = stay.indexOf(a.name) < 0 && done.indexOf(a.name) < 0 ? movesBy(a, moves, day, stay) : 0, t = d && typedHas({ a: a, d: d }, when), ends = t && endsOf(a, moves, day, stay);
+      if (ends) hit = { a: a, t: t, ends: ends }; return !!ends;
+    });
+    return hit;
+  }
   var HAS = null;
-  function hasAsk(moves, when, go, held) {   // one account after the other. go gets those that stay, each with what was typed for it. True when something is asked
-    var l = moves.filter(function (y) { return typedHas(y, when); }), y = l[0], t = y && typedHas(y, when); held = held || [];
-    if (!y) return false;
+  function hasAsk(moves, when, go, held, done) {   // one account after the other. go gets those that stay, each with what was typed for it. True when something is asked
+    if (!S.cfg.accounts) return false; moves = movesSum(moves); held = held || []; done = done || [];
+    var q = askNext(moves, when, held.map(function (h) { return h.split('|')[0]; }), done); if (!q) return false;
     var open = function () {
-      var ends = typedEnds(y), acts = $('hasActs'); acts.innerHTML = ''; HAS = function (stays) { var all = stays ? held.concat([y.a.name + '|' + t[0].id]) : held; if (!hasAsk(l.slice(1), when, go, all)) go(all); };
-      put($('hasSay'), typedSay(y.a, t[0]) + t[1]);
-      ends.forEach(function (t, i) { var b = el('button', 'btn'); b.type = 'button'; put(b, t); b.addEventListener('click', function () { var f = HAS; hasClose(); if (f) f(i === 1); }); acts.appendChild(b); });
+      var acts = $('hasActs'); acts.innerHTML = ''; HAS = function (stays) { var all = stays ? held.concat([q.a.name + '|' + q.t[0].id]) : held; if (!hasAsk(moves, when, go, all, done.concat([q.a.name]))) go(all); };
+      put($('hasSay'), typedSay(q.a, q.t[0]) + q.t[1]);
+      q.ends.forEach(function (t, i) { var b = el('button', 'btn'); b.type = 'button'; put(b, t); b.addEventListener('click', function () { var f = HAS; hasClose(); if (f) f(i === 1); }); acts.appendChild(b); });
       $('hasScrim').className = 'scrim on';
     };
     if (locked()) lockAsk(open); else open();
@@ -2602,14 +2644,15 @@ var BOOT = null;
   // left to explain (as in the sheet, slipHas_). In any other case he says it, and until then it is not added (p.ask). A slip that was taken out counts from then.
   function slipHad(x, p) {
     var at = x.date + ' ' + (x.time || '23:59'), out = (x.out || '').slice(0, 16), box = el('div', 'had'), names = []; p.ask = false; p.said = p.said || {};
-    slipMoves(x, p).forEach(function (y) {
-      var a = y.a, t = (a.sets || []).filter(function (q) { return q.at >= at && q.at > out; })[0]; if (!t) return;
-      var sure = t.more === 0 ? false : t.more !== null && Math.abs(t.more - y.d) < Math.abs(t.more) - 0.004 ? true : null, now = p.said[a.name] === undefined ? sure : p.said[a.name];
-      if (now === null) p.ask = true; else if (now) names.push(a.name + '|' + t.id);
+    var moves = movesSum(slipMoves(x, p)), stay = [], look = function (a, d) {
+      var t = d && (a.sets || []).filter(function (q) { return q.at >= at && q.at > out; })[0], ends = t && endsOf(a, moves, x.day || x.date, stay); if (!ends) return;
+      var sure = t.more === 0 ? false : t.more !== null && Math.abs(t.more - d) < Math.abs(t.more) - 0.004 ? true : null, now = p.said[a.name] === undefined ? sure : p.said[a.name];
+      if (now === null) p.ask = true; else if (now) { names.push(a.name + '|' + t.id); stay.push(a.name); }
       var say = el('div', 'hint'), seg = el('div', 'seg'); put(say, typedSay(a, t) + ', after this.' + (now === null ? ' Which one is right?' : '')); box.appendChild(say);
-      typedEnds(y).forEach(function (text, i) { var stays = i === 1, b = el('button', now === stays ? 'on' : ''); b.type = 'button'; put(b, text); b.setAttribute('aria-pressed', now === stays ? 'true' : 'false'); b.addEventListener('click', function () { p.said[a.name] = stays; slipPaint(); }); seg.appendChild(b); });
+      ends.forEach(function (text, i) { var stays = i === 1, b = el('button', now === stays ? 'on' : ''); b.type = 'button'; put(b, text); b.setAttribute('aria-pressed', now === stays ? 'true' : 'false'); b.addEventListener('click', function () { p.said[a.name] = stays; slipPaint(); }); seg.appendChild(b); });
       box.appendChild(seg);
-    });
+    };
+    if (moves.length) askOrder().forEach(function (a) { look(a, movesBy(a, moves, x.day || x.date, stay)); });
     if (!box.firstChild) { delete p.held; return null; }
     p.held = names; return box;
   }
@@ -2925,7 +2968,7 @@ var BOOT = null;
       chk.addEventListener('click', function (ev) {
         ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid }, go = function (held) { if (held && held.length) send.held = held; billSend(o, 'setBill', send).then(null, function () {}); };
         if (b.auto && !b.paid) send.amount = b.amount;   // the bill of a pay-later line is paid at the amount shown
-        if (!hasAsk(movesOf(b.bank || billFrom(b.name), b.paid ? b.amount : -b.amount), b.paid ? { put: b.on || '' } : { day: S.cfg.today, bill: true }, go)) go();
+        if (!hasAsk(movesOf(b.bank || billFrom(b.name), b.paid ? b.amount : -b.amount), b.paid ? { put: b.on || '', id: 'bill|' + Number(S.date.slice(5, 7)) + '|' + b.name, day: b.on || S.cfg.today } : { day: S.cfg.today, bill: true }, go)) go();
       });
       row.appendChild(chk);
     }
@@ -3091,7 +3134,7 @@ var BOOT = null;
     }
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
-      asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: 'Not income' }; }));
+      asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: 'Not income' }; })).filter(function (r, i) { return r.amount || i === 1; });   // what there is, and the salary in any case
     rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); if (r.sub) g.appendChild(el('div', 's', r.sub)); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt2(r.amount))); inc.appendChild(row); });
   }
 
@@ -3301,7 +3344,7 @@ var BOOT = null;
   }
   /* ---------- details of one line, with Delete when it can be deleted ---------- */
   var INFO_DEL = null, INFO_SAY = '', INFO_ALSO = null, INFO_MOVES = null;
-  function infoOpen(title, facts, del, why, extra, label, also, moves, since) {   // also: a second button, [label, what it does]. moves: what Delete does to the accounts (movesOf), since: when it was put down
+  function infoOpen(title, facts, del, why, extra, label, also, moves, since) {   // also: a second button, [label, what it does]. moves: what Delete does to the accounts (movesOf), since: when it was put down, what it is and its day (typedHas)
     $('infoTitle').textContent = title; $('infoErr').textContent = '';
     var b = $('infoBody'); b.innerHTML = '';
     facts.forEach(function (f) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v' + (f[2] || ''), f[1])); b.appendChild(r); });
@@ -3309,7 +3352,7 @@ var BOOT = null;
     if (extra) b.appendChild(extra);
     var say = Array.isArray(label) ? label : [label, label];   // what the button says, and what is said when it is done
     INFO_DEL = del; INFO_SAY = say[1] || ''; $('infoDel').style.display = del ? '' : 'none'; $('infoDel').textContent = say[0] || 'Delete'; $('infoDel').className = 'btn ' + (label ? 'fill' : 'danger');
-    INFO_MOVES = [moves || [], { put: since || '' }]; INFO_ALSO = also || null; $('infoAlso').style.display = also ? '' : 'none'; $('infoAlso').textContent = also ? also[0] : '';
+    INFO_MOVES = [moves || [], since || { put: '' }]; INFO_ALSO = also || null; $('infoAlso').style.display = also ? '' : 'none'; $('infoAlso').textContent = also ? also[0] : '';
     $('infoScrim').className = 'scrim on';
   }
   function infoClose() { $('infoScrim').className = 'scrim'; INFO_DEL = null; }
@@ -3524,7 +3567,7 @@ var BOOT = null;
       row.appendChild(g); row.appendChild(el('div', 'r', b2(t.amount))); row.appendChild(el('span', 'chev', '›'));
       tappable(row, t.from + ' to ' + t.to + ' ' + fmt(t.amount, 2) + ' baht', function () {
         infoOpen('Transfer', [['Date', thDate(t.date)], ['From', t.from], ['To', t.to], ['Amount', b2(t.amount)], ['Note', t.note || '–']],
-          function (held) { return call('removeTransfer', { id: t.id, held: held, stateDate: S.date }); }, '', null, '', null, movesOf(t.from, t.amount).concat(movesOf(t.to, -t.amount)), t.put);
+          function (held) { return call('removeTransfer', { id: t.id, held: held, stateDate: S.date }); }, '', null, '', null, movesOf(t.from, t.amount).concat(movesOf(t.to, -t.amount)), { put: t.put || '', id: t.id, day: t.date });
       });
       tl.appendChild(row);
     });
@@ -3577,6 +3620,18 @@ var BOOT = null;
   }
   function gapWay(q) { return q.p ? q.g.account + ' → ' + q.p.account : (q.g.x < 0 ? 'Out of ' : 'Into ') + q.g.account; }
   function gapWhen(g) { var t = g.at.split(' '); return thDate(t[0], true) + ' ' + t[1]; }
+  function gapSign(x) { return (x < 0 ? '−' : '+') + b2(Math.abs(x)); }
+  // The same question again: something was put down as in a typed balance already. If it was not, the account moves by it now.
+  function gapAsk(y) {
+    var a = acctOf(y.a), ends = a && endsOf(a, movesOf(y.a, -y.x), '', []), acts = $('hasActs'), send = { line: y.line, id: y.id, stateDate: S.date }; if (!ends) return;
+    gapClose(); acts.innerHTML = ''; put($('hasSay'), typedSay(a, y) + '. It has ' + y.t + ' already.');
+    HAS = function (stays) {
+      if (stays) return;
+      act(call('gapMove', send)).then(function (st) { apply(st); S.lastId = null; S.back = { done: 'Changed back', run: function () { return call('gapMove', Object.assign({ back: { t: y.t, x: -y.x } }, send)); } }; toast(ends[0]); }, function () {});
+    };
+    ends.forEach(function (t, i) { var b = el('button', 'btn'); b.type = 'button'; put(b, t); b.addEventListener('click', function () { var f = HAS; hasClose(); if (f) f(i === 1); }); acts.appendChild(b); });
+    $('hasScrim').className = 'scrim on';
+  }
   function gapRows() {
     var box = $('gapBox'), l = gapList(); box.innerHTML = ''; box.style.display = l.length ? '' : 'none';
     l.forEach(function (q) {
@@ -3584,7 +3639,7 @@ var BOOT = null;
       b.appendChild(said('span', '', q.p ? x + ', ' + gapWay(q) + ', is not recorded' : x + ' ' + gapWay(q).replace(/^./, function (c) { return c.toLowerCase(); }) + ' is not recorded')); b.appendChild(el('span', 'chev', '›')); b.addEventListener('click', function () { gapOpen(q); }); box.appendChild(b);
     });
   }
-  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && billFrom(b.name) === g.account; }) : []; }   // those of the month on screen, as on Bills
+  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && billFrom(b.name) === g.account && !(b.amount > r2(Math.abs(g.x))); }) : []; }   // those of the month on screen, as on Bills. One that asks more than is missing was not paid from it
   function gapOpen(q) {
     if (locked()) { lockAsk(function () { gapOpen(q); }); return; }
     GAP = { g: q.g, p: q.p, as: q.p ? 'transfer' : q.g.x < 0 ? 'expense' : 'income', category: '', tag: '', bill: '', other: q.p ? q.p.account : '', amount: fmt2(Math.abs(q.g.x)), note: '' };
@@ -3605,7 +3660,13 @@ var BOOT = null;
   function gapPaint() {
     var q = GAP, g = q.g, c = S.cfg, box = $('gapBody'), bills = gapBills(g), chips, facts = el('div', 'facts'); box.innerHTML = '';
     var fact = function (k, v, cls) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', k)); r.appendChild(el('span', 'v' + (cls || ''), v)); facts.appendChild(r); };
-    fact(gapWay(q), b2(Math.abs(g.x)), ' strong'); if (g.n === 1) fact(g.account + ' in the app', b2(r2(g.as - g.x))); fact(g.account + ' as typed, ' + gapWhen(g), b2(g.as)); box.appendChild(facts);
+    fact(gapWay(q), b2(Math.abs(g.x)), ' strong');
+    if (g.why && !q.p) g.why.forEach(function (y) {   // what it is made of. What was said to be in it already can be told otherwise
+      if (!y.id) { fact(y.a + ' typed, ' + gapWhen(y), gapSign(y.x)); return; }
+      fact(y.t, gapSign(y.x)); var r = facts.lastChild; r.className += ' tap'; r.querySelector('.k').appendChild(el('span', 's', 'in it already')); r.appendChild(el('span', 'chev', '›')); tappable(r, y.t + ' ' + gapSign(y.x), function () { gapAsk(y); });
+    });
+    else { if (g.n === 1) fact(g.account + ' in the app', b2(r2(g.as - g.x))); fact(g.account + ' as typed, ' + gapWhen(g), b2(g.as)); }
+    box.appendChild(facts);
     if (g.first && g.x > 0) { var was = el('div', 'hint', 'The first balance typed for ' + g.account + '. Was the money there before? Then leave it.'); was.style.margin = '0 0 8px'; was.style.padding = '0'; box.appendChild(was); }
     var ways = (g.x < 0 ? [['expense', 'Expense']].concat(bills.length ? [['bill', 'Bill']] : []) : [['income', 'Income']]).concat([['transfer', 'My accounts']]), seg = el('div', 'seg' + (ways.length > 2 ? ' three' : ''));
     ways.forEach(function (k) { var b = el('button', q.as === k[0] ? 'on' : '', k[1]); b.type = 'button'; b.setAttribute('aria-pressed', q.as === k[0] ? 'true' : 'false'); b.addEventListener('click', function () { if (q.as === 'bill' && q.as !== k[0]) { q.bill = ''; q.amount = fmt2(Math.abs(g.x)); } q.as = k[0]; gapPaint(); }); seg.appendChild(b); }); box.appendChild(seg);
@@ -4656,6 +4717,7 @@ var BOOT = null;
       taxAmt({ title: 'Tax withheld on salary', value: d.withheld50 || '', hint: 'From the payslips or the 50 Tawi.', save: function (v) { return { withheld50: v }; } });
     }));
     if (d.other > 0) box.appendChild(taxRow('Other income', 'Recorded without a kind', tb(d.other)));
+    if (d.interest > 0) box.appendChild(taxRow('Interest', d.interest > 20000 ? 'Above 20,000 baht a year the bank withholds 15%' : 'From savings, not taxed up to 20,000 baht a year', tb(d.interest)));
     if (d.foreign > 0) box.appendChild(taxRow('Foreign income brought in', 'From Dime', tb(d.foreign)));
     var kinds = {};
     d.lines.forEach(function (l, i) {
