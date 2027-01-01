@@ -533,7 +533,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     <div class="hint" id="aheadNote" style="display:none;margin-top:8px"></div>
     <div style="text-align:center"><button class="link" id="billRestore" type="button" style="display:none"></button></div>
     <div id="billsMore">
-    <div id="kindBox" style="display:none"><h3><span style="font-size:14px">Bills by kind</span><span class="hr"><span id="kindSum" class="msum"></span></span></h3><div class="card" id="kindList"></div></div>
+    <div id="kindBox" style="display:none"><h3><span style="font-size:14px">Bills by kind, paid or not</span><span class="hr"><span id="kindSum" class="msum"></span></span></h3><div class="card" id="kindList"></div></div>
     <h3>Income this month</h3>
     <div class="card" id="incomes"></div>
     </div>
@@ -1677,7 +1677,7 @@ var BOOT = null;
     var pl = c.plan || {}, planned = pl.amount != null && pl.amount !== undefined;
     var allow = planned ? pl.amount : c.month.perDay;
     $('perDayLbl').textContent = planned ? 'Plan for this day' : 'Budget per day';
-    put($('miniSum'), c.inYear ? 'Spent ฿' + fmt2(dy.any ? dy.day.sum : c.day.spent) + (allow == null ? '' : ' · ' + b2(allow) + (planned ? ' planned' : ' a day')) : 'Outside ' + c.year);
+    put($('miniSum'), c.inYear ? (dy.any ? 'Budget spent ฿' : 'Spent ฿') + fmt2(dy.any ? dy.day.sum : c.day.spent) + (allow == null ? '' : ' · ' + b2(allow) + (planned ? ' planned' : ' a day')) : 'Outside ' + c.year);
     $('perDay').textContent = allow == null ? '–' : b2(allow);
     put($('perDayX'), allow == null || planned || !c.month.budget ? '' : b2(c.month.budgetLeft) + ' left');
     $('planBtn').disabled = !c.inYear || !c.plan;   // an older sheet script does not know plans yet
@@ -1895,11 +1895,11 @@ var BOOT = null;
   }
   /* ---------- this month: what was spent, or what was used, by what it went to ---------- */
   // The parts are the budget groups of the Setup tab, the month's bills and paying off debt. A part keeps its colour from month to month.
-  var MGRP = { 'Food and drinks': 's2', 'Fare': 's3', 'Skincare': 's5', 'Dental': 's7', 'Braces': 's7', 'Etc. and household': 's6', 'Bills': 's1', 'Debt repayment': 's4', 'Interest or unrecorded': 's4' };
+  var MGRP = { 'Food and drinks': 's2', 'Water': 'sx', 'Fare': 's3', 'Skincare': 's5', 'Dental': 's7', 'Braces': 's7', 'Etc. and household': 's6', 'Bills': 's1', 'Debt repayment': 's4', 'Interest or unrecorded': 's4' };
   var MTAB = 'spent';
   function monthParts(c, which, list) {
     var group = {}, parts = {}, out = [];
-    c.categories.forEach(function (x) { group[x.name] = x.group === 'Water' ? 'Food and drinks' : (x.group === 'Other' ? 'Etc. and household' : x.group); });
+    c.categories.forEach(function (x) { group[x.name] = x.group === 'Other' ? 'Etc. and household' : x.group; });   // the names of the budget groups under the card, with the same sums
     (list || (which === 'used' ? c.month.by || [] : c.month.went)).forEach(function (x) {
       var lines = payLines(x.name).length, bill = (c.billKinds || []).indexOf(x.name) >= 0 || x.name === 'Other bills';
       var name = x.name === 'Debt repayment' || x.name === 'Interest or unrecorded' ? x.name : lines ? x.name : bill ? 'Bills' : group[x.name] || x.name;
@@ -3133,7 +3133,7 @@ var BOOT = null;
       $('kindSum').textContent = b2(all); chartCard('bills', kindChart(), function () { return KIND && kindChart(); }, kl);
     }
     var inc = $('incomes'); inc.innerHTML = '';
-    var rows = [{ label: 'Carried over', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
+    var rows = [{ label: 'Carried over', amount: c.month.carried || 0, sub: 'Not income' }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
       asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: 'Not income' }; })).filter(function (r, i) { return r.amount || i === 1; });   // what there is, and the salary in any case
     rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); if (r.sub) g.appendChild(el('div', 's', r.sub)); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt2(r.amount))); inc.appendChild(row); });
   }
