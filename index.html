@@ -412,7 +412,7 @@ html[data-theme] .stat.est{box-shadow:none;outline:1.5px dashed rgba(255,255,255
 .pick2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0}.pick2 .tag{height:34px;font-size:13px}.rate{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.rate .mini{width:100%;font-size:16px;padding:7px 10px;background:var(--card)}.units{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:12px;padding:3px}.units button{border:0;background:none;border-radius:9px;padding:7px 2px;font-size:12.5px;color:var(--muted);white-space:nowrap}.units button.on{background:var(--card);color:var(--ink);font-weight:600}
 .rateon{font-size:12.5px;color:var(--muted);margin-top:6px}.rateon .link{padding:0;font-size:12.5px}
 /* cash, investments and both, side by side and alike */
-.w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;cursor:pointer}.w3 .w{border-radius:18px;padding:11px 11px 10px;color:#fff;min-width:0}.w3 .l{font-size:12px;opacity:.92}.w3 .v{font-size:15px;font-weight:600;letter-spacing:-.3px;margin-top:3px;white-space:nowrap}.w3 .v.long{font-size:13px}.w3 .v.longer{font-size:11.5px}.w3 .s{font-size:11.5px;opacity:.86;margin-top:2px}
+.w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;cursor:pointer}.w3 .w{border-radius:18px;padding:11px 10px 10px;color:#fff;min-width:0}.w3 .l{font-size:clamp(9.5px,2.95vw,12px);letter-spacing:-.2px;white-space:nowrap;opacity:.92}.w3 .v{font-size:15px;font-weight:600;letter-spacing:-.3px;margin-top:3px;white-space:nowrap}.w3 .v.long{font-size:13px}.w3 .v.longer{font-size:11.5px}.w3 .s{font-size:11.5px;opacity:.86;margin-top:2px}
 .w3 .cash{background:linear-gradient(155deg,#1f70d8,#1150a8)}.w3 .inv{background:linear-gradient(155deg,#0c7d90,#075967)}.w3 .tot{background:linear-gradient(155deg,#2b3f80,#0f1d49)}html[data-theme=night] .w3 .tot{background:linear-gradient(155deg,#34498f,#1a2a60)}
 .w3key{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-2px 2px 0}.w3bar{grid-column:1/-1;display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;margin-top:1px}.w3bar i{display:block;height:100%}.w3bar .cash{background:#1f70d8}.w3bar .inv{background:#0f8ba0}
 /* search */
@@ -1920,7 +1920,7 @@ var BOOT = null;
       if (used) [['Cash and bank', m.parts.cash, 'in'], ['BNPL', m.parts.later, 's4'], ['Credit cards', m.parts.card, 's4'], ["This month's bills", m.parts.bills, 's1'], ['Interest or unrecorded', m.parts.over, 's4']].forEach(function (x) { flowAdd(from, x[0], x[1], x[2]); });
       else moneyIn(c, from);
       parts.forEach(function (x) { flowAdd(to, x.name, x.value, x.cls); });
-      if (!used) flowEnds(from, to, m);
+      if (!used) flowEnds(from, to, c);
       return { from: from, to: to };
     };
     X.sides = used ? ['Paid with', 'Used for'] : ['Money in', 'Money out'];
@@ -3133,7 +3133,7 @@ var BOOT = null;
       $('kindSum').textContent = b2(all); chartCard('bills', kindChart(), function () { return KIND && kindChart(); }, kl);
     }
     var inc = $('incomes'); inc.innerHTML = '';
-    var rows = [{ label: 'Carried from last month', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
+    var rows = [{ label: 'Carried over', amount: c.month.carried || 0 }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
       asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: 'Not income' }; })).filter(function (r, i) { return r.amount || i === 1; });   // what there is, and the salary in any case
     rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); if (r.sub) g.appendChild(el('div', 's', r.sub)); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt2(r.amount))); inc.appendChild(row); });
   }
@@ -3175,16 +3175,19 @@ var BOOT = null;
     (c.income || []).forEach(function (i) { flowAdd(from, i.label, i.amount || 0, 'in'); });
     flowAdd(from, 'Carried over', c.month.carried || 0, 'in'); flowAdd(from, 'From Dime', c.month.fromDime || 0, 'dime'); flowAdd(from, 'Back from friends', c.month.friends || 0, 'again');
   }
-  function flowEnds(from, to, m) {
-    flowAdd(to, 'To Dime', -(m.fromDime || 0), 'dime'); flowAdd(to, 'Paid for friends', -(m.friends || 0), 'again'); flowAdd(to, 'Deficit last month', -(m.carried || 0), 'over');
+  // The shorter side gets one more line, so both come to the same. Over the month's spending it is the balance of the month. Over its bills, paid or not, it is what
+  // is left after them, under the name and with the sum that the top of the Bills page has.
+  function flowEnds(from, to, c, over, rest) {
+    var m = c.month, first = parse(c.date).getMonth() === 0;   // January starts from the accounts as they were on the 1st, by what has been typed since: below zero, something was not put down
+    flowAdd(to, 'To Dime', -(m.fromDime || 0), 'dime'); flowAdd(to, 'Paid for friends', -(m.friends || 0), 'again'); flowAdd(to, first ? 'Not recorded' : 'Deficit last month', -(m.carried || 0), 'over');
     var a = flowSum(from), b = flowSum(to);
-    flowAdd(from, 'Over income', b - a, 'over'); flowAdd(to, 'Balance', a - b, 'in');
+    flowAdd(from, over || 'Over income', b - a, 'over'); flowAdd(to, rest || 'Balance', a - b, 'in');
   }
   function kindEnds() {
     var c = KIND.c, from = [], to = []; moneyIn(c, from);
     KIND.parts.forEach(function (x) { flowAdd(to, x.name, x.value, x.cls); });
     flowAdd(to, 'Daily spending', c.month.spent - c.bills.reduce(function (a, b) { return a + (b.paid ? b.amount || 0 : 0); }, 0), 'day');
-    flowEnds(from, to, c.month);
+    flowEnds(from, to, c, 'Deficit', 'After bills');
     return { from: from, to: to };
   }
   function flowSvg(from, to, high) {   // high: how much room there is on the page
@@ -3492,14 +3495,14 @@ var BOOT = null;
     var w = c.worth, wb = $('worth'); wb.innerHTML = ''; $('worthBox').style.display = w ? '' : 'none';
     if (w) {
       var held = r2(w.cash + w.savings), all = Math.max(0, held) + Math.max(0, w.dime), part = all > 0 ? Math.round(Math.max(0, held) / all * 100) : 0;
-      [['cash', 'Cash', held], ['inv', 'Investments', w.dime], ['tot', 'Total', w.assets]].forEach(function (x) {
+      [['cash', 'Cash and savings', held], ['inv', 'Investments', w.dime], ['tot', 'Total', w.assets]].forEach(function (x) {
         var t = el('div', 'w ' + x[0]), v = b2(x[2]); t.appendChild(el('div', 'l', x[1])); t.appendChild(el('div', 'v' + (v.length > 13 ? ' longer' : v.length > 10 ? ' long' : ''), v)); wb.appendChild(t);
       });
       if (all > 0) {
         var bar = el('div', 'w3bar'), key = el('div', 'w3key'); [['cash', part], ['inv', 100 - part]].forEach(function (x) { if (x[1] > 0) { var i = el('i', x[0]); i.style.width = x[1] + '%'; bar.appendChild(i); } });
-        key.appendChild(el('span', '', part + '% cash')); key.appendChild(el('span', '', (100 - part) + '% investments')); wb.appendChild(bar); wb.appendChild(key);
+        key.appendChild(el('span', '', part + '% cash and savings')); key.appendChild(el('span', '', (100 - part) + '% investments')); wb.appendChild(bar); wb.appendChild(key);
       }
-      wb.setAttribute('aria-label', 'Cash ' + b2(held) + ', investments ' + b2(w.dime) + ', total ' + b2(w.assets) + '. Details');
+      wb.setAttribute('aria-label', 'Cash and savings ' + b2(held) + ', investments ' + b2(w.dime) + ', total ' + b2(w.assets) + '. Details');
     }
     var day = a.asOf === c.today ? 'now' : 'on ' + thDate(a.asOf, true) + ' ' + a.asOf.slice(0, 4);
     var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
@@ -4630,7 +4633,7 @@ var BOOT = null;
   /* ---------- cash and investments, from the Accounts page ---------- */
   function worthOpen() {
     var w = S.cfg && S.cfg.worth, f = S.cfg && S.cfg.friends; if (!w) return; if (veiled()) { veil(false); return; }
-    infoOpen('Cash and investments', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Cash', b2(w.cash + w.savings), ' strong'], ['Investments', b2(w.dime), ' strong'], ['Total', b2(w.assets), ' strong']].concat(f && f.owed > 0.004 ? [['Friends owe me, not counted', b2(f.owed)]] : []), null, '');
+    infoOpen('Cash and investments', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Cash and savings', b2(w.cash + w.savings), ' strong'], ['Investments', b2(w.dime), ' strong'], ['Total', b2(w.assets), ' strong']].concat(f && f.owed > 0.004 ? [['Friends owe me, not counted', b2(f.owed)]] : []), null, '');
   }
   $('worth').addEventListener('click', worthOpen);
   $('worth').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); worthOpen(); } });
