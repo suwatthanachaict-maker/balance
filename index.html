@@ -569,8 +569,8 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     <div class="hero v">
       <div class="daterow"><div class="herottl">Dime portfolio</div><div class="heroside" id="fx"></div></div>
       <div class="stats">
-        <div class="stat"><div class="l">Total value (THB)</div><div class="v" id="pfThb">–</div></div>
-        <div class="stat"><div class="l">Unrealised P/L</div><div class="v" id="pfPl">–</div></div>
+        <div class="stat"><div class="l">Total in Dime (THB)</div><div class="v" id="pfThb">–</div></div>
+        <div class="stat"><div class="l">Unrealized P/L</div><div class="v" id="pfPl">–</div></div>
       </div>
       <div class="sub" id="pfLine"></div>
     </div>
@@ -4633,7 +4633,9 @@ var BOOT = null;
   /* ---------- cash and investments, from the Accounts page ---------- */
   function worthOpen() {
     var w = S.cfg && S.cfg.worth, f = S.cfg && S.cfg.friends; if (!w) return; if (veiled()) { veil(false); return; }
-    infoOpen('Cash and investments', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Cash and savings', b2(w.cash + w.savings), ' strong'], ['Investments', b2(w.dime), ' strong'], ['Total', b2(w.assets), ' strong']].concat(f && f.owed > 0.004 ? [['Friends owe me, not counted', b2(f.owed)]] : []), null, '');
+    // Dime Save is savings here, and a part of the total on the Portfolio page: said where the two are looked at side by side.
+    var a = S.cfg.accounts, d = a && a.list.filter(function (x) { return x.name === a.cashoutTo && x.type === 'Saving' && x.balance > 0.004; })[0];
+    infoOpen('Cash and investments', [['Cash on hand', b2(w.cash)], ['Savings', b2(w.savings)], ['Cash and savings', b2(w.cash + w.savings), ' strong'], ['Investments', b2(w.dime), ' strong'], ['Total', b2(w.assets), ' strong']].concat(f && f.owed > 0.004 ? [['Friends owe me, not counted', b2(f.owed)]] : []), null, d && w.dime ? d.name + ', ' + b2(d.balance) + ', counts as savings here. With it there is ' + b2(w.dime + d.balance) + ' in Dime, as on Portfolio.' : '');
   }
   $('worth').addEventListener('click', worthOpen);
   $('worth').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); worthOpen(); } });
