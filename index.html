@@ -1554,7 +1554,7 @@ var BOOT = null;
   ['touchstart', 'mousedown'].forEach(function (k) { window.addEventListener(k, function () { PAD.tap = Date.now(); }, { capture: true, passive: true }); });
   // Nothing typed yet: a category that was picked, with the kinds it brought, goes back as well.
   function entryIdle() { return !S.amount && !S.editing && !$('note').value.trim(); }
-  function entryClear() { S.category = S.tag = S.payFrom = S.plan = null; if (S.cfg) { renderCats(); paintPaid(); } paintAmount(); }
+  function entryClear() { S.category = S.tag = S.payFrom = S.into = S.plan = null; if (S.cfg) { renderCats(); paintPaid(); } paintAmount(); }
   function seen() { var v = window.visualViewport; return v && Math.abs(v.scale - 1) < 0.01 ? v.offsetTop + v.height : window.innerHeight; }   // how far down the page is in sight: the phone lays its keypad over it
   function padRoom() {   // the entry stays in sight above the keypad, from the amount down to Save
     if (S.tab !== 'entry' || !PAD.on) return;
@@ -1593,7 +1593,7 @@ var BOOT = null;
     $('amountBox').className = 'amount' + (S.mode === 'income' ? ' inc' : '') + (document.activeElement === f ? ' on' : '');
     $('saveBtn').disabled = !(Number(S.amount) > 0 && S.category); $('saveBtn').textContent = S.editing ? 'Update' : S.mode === 'income' ? 'Add' : 'Save';
   }
-  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = null; S.tag = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; if (S.cfg) renderEntry(); else { renderCats(); paintAmount(); } }
+  function setMode(m) { if (S.editing && S.editing.kind !== m) stopEdit(); S.mode = m; S.category = S.tag = S.into = null; $('segExp').className = m === 'expense' ? 'on' : ''; $('segInc').className = m === 'income' ? 'on' : ''; if (S.cfg) renderEntry(); else { renderCats(); paintAmount(); } }
   function renderCats() {
     var c = S.cfg, box = $('cats'); box.innerHTML = '';
     var list = S.mode === 'income' ? c.income.map(function (i) { return { name: i.key, label: i.label }; }) : c.categories.map(function (x) { return { name: x.name, label: x.name }; });
@@ -1602,14 +1602,20 @@ var BOOT = null;
       var b = el('button', 'cat' + (S.category === x.name ? ' on' : '')); b.type = 'button';
       var ic = el('div', 'ic'); ic.appendChild(icon(CAT_ICON[x.name])); b.appendChild(ic); b.appendChild(el('div', 'nm', x.label));
       b.addEventListener('click', function () {
-        if (S.category !== x.name) { S.payFrom = null; S.tag = null; S.plan = null; }
+        if (S.category !== x.name) { S.payFrom = S.tag = S.plan = null; if (!S.editing) S.into = null; }   // the bank of an entry that is being changed stays
         S.category = x.name; paintPaid(); $('err').textContent = ''; renderCats(); paintAmount();
         if (S.mode === 'expense' && (payLines(x.name).length > 1 || whatFor(x.name))) payOpen(x.name); else if (PAD.on) padRoom(); else if (!S.amount) padOpen(true);
       });
       box.appendChild(b);
     });
-    // The catch-all category can say what kind of thing it was: one tap, or none.
-    var tg = $('tags'), kinds = tagsFor(S.category); tg.innerHTML = ''; tg.style.display = kinds.length ? '' : 'none';
+    // The catch-all category can say what kind of thing it was: one tap, or none. Income says which bank it was paid into.
+    var tg = $('tags'), kinds = tagsFor(S.category), into = intoList(); tg.innerHTML = ''; tg.style.display = kinds.length || into.length ? '' : 'none';
+    tg.style.gridTemplateColumns = into.length ? 'repeat(' + Math.min(into.length, 4) + ',minmax(0,1fr))' : '';
+    into.forEach(function (n) {
+      var on = intoOf() === n, t = el('button', 'tag' + (on ? ' on' : ''), n); t.type = 'button'; t.setAttribute('aria-label', 'Paid into ' + n); t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      t.addEventListener('click', function () { S.into = n; renderCats(); paintPaid(); });
+      tg.appendChild(t);
+    });
     kinds.forEach(function (k) {
       var t = el('button', 'tag' + (S.tag === k ? ' on' : ''), k); t.type = 'button'; t.setAttribute('aria-pressed', S.tag === k ? 'true' : 'false');
       t.addEventListener('click', function () { S.tag = S.tag === k ? null : k; renderCats(); });
@@ -1617,6 +1623,18 @@ var BOOT = null;
     });
   }
   function tagsFor(cat) { var t = S.cfg && S.cfg.tags; return S.mode === 'expense' && t && cat && t.category === cat ? (t.list || []) : []; }
+  // The accounts income can be paid into, the usual one first: then the banks that are counted in it, and the ones the app does not fill by itself. An older
+  // sheet script does not know this yet. What is picked for a kind of income is offered first the next time.
+  function intoList() {
+    var c = S.cfg, a = c && c.accounts, main = a && a.incomeTo, inc = S.mode === 'income' && S.category && incomeOf(S.category), l;
+    if (!main || !inc || inc.into == null) return [];
+    l = a.list.filter(function (x) { return x.name !== main && x.type === 'Spending' && (x.into || !x.refill); }).sort(function (x, y) { return (y.into === main) - (x.into === main); }).map(function (x) { return x.name; });
+    if (S.editing && S.editing.account && S.editing.account !== main && l.indexOf(S.editing.account) < 0) l.push(S.editing.account);
+    return l.length ? [main].concat(l) : [];
+  }
+  function incomeOf(key) { return (S.cfg.income || []).filter(function (x) { return x.key === key; })[0]; }
+  function intoOf() { var l = intoList(), want = S.into || (incomeOf(S.category) || {}).into; return l.indexOf(want) >= 0 ? want : S.cfg.accounts.incomeTo; }
+  function intoSent() { var n = S.cfg.accounts ? intoOf() : ''; return n === (S.cfg.accounts || {}).incomeTo ? '' : n; }   // '' is the usual one
   // Bought on credit: what it was, another category or a kind of the catch-all one. An older sheet script does not know this yet.
   function whatFor(cat) { var c = S.cfg; return S.mode === 'expense' && c && c.later && payLines(cat).length ? c.later : null; }
   function tagOf(cat) { var w = whatFor(cat), l = w ? w.categories.concat(w.kinds) : tagsFor(cat); return S.tag && l.indexOf(S.tag) >= 0 ? S.tag : ''; }
@@ -2052,7 +2070,7 @@ var BOOT = null;
   function paintPaid() {
     var c = S.cfg, t = '', w = whatFor(S.category);
     if (c && c.accounts && S.category) {
-      if (S.mode === 'income') { var i = acctOf(c.accounts.incomeTo); if (i) t = i.name + ' · ' + baht(i.balance); }
+      if (S.mode === 'income') { var i = acctOf(intoOf()); if (i) t = (intoList().length ? 'Paid into ' : '') + i.name + ' · ' + baht(i.balance); }
       else { var cat = c.categories.filter(function (x) { return x.name === S.category; })[0], line = payFor(S.category), a = line ? acctOf(line) : (cat && acctOf(cat.account));
         if (a && isCr(a)) t = a.name + ' · ' + (w ? (tagOf(S.category) || 'Pick a category') + ' · ' : '') + (c.plans && w ? (S.plan ? planText(S.plan, Number(S.amount)) : 'Next month') + ' ›' : a.limit == null ? b2(a.used) + ' used' : b2(a.left) + ' available');
         else if (a) t = a.name + ' · ' + baht(a.balance); }
@@ -2099,13 +2117,13 @@ var BOOT = null;
   }
   // Editing puts the entry back into the form; saving then replaces it in the sheet.
   function startEdit(e) {
-    S.editing = e; S.mode = e.kind; S.category = e.category; S.tag = e.tag || null; S.payFrom = e.account || null; S.plan = planOf(e.id); S.amount = String(e.whole || e.amount); $('note').value = e.note || ''; $('err').textContent = '';
+    S.editing = e; S.mode = e.kind; S.category = e.category; S.tag = e.tag || null; S.payFrom = e.account || null; S.into = e.kind === 'income' && S.cfg.accounts ? e.account || S.cfg.accounts.incomeTo : null; S.plan = planOf(e.id); S.amount = String(e.whole || e.amount); $('note').value = e.note || ''; $('err').textContent = '';
     $('segExp').className = e.kind === 'expense' ? 'on' : ''; $('segInc').className = e.kind === 'income' ? 'on' : '';
     renderEntry(); paintAmount(); window.scrollTo(0, 0);
   }
   function stopEdit() {
     if (!S.editing) return; padOpen(false, true);
-    S.editing = null; S.amount = ''; S.category = null; S.tag = null; S.payFrom = null; S.plan = null; $('note').value = '';
+    S.editing = null; S.amount = ''; S.category = S.tag = S.payFrom = S.into = S.plan = null; $('note').value = '';
     if (S.cfg) { renderEntry(); paintAmount(); }
   }
   function save() {
@@ -2116,8 +2134,8 @@ var BOOT = null;
     var noPlan = planBad(planFor(S.category), Number(S.amount)); if (noPlan) { payOpen(S.category, 'what'); return; }
     if (S.editing) {
       var was = S.editing, nid = uid(), wasPlan = planOf(was.id);
-      act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: payFor(S.category), tag: tagOf(S.category), plan: planFor(S.category) }), 'err')
-        .then(function (st) { S.editing = null; S.amount = ''; S.category = null; S.tag = null; S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount(); S.lastId = null;
+      act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: S.mode === 'income' ? intoSent() : payFor(S.category), tag: tagOf(S.category), plan: planFor(S.category) }), 'err')
+        .then(function (st) { S.editing = null; S.amount = ''; S.category = S.tag = S.into = S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount(); S.lastId = null;
           S.back = { done: 'Changed back', run: function () { return call('editEntry', { id: nid, newId: uid(), category: was.category, amount: was.whole || was.amount, note: was.note || '', account: was.account || '', tag: was.tag || '', plan: wasPlan }); } };
           toast('Updated'); }, function () {});
       return;
@@ -2126,6 +2144,7 @@ var BOOT = null;
     if (item.kind === 'expense' && payFor(S.category)) item.account = payFor(S.category);
     if (tagOf(S.category)) item.tag = tagOf(S.category);
     if (item.account && planFor(S.category)) item.plan = planFor(S.category);
+    if (item.kind === 'income') { var to = intoSent(), kindOf = incomeOf(item.category); if (to) item.account = to; if (kindOf && kindOf.into != null) kindOf.into = to; }
     // show it at once, then send
     var c = S.cfg;
     if (item.kind === 'expense') {
