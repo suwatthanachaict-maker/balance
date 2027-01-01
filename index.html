@@ -1823,21 +1823,35 @@ var BOOT = null;
     if (S.mode !== 'income' && m.went) { monthCard(c, box); return; }
     if (m.carried) from.push(['Carried over', m.carried, '']);
     (c.income || []).forEach(function (i) { if (i.amount) from.push([i.label, i.amount, '']); });
-    var dl = asideRows(m).map(function (x) { return [x.name, x.value, '', S.mode === 'income' ? 'Not income' : '']; });
+    var dl = asideRows(m).map(function (x) { return [x.name, x.value, '', x.sub || (S.mode === 'income' ? 'Not income' : ''), x.open]; });
     (S.mode === 'income' ? from.concat([['Money in', m.income, ' strong']], dl)
       : (m.used == null ? [] : [['Used', m.used, '']]).concat([['Spent', m.spent, '']], dl, [['Balance', m.remaining, m.remaining < 0 ? ' neg' : ' strong']])   // an older sheet script: figures only
         ).forEach(function (x) {
       var row = el('div', 'row'), g = el('div', 'grow');
       g.appendChild(el('div', 't', x[0])); if (x[3]) g.appendChild(el('div', 's', x[3]));
-      row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100)));
+      row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100))); opens(row, x[0], x[4]);
       box.appendChild(row);
     });
   }
+  function opens(row, name, fn) { if (!fn) return; row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, name + '. What it is', fn); }
   // Money between the banks and Dime Save, both ways taken together: it moves the balance and is neither income nor spending.
   function dimeRow(m) { var v = Math.round((m.fromDime || 0) * 100) / 100; return v ? { name: v < 0 ? 'To Dime' : 'From Dime', value: Math.abs(v), back: v > 0 } : null; }
   // The same for what was paid for friends and what they paid back.
   function friendRow(m) { var v = r2(m.friends || 0); return v ? { name: v < 0 ? 'Paid for friends' : 'Back from friends', value: Math.abs(v), back: v > 0 } : null; }
-  function asideRows(m) { return [dimeRow(m), friendRow(m)].filter(function (x) { return x; }); }
+  // What the balances typed in the month were above or below what is recorded (the bar over the accounts): the balance of the month has it, as it is what the accounts hold. Gone once it is put down.
+  function typedRow(m) { var v = r2(m.unrecorded || 0); return v ? { name: 'Not recorded', value: v, sub: 'From balances you typed', back: true, open: typedOpen } : null; }
+  function typedOpen() {
+    var m = S.cfg.month, box = el('div', 'dlist');
+    (m.typed || []).forEach(function (t) {
+      var q = gapList().filter(function (y) { return alike(y.g.account, t.a) || (y.p && alike(y.p.account, t.a)); })[0], row = el('div', 'row'), g = el('div', 'grow'), w = t.at.split(' ');
+      g.appendChild(el('div', 't', t.a)); g.appendChild(el('div', 's', 'Typed as ' + b2(t.as) + ', ' + thDate(w[0], true) + ' ' + w[1])); row.appendChild(g); row.appendChild(el('div', 'r', gapSign(t.x)));
+      if (q) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, t.a + ' ' + gapSign(t.x) + '. Put it down', function () { infoClose(); kindClose(); gapOpen(q); }); }
+      box.appendChild(row);
+    });
+    infoOpen('Not recorded · ' + monthName(), [['Total', gapSign(r2(m.unrecorded)), ' strong']], null, '', box);
+    $('infoBody').appendChild(el('div', 'hint', 'The balances you typed, above or below what is recorded. Once the missing entry is in, this line goes.'));
+  }
+  function asideRows(m) { return [dimeRow(m), friendRow(m), typedRow(m)].filter(function (x) { return x; }); }
   // To a day, with one of its entries opened up and in sight.
   function goTo(date, id, inc) {
     if (!S.editing && !S.amount && S.mode !== (inc ? 'income' : 'expense')) setMode(inc ? 'income' : 'expense');
@@ -1942,8 +1956,8 @@ var BOOT = null;
     box.appendChild(tabs);
     box.appendChild(el('div', 'mhint', MTAB === 'used' ? 'Counted when bought, paid or not' : 'Counted when paid, with debt repayments'));
     chartCard('month', monthChart(c, MTAB), function () { return monthChart(S.cfg, MTAB); }, box);
-    asideRows(m).map(function (x) { return [x.name, x.value, '']; }).concat([['Balance', m.remaining, m.remaining < 0 ? ' neg' : ' strong']]).forEach(function (x) {
-      var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x[0])); row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100))); box.appendChild(row);
+    asideRows(m).map(function (x) { return [x.name, x.value, '', x.open]; }).concat([['Balance', m.remaining, m.remaining < 0 ? ' neg' : ' strong']]).forEach(function (x) {
+      var row = el('div', 'row'), g = el('div', 'grow'); g.appendChild(el('div', 't', x[0])); row.appendChild(g); row.appendChild(el('div', 'r' + x[2], baht(Math.round(x[1] * 100) / 100))); opens(row, x[0], x[3]); box.appendChild(row);
     });
   }
   // Under the categories: the account this entry comes out of, and what is in it.
@@ -3134,8 +3148,8 @@ var BOOT = null;
     }
     var inc = $('incomes'); inc.innerHTML = '';
     var rows = [{ label: 'Carried over', amount: c.month.carried || 0, sub: 'Not income' }].concat(c.income.map(function (i) { return { label: i.label, amount: i.amount }; }),
-      asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: 'Not income' }; })).filter(function (r, i) { return r.amount || i === 1; });   // what there is, and the salary in any case
-    rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); if (r.sub) g.appendChild(el('div', 's', r.sub)); row.appendChild(g); row.appendChild(el('div', 'r', '฿' + fmt2(r.amount))); inc.appendChild(row); });
+      asideRows(c.month).map(function (x) { return { label: x.name, amount: x.value, sub: x.sub || 'Not income', open: x.open }; })).filter(function (r, i) { return r.amount || i === 1; });   // what there is, and the salary in any case
+    rows.forEach(function (r) { var row = el('div', 'row'); var g = el('div', 'grow'); g.appendChild(el('div', 't', r.label)); if (r.sub) g.appendChild(el('div', 's', r.sub)); row.appendChild(g); row.appendChild(el('div', 'r', b2(r.amount))); opens(row, r.label, r.open); inc.appendChild(row); });
   }
 
   /* ---------- bills against income: a ring that winds on, and a flow ---------- */
@@ -3173,13 +3187,13 @@ var BOOT = null;
   function flowSum(l) { return l.reduce(function (a, x) { return a + x.value; }, 0); }
   function moneyIn(c, from) {
     (c.income || []).forEach(function (i) { flowAdd(from, i.label, i.amount || 0, 'in'); });
-    flowAdd(from, 'Carried over', c.month.carried || 0, 'in'); flowAdd(from, 'From Dime', c.month.fromDime || 0, 'dime'); flowAdd(from, 'Back from friends', c.month.friends || 0, 'again');
+    flowAdd(from, 'Carried over', c.month.carried || 0, 'in'); flowAdd(from, 'From Dime', c.month.fromDime || 0, 'dime'); flowAdd(from, 'Back from friends', c.month.friends || 0, 'again'); flowAdd(from, 'Not recorded', c.month.unrecorded || 0, 'sx');
   }
   // The shorter side gets one more line, so both come to the same. Over the month's spending it is the balance of the month. Over its bills, paid or not, it is what
   // is left after them, under the name and with the sum that the top of the Bills page has.
   function flowEnds(from, to, c, over, rest) {
-    var m = c.month, first = parse(c.date).getMonth() === 0;   // January starts from the accounts as they were on the 1st, by what has been typed since: below zero, something was not put down
-    flowAdd(to, 'To Dime', -(m.fromDime || 0), 'dime'); flowAdd(to, 'Paid for friends', -(m.friends || 0), 'again'); flowAdd(to, first ? 'Not recorded' : 'Deficit last month', -(m.carried || 0), 'over');
+    var m = c.month;
+    flowAdd(to, 'To Dime', -(m.fromDime || 0), 'dime'); flowAdd(to, 'Paid for friends', -(m.friends || 0), 'again'); flowAdd(to, 'Not recorded', -(m.unrecorded || 0), 'over'); flowAdd(to, 'Deficit last month', -(m.carried || 0), 'over');
     var a = flowSum(from), b = flowSum(to);
     flowAdd(from, over || 'Over income', b - a, 'over'); flowAdd(to, rest || 'Balance', a - b, 'in');
   }
