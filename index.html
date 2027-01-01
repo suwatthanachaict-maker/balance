@@ -3303,7 +3303,7 @@ var BOOT = null;
       fields.push(i); g.appendChild(b); g.appendChild(i);
     });
     g.appendChild(el('div', 'line')); g.appendChild(el('div', 'strong', 'Total')); var sum = el('div', 'n strong'); sum.id = 'bankTotal'; g.appendChild(sum); box.appendChild(g);
-    box.appendChild(el('div', 'hint', [at ? 'Last typed ' + thDate(at.slice(0, 10), true) + ', ' + at.slice(11) + '. What is recorded after that comes out of ' + x.name + ' first.' : 'Type what each bank shows, then tap anywhere else.', slipsFirst()].filter(function (t) { return t; }).join(' ')));
+    box.appendChild(el('div', 'hint', ['Type what each bank shows, then tap anywhere else.', at ? 'Last typed ' + thDate(at.slice(0, 10), true) + ', ' + at.slice(11) + '. What is recorded after that comes out of ' + x.name + ' first.' : '', slipsFirst()].filter(function (t) { return t; }).join(' ')));
     var err = el('div', 'err'); err.id = 'bankErr'; box.appendChild(err); return box;
   }
   function renderAcct() {
