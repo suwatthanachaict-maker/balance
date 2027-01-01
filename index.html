@@ -420,7 +420,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 /* from one page to the next with the finger */
 @keyframes fromR{from{transform:translateX(34px);opacity:.25}}@keyframes fromL{from{transform:translateX(-34px);opacity:.25}}.view.fromR{animation:fromR .2s ease-out}.view.fromL{animation:fromL .2s ease-out}
 @media (prefers-reduced-motion:reduce){.dots.no,#lockScrim .lock{animation:none!important}.cpane,.cpane.on{transition:none;transform:none}.view.fromR,.view.fromL{animation:none}.tabs,.chev.turn{transition:none}.amount.on .num::after{animation:none}}
-@media (max-width:362px){.stat .l{font-size:10.5px}.tab{font-size:9px;letter-spacing:-.2px}.tab.find{width:40px;height:40px}.tabs{gap:6px;padding-left:8px;padding-right:8px}.w3{gap:6px}.w3 .w{padding:9px 8px}.w3 .v{font-size:13px}.w3 .v.long{font-size:11.5px}.w3 .v.longer{font-size:10px}.stat .x{font-size:10px}.bt{grid-template-columns:minmax(0,1fr) auto 74px;column-gap:7px}.units button{font-size:11px}.rate{grid-template-columns:72px minmax(0,1fr)}}
+@media (max-width:362px){.stat .l{font-size:10.5px}.tab{font-size:9px;letter-spacing:-.2px}.tab.find{width:40px;height:40px}.tabs{gap:6px;padding-left:8px;padding-right:8px}.w3{gap:6px}.w3 .w{padding:9px 8px}.w3 .v{font-size:13px}.w3 .v.long{font-size:11.5px}.w3 .v.longer{font-size:10px}.stat .x{font-size:10px}.bt{grid-template-columns:minmax(0,1fr) auto 74px;column-gap:7px}.units button{font-size:11px}.rate{grid-template-columns:72px minmax(0,1fr)}.bkwith .and{display:none}}
 .stat.span{grid-column:1/-1}.fact .left{text-align:left;flex:1}.steps .fact .k{width:10px}
 .msum:empty::after{content:none!important}
 .dg.day.open>.row .s{display:none}   /* what a category's one entry was stands with the entry once it is open */
@@ -429,7 +429,11 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .bksign{display:block;position:relative;width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden}.bksign img{width:100%;height:100%;object-fit:cover;display:block}.bksign::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(110,125,160,.28)}
 .bksign.blank{height:0}.bksign.small{width:22px;height:22px}.bksign.large{width:48px;height:48px}.bkno{margin-left:3px;font-size:12px;font-weight:400;color:var(--muted)}
 .bkhead{display:flex;align-items:center;gap:12px}.bkhead>span:empty{display:none}.bkacts{display:flex;flex-wrap:wrap;gap:0 16px}.bkacts:empty{display:none}.bkacts .link{padding:4px 0;font-size:13px}
-.hint.bkthru{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;padding:8px 0 4px}.bkwho{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:4px 0;margin:0;font:inherit;color:var(--ink);cursor:pointer}.bkwho .bkno{margin-left:2px}
+.bkwho{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;border:0;background:none;padding:6px 0;margin:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.bksign.tiny{width:16px;height:16px;display:inline-block}
+/* banks that are one sum: a field for each, and their total */
+.dg.banks>.row{padding:10px 0}.bkwith{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px}.bkin{display:inline-flex;align-items:center;gap:4px}
+.bks{display:grid;grid-template-columns:minmax(0,1fr) 138px;column-gap:10px;row-gap:6px;align-items:center;font-size:14.5px}.bks .h{grid-column:1/-1;font-size:11.5px;color:var(--muted);text-align:right;padding-right:2px}.bks .mini{width:100%;padding:8px 10px;font-size:16px;font-weight:600;background:var(--card)}
+.bks .line{grid-column:1/-1;height:1px;background:var(--line);margin:3px 0 1px}.bks .strong{font-weight:600}.bks .n{text-align:right;padding-right:11px;font-size:16px}.banks .bp .hint{padding:8px 0 0}.banks .bp .err{text-align:left;margin-top:6px}@media (max-width:362px){.bks{grid-template-columns:minmax(0,1fr) 122px;column-gap:6px}.bks .bkwho{gap:6px}}
 
 </style>
 </head>
@@ -833,9 +837,9 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 <div class="scrim" id="bkScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
     <div class="bkhead"><span id="bkSign"></span><div class="grow"><div class="sheetttl" id="bkTitle"></div><div class="bkacts" id="bkPic"></div></div></div>
-    <label class="lb" for="bkBal" id="bkBalLb">Balance now (THB)</label>
-    <input class="field" id="bkBal" type="text" inputmode="decimal" autocomplete="off">
-    <div class="hint" id="bkHint" style="padding:0;margin-top:8px"></div>
+    <div id="bkBalBox"><label class="lb" for="bkBal" id="bkBalLb">Balance now (THB)</label>
+      <input class="field" id="bkBal" type="text" inputmode="decimal" autocomplete="off">
+      <div class="hint" id="bkHint" style="padding:0;margin-top:8px"></div></div>
     <div id="bkNoBox"><label class="lb" for="bkNo">Account number, last 4 digits</label>
       <input class="field" id="bkNo" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
       <div class="hint" style="padding:0;margin-top:8px">Slips show these digits. A transfer to this account is known by them.</div></div>
@@ -2276,7 +2280,7 @@ var BOOT = null;
   veil(true);
   (function () {
     var left = 0; try { localStorage.removeItem('bs2027.veil'); } catch (e) { /* storage not available */ }
-    document.addEventListener('visibilitychange', function () { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 60000) { veil(true); folds().forEach(function (f) { if (!held(f)) f.shut(); }); lockAgain(); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 60000) { var code = MODE === 'pwa' && (lockGet() || {}).hash; veil(true); folds().forEach(function (f) { if (!held(f) && !(code && f.parts[0].stay)) f.shut(); }); lockAgain(); } });
   })();
 
   /* ---------- a code or Face ID before the amounts show, once each time the app is opened ---------- */
@@ -3224,16 +3228,16 @@ var BOOT = null;
   /* ---------- accounts ---------- */
   /* One of the owner's accounts: what the bank shows, and the digits its number ends with. */
   var BK = null;
-  function bkOpen(x, day) {
-    var open = (S.cfg.slips || []).length;   // confirmed after the balance was typed, a slip would come on top of it
-    BK = x; $('bkTitle').textContent = x.name; signShow(x.name); $('bkBalLb').textContent = 'Balance ' + day + ' (THB)'; $('bkBal').value = fmt2(x.balance); $('bkNo').value = x.number || ''; $('bkErr').textContent = '';
+  function slipsFirst() { var n = (S.cfg.slips || []).length; return n ? 'Confirm the ' + (n > 1 ? n + ' waiting slips first, or they change' : 'waiting slip first, or it changes') + ' this balance again.' : ''; }   // confirmed after the balance was typed, a slip would come on top of it
+  function bkOpen(x, day, only) {   // only: its number and picture. Banks that are one sum have their balances in the list
+    BK = x; $('bkTitle').textContent = x.name; signShow(x.name); $('bkBalLb').textContent = 'Balance ' + day + ' (THB)'; $('bkBal').value = fmt2(x.balance); $('bkNo').value = x.number || ''; $('bkErr').textContent = ''; $('bkBalBox').style.display = only ? 'none' : '';
     $('bkNoBox').style.display = x.number || !/wallet|card|gold|cash/i.test(x.name) ? '' : 'none';
-    $('bkHint').textContent = 'As the bank shows it. ' + (open ? 'Confirm the ' + (open > 1 ? open + ' waiting slips first, or they change' : 'waiting slip first, or it changes') + ' this balance again.' : 'What is already recorded stays as it is.');
+    $('bkHint').textContent = 'As the bank shows it. ' + (slipsFirst() || 'What is already recorded stays as it is.');
     $('bkScrim').className = 'scrim on';
   }
   function bkClose() { $('bkScrim').className = 'scrim'; $('bkBal').blur(); $('bkNo').blur(); BK = null; }
   function bkDone() {
-    var x = BK, v = numIn('bkBal'), no = $('bkNo').value.replace(/\D/g, ''), other = no !== (x.number || ''), bal = $('bkBal').value !== fmt2(x.balance) || !other;   // saved as it stands, the balance is right
+    var x = BK, v = numIn('bkBal'), no = $('bkNo').value.replace(/\D/g, ''), other = no !== (x.number || ''), bal = $('bkBalBox').style.display !== 'none' && ($('bkBal').value !== fmt2(x.balance) || !other);   // saved as it stands, the balance is right
     if (bal && (v === '' || !(v >= 0 && v <= 1000000000))) { $('bkErr').textContent = 'The amount is not valid'; return; }
     if (other && no && no.length !== 4) { $('bkErr').textContent = 'Type the last 4 digits'; return; }
     (other ? act(call('setAccountNumber', { account: x.name, number: no, stateDate: S.date }), 'bkErr').then(function (st) { x.number = no; apply(st); }) : Promise.resolve())
@@ -3242,7 +3246,66 @@ var BOOT = null;
   $('bkSave').addEventListener('click', bkDone);
   $('bkCancel').addEventListener('click', bkClose);
   $('bkScrim').addEventListener('click', function (e) { if (e.target === $('bkScrim')) bkClose(); });
+  function bankNames(l) {   // in the line of the main one: with KTB and BKK
+    var n = el('div', 's bkwith', 'with'); l.forEach(function (x, i) { if (i) n.appendChild(el('span', 'and', 'and')); var b = el('span', 'bkin'); if (pictured(x)) b.appendChild(sign(x.name, 'tiny')); b.appendChild(document.createTextNode(x.name)); n.appendChild(b); }); return n;
+  }
   function named(tag, cls, x) { var e = el(tag, cls, x.name + (x.number ? ' ' : '')); if (x.number) e.appendChild(el('span', 'bkno', x.number)); return e; }   // with the digits its number ends with
+  /* ---------- banks that are one sum: SCB with KTB and BKK ---------- */
+  // The line of the main one shows what they hold together. A tap opens it with a field for each of them, and a tap anywhere else closes it again. What was typed goes
+  // to the sheet in one go once none of the fields is in use, or the app is left: an amount is often looked up in the bank's own app. What could not be sent is kept.
+  var BANKS = { open: '', typed: {}, sent: null, late: false, paint: null };
+  function inOf(x) { var h = x && x.into && acctOf(x.into); return h && h.type === 'Spending' && x.type === 'Spending' ? x.into : ''; }   // the one it is counted in
+  function mates(name) { var l = S.cfg.accounts.list; return l.filter(function (x) { return x.name === name; }).concat(l.filter(function (x) { return inOf(x) === name; })); }
+  function bankNum(t) { var raw = String(t === undefined ? '' : t).replace(/[,\s\u0e3f]/g, ''), v = raw === '' ? null : Number(raw); return v === null ? null : v >= 0 && v <= 1000000000 ? r2(v) : NaN; }   // null: left empty, so it stays as it is
+  function bankBal(x) { var v = bankNum(BANKS.typed[x.name]); return v === null || isNaN(v) ? x.balance : v; }
+  function bankSum(name) { return r2(mates(name).reduce(function (t, x) { return t + bankBal(x); }, 0)); }
+  function bankTyping() { var f = document.activeElement; return f && f.getAttribute && f.getAttribute('data-bank') || ''; }
+  function bankOpen(name) {
+    if (bankTyping()) document.activeElement.blur(); if ($('bankErr') && $('bankErr').textContent) return;
+    BANKS.open = BANKS.open === name ? '' : name; renderAcct();
+  }
+  function bankRest() { if (bankTyping()) return; if (BANKS.late) renderAcct(); bankSend(); }   // none of the fields is in use any more
+  function bankSend(leaving) {   // leaving: the app goes out of sight. A figure that is being typed goes along when it has its two places after the point
+    var l = [], using = bankTyping(), bad = false; if (!S.cfg || BANKS.sent || (using && !leaving)) return;
+    Object.keys(BANKS.typed).forEach(function (n) {
+      var v = bankNum(BANKS.typed[n]), x = acctOf(n); if (!x || v === null) return; if (isNaN(v)) { bad = true; return; }
+      if (Math.abs(v - x.balance) > 0.004 && (n !== using || /\.\d\d$/.test(BANKS.typed[n]))) l.push({ account: n, balance: v });
+    });
+    if (bad || !l.length) return;
+    var was = l.map(function (q) { return { account: q.account, balance: acctOf(q.account).balance }; }), head = inOf(acctOf(l[0].account)) || l[0].account;
+    BANKS.sent = l; if ($('bankErr')) $('bankErr').textContent = '';
+    act(call('setBalance', { balances: l, stateDate: S.date }), 'bankErr').then(function (st) {
+      BANKS.sent = null; l.forEach(function (q) { if (bankNum(BANKS.typed[q.account]) === q.balance) delete BANKS.typed[q.account]; }); apply(st);
+      if (!bankTyping()) { S.lastId = null; S.back = { done: 'Changed back', run: function () { return call('setBalance', { balances: was, stateDate: S.date }); } }; toast(l.length > 1 ? 'Balances saved' : 'Balance of ' + l[0].account + ' saved'); }
+      bankSend();
+    }, function (e) {
+      BANKS.sent = null; if ($('bankErr')) { bankAgain(); return; }   // it had closed already: open again, with what was typed still in it
+      BANKS.open = head; renderAcct(); $('bankErr').textContent = errText(e); bankAgain(); if (S.tab === 'acct') hideToast();
+    });
+  }
+  function bankAgain() { var n = $('bankErr'), b = el('button', 'link', 'Try again'); b.type = 'button'; b.addEventListener('click', function () { bankSend(); }); n.appendChild(document.createTextNode(' ')); n.appendChild(b); }
+  document.addEventListener('visibilitychange', function () { bankSend(document.hidden); });
+  function bankPanel(x, day) {
+    var box = el('div', 'bp'), g = el('div', 'bks'), l = mates(x.name), pic = l.some(pictured), at = l.map(function (y) { return y.typed || ''; }).sort().pop(), fields = [];
+    g.appendChild(el('div', 'h', 'Balance ' + day + ' (THB)'));
+    l.forEach(function (y, k) {
+      var b = el('button', 'bkwho'), i = el('input', 'mini'); b.type = 'button'; b.setAttribute('aria-label', y.name + (y.number ? ' ' + y.number : '') + ', its number and picture');
+      if (pic) b.appendChild(sign(y.name, 'small')); b.appendChild(named('span', '', y)); b.addEventListener('click', function () { bkOpen(y, day, true); });
+      i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.maxLength = 16; i.value = BANKS.typed[y.name] === undefined ? fmt2(y.balance) : BANKS.typed[y.name]; i.setAttribute('data-bank', y.name); i.setAttribute('aria-label', 'Balance of ' + y.name + ' ' + day);
+      i.addEventListener('focus', function () { setTimeout(function () { try { i.setSelectionRange(0, i.value.length); } catch (e) { /* the caret stays */ } }, 0); });
+      i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { if (fields[k + 1]) fields[k + 1].focus(); else i.blur(); } });
+      i.addEventListener('input', function () { BANKS.typed[y.name] = i.value; $('bankErr').textContent = ''; BANKS.paint(); });
+      i.addEventListener('blur', function () {
+        var v = bankNum(BANKS.typed[y.name]), now = acctOf(y.name) || y; if (isNaN(v)) $('bankErr').textContent = 'The amount of ' + y.name + ' is not valid';
+        else { i.value = fmt2(v === null ? now.balance : v); if (v === null || Math.abs(v - now.balance) < 0.005) delete BANKS.typed[y.name]; else BANKS.typed[y.name] = i.value; }
+        BANKS.paint(); setTimeout(bankRest, 0);
+      });
+      fields.push(i); g.appendChild(b); g.appendChild(i);
+    });
+    g.appendChild(el('div', 'line')); g.appendChild(el('div', 'strong', 'Total')); var sum = el('div', 'n strong'); sum.id = 'bankTotal'; g.appendChild(sum); box.appendChild(g);
+    box.appendChild(el('div', 'hint', [at ? 'Last typed ' + thDate(at.slice(0, 10), true) + ', ' + at.slice(11) + '. What is recorded after that comes out of ' + x.name + ' first.' : 'Type what each bank shows, then tap anywhere else.', slipsFirst()].filter(function (t) { return t; }).join(' ')));
+    var err = el('div', 'err'); err.id = 'bankErr'; box.appendChild(err); return box;
+  }
   function renderAcct() {
     var c = S.cfg, a = c.accounts;
     if (!a) return; picsLook();
@@ -3266,29 +3329,27 @@ var BOOT = null;
     var day = a.asOf === c.today ? 'now' : 'on ' + thDate(a.asOf, true) + ' ' + a.asOf.slice(0, 4);
     var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
     var fill = function (id, type) {
-      // An account that is filled from another, pays for nothing and holds nothing is only named: its money is counted in the other one.
-      var thru = function (x) { return x.refill && x.name !== a.incomeTo && !pays(x).length && Math.abs(x.balance) < 0.005; }, by = {};
-      var box = $(id), all = a.list.filter(function (x) { return x.type === type; }), rows = all.filter(function (x) { return !thru(x); }); box.innerHTML = '';
+      // One that is filled from another and pays for nothing is one sum with it, so it stands in that one's line.
+      var box = $(id), rows = a.list.filter(function (x) { return x.type === type && !inOf(x); }); if (bankTyping() && box.contains(document.activeElement)) { BANKS.late = true; return; }   // drawn again once the figure is typed
+      if (type === 'Spending') BANKS.late = false; box.innerHTML = '';
       rows.forEach(function (x) {
-        var row = el('div', 'row'), g = el('div', 'grow');
+        var l = mates(x.name), many = l.length > 1, sum = many ? bankSum(x.name) : x.balance, row = el('div', 'row tap'), g = el('div', 'grow'), right = el('div', 'r' + (sum < 0 ? ' neg' : ''), b2(sum)), sub = [], wrap = box;
         if (rows.some(pictured)) row.appendChild(sign(x.name)); g.appendChild(named('div', 't', x));   // the names stay in one line
-        var sub = [];
         if (x.name === a.incomeTo) sub.push('Income');
         if (pays(x).length) sub.push(pays(x).join(', '));
         if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
+        if (many) g.appendChild(bankNames(l.slice(1)));
         // Below zero with nothing that refills it: the main account can only say so, any other is filled from it in one tap.
-        if (type === 'Spending' && !x.refill && !x.short && x.balance < -0.004) g.appendChild(el('div', 's neg', 'More went out than came in'));
-        row.appendChild(g); row.appendChild(el('div', 'r' + (x.balance < 0 ? ' neg' : ''), b2(x.balance))); row.appendChild(el('span', 'chev', '›')); box.appendChild(row);
-        row.className = 'row tap'; row.setAttribute('role', 'button'); row.tabIndex = 0;
+        if (type === 'Spending' && !x.refill && !x.short && sum < -0.004) g.appendChild(el('div', 's neg', 'More went out than came in'));
+        row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev' + (many ? ' turn' : ''), '›'));
+        if (many) {
+          var open = BANKS.open === x.name; wrap = el('div', 'dg banks' + (open ? ' open' : '')); wrap.setAttribute('data-fold', 'banks ' + x.name); wrap.stay = true; row.setAttribute('aria-expanded', open ? 'true' : 'false');
+          wrap.shut = function () { BANKS.open = ''; wrap.className = 'dg banks'; row.setAttribute('aria-expanded', 'false'); if (wrap.lastChild !== row) wrap.removeChild(wrap.lastChild); };
+        }
+        tappable(row, x.name + (many ? ' with ' + l.slice(1).map(function (y) { return y.name; }).join(' and ') : '') + ', ' + b2(sum), function () { if (many) bankOpen(x.name); else bkOpen(x, day); });
         if (x.short) { row.className += ' wraps'; row.appendChild(topUp(x)); }
-        row.addEventListener('click', function () { bkOpen(x, day); });
-      });
-      all.filter(thru).forEach(function (x) { (by[x.refill] = by[x.refill] || []).push(x); });
-      Object.keys(by).forEach(function (n) {
-        var line = el('div', 'hint flat bkthru');
-        by[n].forEach(function (x, i) { var b = el('button', 'bkwho'); b.type = 'button'; b.setAttribute('aria-label', x.name + (x.number ? ' ' + x.number : '') + ', open the account'); if (pictured(x)) b.appendChild(sign(x.name, 'small')); b.appendChild(named('span', '', x)); b.addEventListener('click', function () { bkOpen(x, day); });
-          if (i) line.appendChild(document.createTextNode(' and ')); line.appendChild(b); });
-        line.appendChild(document.createTextNode((by[n].length > 1 ? ' are' : ' is') + ' counted in ' + n)); box.appendChild(line);
+        wrap.appendChild(row); if (!many) return; box.appendChild(wrap); if (open) wrap.appendChild(bankPanel(x, day));
+        if (open) { BANKS.paint = function () { var t = bankSum(x.name); right.textContent = $('bankTotal').textContent = b2(t); right.className = 'r' + (t < 0 ? ' neg' : ''); }; BANKS.paint(); }
       });
     };
     fill('acSpendList', 'Spending');
@@ -3344,6 +3405,7 @@ var BOOT = null;
     var c = S.cfg, q = x.short, box = el('div', 'picks'), b = el('button', 'btn fill'), slip = slipInto(x.name);
     var from = slip ? slip.from : q.from, amt = slip ? slip.amount : q.move > 0.005 ? q.move : q.settle, moves = slip || q.move > 0.005;
     b.type = 'button'; b.appendChild(document.createTextNode(moves ? 'Transfer ' : 'Settle ')); b.appendChild(el('span', 'hid', b2(amt))); b.appendChild(document.createTextNode((moves ? ' from ' : ' with ') + from));
+    b.addEventListener('keydown', function (ev) { ev.stopPropagation(); });   // the line it stands in takes the same keys
     b.addEventListener('click', function (ev) {
       ev.stopPropagation(); if (S.busy) return;
       var id = uid(); b.disabled = true;
@@ -4287,7 +4349,7 @@ var BOOT = null;
   /* ---------- cash on hand, from the Bills page ---------- */
   $('billsCashBtn').addEventListener('click', function () {
     var a = S.cfg.accounts, facts = [], none = true;
-    a.list.forEach(function (x) { if (x.type === 'Spending') { facts.push([x.name, b2(x.balance), x.balance < 0 ? ' neg' : '']); if (x.balance) none = false; } });
+    a.list.filter(function (x) { return x.type === 'Spending' && !inOf(x); }).forEach(function (h) { mates(h.name).forEach(function (x) { facts.push([x.name, b2(x.balance), x.balance < 0 ? ' neg' : '']); if (x.balance) none = false; }); });
     facts.push(['Cash on hand', b2(a.spendable), ' strong']);
     a.list.forEach(function (x) { if (x.type === 'Saving') facts.push([x.name + ', savings, not counted', b2(x.balance)]); });
     infoOpen('Cash on hand', facts, null, none ? 'Tap an account on the Accounts page to set what it holds.' : '');
