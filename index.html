@@ -4063,7 +4063,7 @@ var BOOT = null;
     var g = el('div', 'thead four'), bank = flowBank(), cell = function (l, v, s, cls) { var c = el('div', 'cell'); c.appendChild(el('div', 'l', l)); c.appendChild(el('div', 'v' + (cls || ''), v)); c.appendChild(el('div', 's', s || '')); g.appendChild(c); };
     cell('Sent from ' + bank, b2(f.sent), f.changed ? b2(f.changedThb) + ' = ' + money(f.changed) : f.sent ? 'Not changed yet' : '');
     cell('Back to ' + bank, b2(f.sentBack), f.returnedThb ? (f.returned ? money(f.returned) + ' = ' : '') + b2(f.returnedThb) : '');
-    cell(f.month ? 'In Dime on ' + thDate(f.through, true) : 'In Dime now', money(f.held + f.cash), 'Stocks ' + money(f.held) + ', cash ' + money(f.cash));
+    cell(f.month ? 'Investments on ' + thDate(f.through, true) : 'Investments now', money(f.held + f.cash), 'Stocks ' + money(f.held) + ', cash ' + money(f.cash));   // as on Accounts: without the baht in Dime Save
     cell('Profit since 1 Jan', signed(f.profit), f.base > 0 ? signedPct(f.profit / f.base) + ' of what went in' : '', tone(f.profit));
     return g;
   }
