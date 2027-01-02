@@ -191,7 +191,7 @@ function applyMode() {
   .alloc.tap{cursor:pointer}.donut.big{width:216px;height:216px;display:block;margin:10px auto 6px}
   .bar i.cr{background:var(--accent)}.bar i.over{background:var(--neg)}.row .pick{font-size:12px;color:var(--accent);flex:none}
   #acCreditList .row .r .s{font-size:12px}
-  .row .t .day{font-size:12px;margin-left:8px;color:var(--muted)}.row .r .pl{font-size:13px;font-weight:600}
+  .row .t .day{font-size:12px;margin-left:8px;color:var(--muted)}.row .t .day.old{color:var(--neg)}.row .r .pl{font-size:13px;font-weight:600}
   .seg.three{grid-template-columns:1fr 1fr 1fr}
   .row.sub{padding:7px 0 7px 14px}.row.sub .t{font-size:13px}.row.head{border-bottom-color:var(--line)}
   .strong{font-weight:600}.row .s.multi{white-space:normal}
@@ -586,6 +586,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
         <div class="stat"><div class="l">Unrealized P/L</div><div class="v" id="pfPl">–</div></div>
       </div>
       <div class="sub" id="pfLine"></div>
+      <div class="sub" id="pfOld" style="display:none"></div>
     </div>
 
     <div id="perfBox" style="display:none">
@@ -3215,7 +3216,7 @@ var BOOT = null;
     }
     var int = b.interest || 0, loose = r2((b.over || 0) - int), ask = !b.paid && (b.parts || []).some(function (x) { return x.ask; });
     mid.appendChild(el('div', 't', b.name));
-    mid.appendChild(said('div', 's', [dueText(b, late), b.bank || '', b.oneOff ? mon(o.month) + ' only' : '', b.guess ? 'estimate' : '', ask ? 'interest to fill in' : int > 0 ? b2(int) + ' interest' : ''].filter(function (x) { return x; }).join(' · ')));
+    mid.appendChild(said('div', 's', [dueText(b, late), b.bank || '', b.oneOff ? mon(o.month) + ' only' : '', b.bare && S.cfg.billKinds ? NOKIND.toLowerCase() : '', b.guess ? 'estimate' : '', ask ? 'interest to fill in' : int > 0 ? b2(int) + ' interest' : ''].filter(function (x) { return x; }).join(' · ')));
     if (loose > 0.004) mid.appendChild(said('div', 's', b2(loose) + ' not in the list'));
     if (o.short && o.short.row === b.row) mid.appendChild(said('div', 's short', 'Deficit starts here, ' + b2(o.short.by)));
     row.appendChild(mid); row.appendChild(el('div', 'r' + (b.guess ? ' guess' : ''), b.amount || b.auto || b.paid ? b2(b.amount) : '–')); row.appendChild(el('span', 'chev turn', '›'));
@@ -3283,7 +3284,7 @@ var BOOT = null;
       var n = el('select', 'datemini'); n.setAttribute('aria-label', label); list.forEach(function (x) { var y = el('option', '', x[1]); y.value = x[0]; n.appendChild(y); }); n.value = value;
       n.addEventListener('change', function () { fn(n.value).then(null, function () { n.value = value; }); }); set.appendChild(n);
     };
-    if (b.kind && S.cfg.billKinds) pick('Kind of bill for ' + b.name, S.cfg.billKinds.map(function (k) { return [k, k]; }), b.kind, function (k) { return billSend(o, 'setBillKind', { row: b.row, name: b.name, kind: k }); });
+    if (b.kind && S.cfg.billKinds) pick('Kind of bill for ' + b.name, (b.bare ? [['', 'Pick a kind']] : []).concat(S.cfg.billKinds.map(function (k) { return [k, k]; })), b.bare ? '' : b.kind, function (k) { return billSend(o, 'setBillKind', { row: b.row, name: b.name, kind: k }); });
     if (S.cfg.billKinds) pick('How often ' + b.name + ' comes', [['one', m1 + ' only'], ['all', 'Every month']], b.oneOff ? 'one' : 'all', function (x) {
       return billSend(o, 'billEvery', { row: b.row, name: b.name, every: x === 'all' }).then(function () { toast(b.name + (x === 'all' ? ' comes every month from ' + m1 + ' on' : ' ends with ' + m1)); });
     });
@@ -3382,13 +3383,13 @@ var BOOT = null;
   // The month's bills by what they are for, and all of them against the income that came in this month.
   function paintKinds(c) {
     var kl = $('kindList'), sums = {}, earned = (c.month.income || 0) - (c.month.carried || 0), named = false; kl.innerHTML = '';
-    c.bills.forEach(function (b) { if (!b.kind || !(b.amount > 0)) return; sums[b.kind] = (sums[b.kind] || 0) + b.amount; if (b.kind !== 'Other') named = true; });
+    c.bills.forEach(function (b) { if (!b.kind || !(b.amount > 0)) return; var k = b.bare ? NOKIND : b.kind; sums[k] = (sums[k] || 0) + b.amount; if (k !== 'Other') named = true; });
     $('kindBox').style.display = named ? '' : 'none';
     KIND = null;
     if (named) {
       // Every bill of the month, paid or not; a kind keeps its colour from month to month.
       var all = 0, parts = [];
-      (c.billKinds || []).forEach(function (k) { if (sums[k] > 0) { all += sums[k]; parts.push({ name: k, cls: KCLS[k] || 'sx', value: sums[k] }); } });
+      (c.billKinds || []).concat(NOKIND).forEach(function (k) { if (sums[k] > 0) { all += sums[k]; parts.push({ name: k, cls: KCLS[k] || 'sx', value: sums[k] }); } });
       KIND = { parts: parts, all: all, earned: earned, c: c };
       $('kindSum').textContent = b2(all); chartCard('bills', kindChart(), function () { return KIND && kindChart(); }, kl);
     }
@@ -3399,7 +3400,7 @@ var BOOT = null;
   }
 
   /* ---------- bills against income: a ring that winds on, and a flow ---------- */
-  var KCLS = { 'Housing': 's1', 'Utilities': 's7', 'Phone and internet': 's2', 'Subscription': 's3', 'BNPL repayment': 's8', 'Debt repayment': 's4', 'Insurance': 's5' };
+  var NOKIND = 'No kind yet', KCLS = { 'Housing': 's1', 'Utilities': 's7', 'Phone and internet': 's2', 'Subscription': 's3', 'BNPL repayment': 's8', 'Debt repayment': 's4', 'Insurance': 's5' };
   var KIND = null, CHART = null, FYEAR = false;   // FYEAR: the Sankey of what was spent shows the year so far
   function kindRing(cls) {
     var laps = KIND.earned > 0 ? KIND.all / KIND.earned : 0;
@@ -3473,7 +3474,7 @@ var BOOT = null;
   function kindChart() {
     var d = parse(KIND.c.date);
     return { title: 'Bills and income · ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), parts: KIND.parts, all: KIND.all, base: KIND.earned > 0 ? KIND.earned : 0, ofAll: 'of bills', ofBase: 'of income', ring: kindRing, ends: kindEnds, sides: ['Money in', 'Money out'], note: '', key: 'bills',
-      open: KIND.c.month.items ? function (x) { detailOpen(x.name, [['Total', b2(x.value), ' strong']], KIND.c.bills.filter(function (b) { return b.kind === x.name && b.amount > 0; }).map(function (b) { return billLine(b); }), x.value); } : null, over: 'Bills by month',
+      open: KIND.c.month.items ? function (x) { detailOpen(x.name, [['Total', b2(x.value), ' strong']], KIND.c.bills.filter(function (b) { return (b.bare ? NOKIND : b.kind) === x.name && b.amount > 0; }).map(function (b) { return billLine(b); }), x.value); } : null, over: 'Bills by month',
       months: KIND.c.trend ? KIND.c.trend.map(function (t) { return { m: t.m, parts: t.m === d.getMonth() + 1 ? KIND.parts : t.bills.map(function (b) { return { name: b.name, cls: KCLS[b.name] || 'sx', value: b.amount }; }) }; }) : null };
   }
   /* ---------- three ways to look at one chart: picked under it on the page, or in the dialog that it opens up in ---------- */
@@ -4659,12 +4660,15 @@ var BOOT = null;
   }
   function renderPort() {
     var c = S.cfg, p = c.portfolio || {};
-    $('fx').textContent = p.usdthb ? '1 USD = ' + fmt(p.usdthb, 2) + ' THB' : '';
+    $('fx').textContent = p.usdthb ? '1 USD = ' + fmt(p.usdthb, 2) + ' THB' + (p.rateStale ? ' (' + p.rateStale.charAt(0).toLowerCase() + p.rateStale.slice(1) + ')' : '') : '';
     var dime = c.accounts ? acctOf(c.accounts.cashoutTo) : null;
     p._dime = dime && dime.type === 'Saving' && p.usdthb ? { name: dime.name, thb: dime.balance, usd: dime.balance / p.usdthb } : null;
     $('pfThb').textContent = p.totalThb == null ? '–' : '฿' + fmt(p.totalThb + (p._dime ? p._dime.thb : 0), 2);
     $('pfPl').textContent = p.unrealized == null ? '–' : (p.unrealized >= 0 ? '+' : '−') + '$' + fmt(Math.abs(p.unrealized), 2);
     put($('pfLine'), 'Stocks ' + usd(p.holdings) + ' · USD cash ' + usd(p.cash) + (p._dime ? ' · THB cash ' + b2(p._dime.thb) : '') + (p.cash < -0.5 ? ' · a sale is on its way' : ''));
+    var old = (p.rows || []).filter(function (r) { return r.stale; }), none = old.filter(function (r) { return r.price == null; }), names = function (l) { return l.map(function (r) { return r.ticker; }).join(', '); }; old = old.filter(function (r) { return r.price != null; });
+    $('pfOld').style.display = old.length || none.length ? '' : 'none';
+    put($('pfOld'), (old.length ? 'Google gives no price for ' + names(old) + ' right now. The total has the last close. ' : '') + (none.length ? 'There is no price for ' + names(none) + ' yet, so the total leaves it out.' : ''));
     renderPerf(c.performance);
     var h = $('holdings'); h.innerHTML = '';
     if (!(p.rows || []).length) h.appendChild(el('div', 'hint', 'No holdings in the Trades tab yet'));
@@ -4678,7 +4682,8 @@ var BOOT = null;
       if (hue[r.ticker]) name.appendChild(el('i', 'sw ' + hue[r.ticker]));
       name.appendChild(el('span', '', r.ticker)); if (r.adr) name.appendChild(el('span', 'adr', 'ADR'));
       // Today's move is a plain signed note; the arrow belongs to the profit since buying.
-      if (r.dayPct != null) name.appendChild(el('span', 'day', (r.dayPct > 0 ? '+' : (r.dayPct < 0 ? '−' : '')) + fmt(Math.abs(r.dayPct) * 100, 2) + '% today'));
+      if (r.stale) name.appendChild(el('span', 'day old', r.stale));   // Google gave no price: this one is the last close that was kept
+      else if (r.dayPct != null) name.appendChild(el('span', 'day', (r.dayPct > 0 ? '+' : (r.dayPct < 0 ? '−' : '')) + fmt(Math.abs(r.dayPct) * 100, 2) + '% today'));
       g.appendChild(name); g.appendChild(said('div', 's', fmt(r.units, 7) + ' shares · avg cost ' + usd(r.avg)));
       var right = el('div', 'r'); right.appendChild(el('div', '', usd(r.value)));
       if (r.pl != null) right.appendChild(el('div', 'pl' + tone(r.pl), (r.pl > 0 ? '▲ ' : (r.pl < 0 ? '▼ ' : '')) + '$' + fmt(Math.abs(r.pl), 2) + (r.plPct != null ? ' (' + fmt(Math.abs(r.plPct) * 100, 2) + '%)' : '')));
