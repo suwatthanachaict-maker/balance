@@ -2604,6 +2604,7 @@ var BOOT = null;
     var btn = function (box, label, cls, go) { var k = el('button', 'btn' + cls, label); k.type = 'button'; k.addEventListener('click', go); box.appendChild(k); };
     var head = function (t, s, right) { g.appendChild(el('div', 't', t)); if (s) g.appendChild(el('div', 's', s)); row.appendChild(g); if (right) row.appendChild(el('div', 'r', right)); };
     var inside = function () { return $('slipScrim').className === 'scrim on'; };   // the list in the dialog, or the one on Portfolio
+    var itself = function () { if (!slipRuns()) return; var q = el('div', 'picks'); q.appendChild(el('span', 's', 'Save the slip in Dime and close Dime. It is then read automatically.')); row.appendChild(q); };   // nothing has to be sent for an exchange
     var send = function (fn, x, said) { if (inside()) $('slipErr').textContent = ''; act(call(fn, x), inside() ? 'slipErr' : null).then(function (st) { cashDone(st, said); }, function () {}); };
     if (r.docs) {
       head(r.docs === 1 ? 'A document from Dime' : r.docs + ' documents from Dime', 'Could not be read for sure');
@@ -2624,7 +2625,7 @@ var BOOT = null;
       head('THB to USD', 'Slip missing. ' + (r.kind === 'end' ? '$' + fmt2(r.usd) + ' more on Dime\'s statement of ' + day : 'At least $' + fmt2(r.usd) + (r.kind === 'sold' ? ' sold on ' : ' spent on ') + day));
       if (MODE === 'pwa') btn(picks, 'Choose photo', ' fill', function () { slipFiles(); });
       if (a && a.cashoutTo) btn(picks, 'Type it in', MODE === 'pwa' ? '' : ' fill', function () { slipClose(); trOpen(a.cashoutTo, a.usd); });
-      row.appendChild(picks); return row;
+      row.appendChild(picks); itself(); return row;
     }
     var maybe = r.type === 'Bank deposit (to confirm)', inYear = String(r.date).slice(0, 4) === String(c.year);
     var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount'); sale.appendChild(inp);
@@ -2633,7 +2634,7 @@ var BOOT = null;
       if (inp.value === '' || isNaN(v) || v < 0) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first', true); return; }
       send('setCashflowUsd', { row: r.row, usd: v, date: S.date });
     });
-    if (!maybe) { head(r.type === 'Opening USD cash' ? 'Opening USD cash' : 'USD to THB', thDate(r.date, true) + (r.type === 'Opening USD cash' ? '' : ' · slip missing'), r.thb ? b2(r.thb) : ''); row.appendChild(sale); return row; }
+    if (!maybe) { head(r.type === 'Opening USD cash' ? 'Opening USD cash' : 'USD to THB', thDate(r.date, true) + (r.type === 'Opening USD cash' ? '' : ' · slip missing'), r.thb ? b2(r.thb) : ''); row.appendChild(sale); if (r.type !== 'Opening USD cash') itself(); return row; }
     // The email does not say who sent it: the main account in one tap, anything else behind Other.
     head('Into Dime Save', thDate(r.date, true), b2(r.thb || 0)); more.style.display = 'none'; sale.style.display = 'none';
     var from = function (n) { return function () { send('addTransfer', { id: uid(), date: r.date, from: n, to: a.cashoutTo, amount: r.thb, stateDate: S.date }, 'Transferred ' + b2(r.thb)); }; };
@@ -2657,7 +2658,8 @@ var BOOT = null;
     if ($('slipScrim').className === 'scrim on' && !SLIP) slipList();
   }
   // Slips in Photos are read by the Shortcut each time a bank app is closed. When it has not run for days, that is what the bar says.
-  function slipAuto() { var r = String(S.cfg.slipRan || '').split(' '); return !r[1] ? '' : (parse(S.cfg.today) - parse(r[0])) / 864e5 > 3.5 ? 'Shortcut last ran ' + thDate(r[0], true) : 'Slips are read automatically'; }
+  function slipRuns() { var r = String(S.cfg.slipRan || '').split(' '); return !!r[1] && (parse(S.cfg.today) - parse(r[0])) / 864e5 <= 3.5; }
+  function slipAuto() { var r = String(S.cfg.slipRan || '').split(' '); return !r[1] ? '' : slipRuns() ? 'Slips are read automatically' : 'Shortcut last ran ' + thDate(r[0], true); }
   function slipName(x) { return x.type === 'unread' ? 'Not read' : x.type === 'exchange' ? (x.from === S.cfg.accounts.usd ? 'USD to THB' : 'THB to USD') : x.own ? (x.from && x.to ? x.from + ' → ' + x.to : x.from ? 'From ' + x.from + ' to my own account' : 'To my own account') : x.name || 'Payment'; }
   function slipWas(x) { return x.as === 'bill' ? x.bill || 'Bill' : x.as === 'transfer' ? [x.own ? '' : (x.from || '?') + ' → ' + (x.to || '?'), x.aside ? 'Not counted' : x.back ? b2(x.back) + ' pays back' : '', x.instead ? 'in place of ' + b2(x.instead.amount) : ''].filter(function (t) { return t; }).join(' · ') : x.as === 'exchange' ? (x.usd ? '$' + fmt2(x.usd) + ' at ' + fmt(x.rate, 4).replace(/0{1,2}$/, '') : 'USD not known') : [x.category, x.tag].filter(function (t) { return t; }).join(' · '); }
   function slipWhen(x) { if (x.came) return 'Came in ' + thDate(x.came.slice(0, 10), true) + ' ' + x.came.slice(11); return x.date ? thDate(x.date, true) + (x.date.slice(0, 4) === String(S.cfg.year) ? '' : ' ' + x.date.slice(0, 4)) + (x.time ? ' ' + x.time : '') : ''; }
