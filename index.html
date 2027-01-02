@@ -537,6 +537,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
       <input class="field" id="nbName" placeholder="Bill name" maxlength="40" autocomplete="off" aria-label="Bill name">
       <div class="tags bkinds" id="nbKinds" role="group" aria-label="Kind"></div>
       <div class="addrow"><input type="hidden" id="nbDue"><button class="field datef" id="nbDueBtn" type="button" data-for="nbDue" data-ph="Due date" aria-haspopup="dialog"></button><input class="field" id="nbAmount" inputmode="decimal" placeholder="0.00" aria-label="Amount" style="text-align:right"></div>
+      <select class="field" id="nbFrom" aria-label="Paid from" style="margin-top:8px"></select>
       <div class="pick2" id="nbEvery" role="group" aria-label="How often"></div>
       <div class="err" id="nbErr" style="min-height:0;text-align:left;margin:8px 0 0"></div>
       <div class="actions"><button class="btn fill" id="nbAdd" type="button">Add bill</button></div>
@@ -1686,9 +1687,9 @@ var BOOT = null;
   function sayCash(a) { return a.usd ? '$' + fmt2(a.usd) : a.thb ? b2(a.thb) : ''; }
   var STEP_SAY = {
     addEntry: sayOf, undoEntry: function (a) { return sayEntry(a.id) + ' deleted'; }, editEntry: function (a) { return sayEntry(a.id) + ' changed'; },
-    setBill: function (a) { return a.paid === true ? a.name + ' paid' : a.paid === false ? a.name + ' not paid' : (a.due !== undefined ? 'Due date of ' : a.on ? 'Day paid of ' : 'Amount of ') + a.name; },
+    setBill: function (a) { return a.paid === true ? a.name + ' paid' : a.paid === false ? a.name + ' not paid' : (a.due !== undefined ? 'Due date of ' : a.on ? 'Day paid of ' : a.from !== undefined && a.amount === undefined ? 'Paid from, ' : 'Amount of ') + a.name; },
     addBill: function (a) { return a.name + ' added to ' + monOf(a); }, removeBill: function (a) { return a.name + ' removed from ' + monOf(a); }, restoreBills: function (a) { return 'Bills of ' + monOf(a) + ' brought back'; }, setBillKind: function (a) { return 'Kind of ' + a.name; },
-    billEvery: function (a) { return a.name + (a.every ? ' every month from ' : ' ends with ') + monOf(a); }, billUsual: function (a) { return (a.amount !== undefined ? 'Usual amount of ' : 'Usual due day of ') + a.name; }, renameBill: function (a) { return a.name + ' is ' + a.to; }, billCells: function () { return 'Bills'; },
+    billEvery: function (a) { return a.name + (a.every ? ' every month from ' : ' ends with ') + monOf(a); }, billUsual: function (a) { return (a.amount !== undefined ? 'Usual amount of ' : a.from !== undefined ? 'Paid from, every month, ' : 'Usual due day of ') + a.name; }, renameBill: function (a) { return a.name + ' is ' + a.to; }, billCells: function () { return 'Bills'; },
     setInterest: function (a) { return 'Interest' + (a.bill ? ' on ' + a.bill : ''); }, setAhead: function (a) { var g = a.arg || {}; return a.fn === 'income' ? 'Income expected in ' + monOf(g) : stepSay(a.fn, g) + (/^(add|remove|rename)Bill$|^restoreBills$|^billEvery$/.test(a.fn) ? '' : ', ' + monOf(g)); },
     setBudget: function (a) { var b = S.cfg.budgets.filter(function (x) { return x.row === a.row; })[0]; return 'Budget' + (b ? ' of ' + b.group : ''); }, setDayPlan: function (a) { return 'Plan for ' + thDate(a.date, true); },
     addTransfer: function (a) { return sayMove(a); }, topUp: function (a) { return sayMove({ from: S.cfg.accounts.incomeTo, to: a.account, amount: a.count }); },
@@ -2864,8 +2865,10 @@ var BOOT = null;
     (S.cfg.accounts.owes || []).forEach(function (o) { var f = acctOf(o.from), t = acctOf(o.to); if (f && t && f.pot === a.pot && t.pot === b.pot) sum += o.amount; });
     return Math.min(amount, Math.round(sum * 100) / 100);
   }
-  // What a slip does to the accounts, with what has been picked for it: the category's own account pays, whichever bank it was; of banks that are one sum, the one on the slip.
-  function slipPays(x, p) { var n = p.as === 'bill' ? p.bill && billFrom(p.bill) : paysFor(p.category); return n && x.from && alike(n, x.from) ? x.from : n; }
+  // What a slip does to the accounts, with what has been picked for it. A bill is paid by the bank on the slip. Of an expense the category's own account pays, whichever bank it was; of banks that are
+  // one sum, the one on the slip.
+  function slipBill(x, p) { return p.bill && (x.bills || []).filter(function (b) { return b.name === p.bill; })[0]; }
+  function slipPays(x, p) { var n = p.as === 'bill' ? p.bill && billFrom(slipBill(x, p) || {}) : paysFor(p.category); return n && x.from && (p.as === 'bill' ? spenders().indexOf(x.from) >= 0 : alike(n, x.from)) ? x.from : n; }
   function slipMoves(x, p) {
     var amt = p.amount ? Number(p.amount) || 0 : x.amount;
     if (p.as === 'exchange') return acctOf(x.from) ? movesOf(x.from, -amt) : movesOf(x.to, amt);
@@ -2966,7 +2969,10 @@ var BOOT = null;
       }
     } else if (p.as === 'bill') {
       group('Bill'); (x.bills || []).forEach(function (b) { chip(b.name, p.bill === b.name, function () { p.bill = b.name; }); }); if (!(x.bills || []).length) box.appendChild(el('div', 'hint', 'No unpaid bills in that month'));
-      var out = slipHad(x, p); if (out) box.appendChild(out);
+      if (p.bill) {
+        var bl = slipBill(x, p), sum = p.amount ? Number(p.amount) || 0 : x.amount, out = slipHad(x, p); fact('Taken from', slipPays(x, p)); if (out) box.appendChild(out);
+        if (bl && bl.amount > 0 && sum > 0 && Math.abs(bl.amount - sum) > 0.004) box.appendChild(said('div', 'hint', p.bill + ' stands here with ' + b2(bl.amount) + '. It becomes ' + b2(sum) + ' for this month, as on the slip.'));
+      }
     } else if (p.as === 'transfer') {
       var names = c.accounts.list.filter(function (a) { return !isCr(a) || a.name === p.to; }).map(function (a) { return a.name; });
       [['From', 'from', 'to'], ['To', 'to', 'from']].forEach(function (q) {
@@ -3003,11 +3009,11 @@ var BOOT = null;
     $('slipErr').textContent = '';
     if (p.as !== 'same') slipHad(x, p);   // what is picked may have changed since it was drawn
     var id = uid(), send = { slip: x.id, id: id, as: p.as, stateDate: S.date }, ownBefore = p.as === 'transfer' ? ownBack(p.from, p.to, x.amount) : 0;
-    ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount', 'usd', 'instead'].forEach(function (k) { if (p[k]) send[k] = p[k]; }); if (p.held !== undefined) send.held = p.held;
+    ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount', 'usd', 'instead'].forEach(function (k) { if (p[k]) send[k] = p[k]; }); if (p.held !== undefined) send.held = p.held; var payer = p.as === 'bill' ? slipPays(x, p) : '';
     return act(call('slipAdd', send), 'slipErr').then(function (st) {
       keptOf(st); SLIP = null; apply(st); if (quiet) return;
       var whole = p.amount ? Number(p.amount) : x.amount, part = p.as !== 'transfer' ? whole : p.count ? whole : ownRule(p.from, p.to) === 'aside' ? 0 : whole - ownBefore;
-      toast(p.as === 'same' ? 'Filed' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted'); if (!(st.slips || []).length && !cashWait().length) slipClose();
+      toast(p.as === 'same' ? 'Filed' : payer ? p.bill + ' paid' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted', payer ? '. ' + payer + ' has ' + b2(balIn(st, payer)) : ''); if (!(st.slips || []).length && !cashWait().length) slipClose();
     });
   }
   // The text of a slip copied on the phone (hold on the picture, Copy All). The Shortcut does the same without copying.
@@ -3178,16 +3184,18 @@ var BOOT = null;
     $('billRestore').style.display = o.removed ? '' : 'none'; $('billRestore').textContent = 'Bring back ' + o.removed + ' removed';
   }
   // A new bill: what it is for, and whether it is there for this month or comes every month from now on.
-  var NB = { kind: '', every: false };
+  var NB = { kind: '', every: false, from: '' };   // from: another account than the one that pays the bills as a rule
   function pickTag(box, label, on, fn) { var t = el('button', 'tag' + (on ? ' on' : ''), label); t.type = 'button'; t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.addEventListener('click', fn); box.appendChild(t); return t; }
   function paintNew(month) {
     var k = $('nbKinds'), e = $('nbEvery'); k.innerHTML = e.innerHTML = '';
     (S.cfg.billKinds || []).forEach(function (x) { pickTag(k, x, NB.kind === x, function () { NB.kind = NB.kind === x ? '' : x; $('nbErr').textContent = ''; paintNew(month); }); });
+    var fr = $('nbFrom'); fr.style.display = S.cfg.billsFrom ? '' : 'none'; fr.innerHTML = ''; if (S.cfg.billsFrom) spenders().forEach(function (n) { var y = el('option', '', 'Paid from ' + n); y.value = n; fr.appendChild(y); }); fr.value = NB.from || S.cfg.billsFrom || '';
     [[false, mon(month) + ' only'], [true, 'Every month']].forEach(function (x) { pickTag(e, x[1], NB.every === x[0], function () { NB.every = x[0]; paintNew(month); }); });
   }
   $('bills').addEventListener('focusout', function () { setTimeout(function () { var f = document.activeElement; if (BLATE && !BSENT && !(f && f.tagName === 'INPUT' && $('bills').contains(f)) && S.cfg) renderBills(); }, 0); });
   // Sends a change of the month on screen, or of a month to come. With more than one on its way, the last answer is the one that is shown.
-  function billFrom(name) { var a = S.cfg.accounts, p = a && a.paid || {}; return p[name === 'Rental cost' ? name : 'Bill'] || (a ? a.incomeTo : ''); }   // the account a bill is paid from
+  function billFrom(b) { return b.from || S.cfg.billsFrom || (S.cfg.accounts ? S.cfg.accounts.incomeTo : ''); }   // the account a bill is paid from: its own, as the sheet says, or the one that pays the bills as a rule
+  function spenders() { return S.cfg.accounts.list.filter(function (a) { return a.type === 'Spending'; }).map(function (a) { return a.name; }); }   // those that can pay one
   function billSend(o, fn, arg, where) {
     var errId = where || ($('bpErr') ? 'bpErr' : 'billErr'); $('billErr').textContent = ''; if ($('bpErr')) $('bpErr').textContent = ''; BSENT++;
     var p = o.ahead ? call('setAhead', { fn: fn, arg: Object.assign({ date: o.month + '-01', ahead: true }, arg) }) : call(fn, Object.assign({ date: S.date, stateDate: S.date }, arg));
@@ -3205,7 +3213,7 @@ var BOOT = null;
       chk.setAttribute('aria-label', (b.paid ? 'Mark unpaid: ' : 'Mark paid: ') + b.name);
       chk.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
       chk.addEventListener('click', function (ev) {
-        ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid, held: 'auto' }, a = acctOf(b.bank || billFrom(b.name));
+        ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid, held: 'auto' }, a = acctOf(billFrom(b));
         if (b.auto && !b.paid) send.amount = b.amount;   // the bill of a pay-later line is paid at the amount shown
         billSend(o, 'setBill', send).then(function (st) {   // what it took, and what is left there
           var kept = keptOf(st), is = a ? balIn(st, a.name) : null;
@@ -3216,7 +3224,7 @@ var BOOT = null;
     }
     var int = b.interest || 0, loose = r2((b.over || 0) - int), ask = !b.paid && (b.parts || []).some(function (x) { return x.ask; });
     mid.appendChild(el('div', 't', b.name));
-    mid.appendChild(said('div', 's', [dueText(b, late), b.bank || '', b.oneOff ? mon(o.month) + ' only' : '', b.bare && S.cfg.billKinds ? NOKIND.toLowerCase() : '', b.guess ? 'estimate' : '', ask ? 'interest to fill in' : int > 0 ? b2(int) + ' interest' : ''].filter(function (x) { return x; }).join(' · ')));
+    mid.appendChild(said('div', 's', [dueText(b, late), S.cfg.billsFrom && billFrom(b) !== S.cfg.billsFrom ? billFrom(b) : '', b.oneOff ? mon(o.month) + ' only' : '', b.bare && S.cfg.billKinds ? NOKIND.toLowerCase() : '', b.guess ? 'estimate' : '', ask ? 'interest to fill in' : int > 0 ? b2(int) + ' interest' : ''].filter(function (x) { return x; }).join(' · ')));
     if (loose > 0.004) mid.appendChild(said('div', 's', b2(loose) + ' not in the list'));
     if (o.short && o.short.row === b.row) mid.appendChild(said('div', 's short', 'Deficit starts here, ' + b2(o.short.by)));
     row.appendChild(mid); row.appendChild(el('div', 'r' + (b.guess ? ' guess' : ''), b.amount || b.auto || b.paid ? b2(b.amount) : '–')); row.appendChild(el('span', 'chev turn', '›'));
@@ -3271,6 +3279,7 @@ var BOOT = null;
     // What was typed for this month can hold for all that come.
     var use = el('div', 'buse'); box.appendChild(use);
     if (b.usual !== undefined && !b.account && !b.guess && b.amount > 0 && Math.abs(b.amount - b.usual) > 0.004) use.appendChild(button('link', 'Use ' + b2(b.amount) + ' every month', function () { billSend(o, 'billUsual', { row: b.row, name: b.name, amount: b.amount }).then(function () { toast(b.name + ' is ' + b2(b.amount) + ' from ' + m1 + ' on'); }, function () {}); }));
+    if (b.fromUsual !== undefined && b.from !== b.fromUsual) use.appendChild(button('link', 'Paid from ' + b.from + ' every month', function () { billSend(o, 'billUsual', { row: b.row, name: b.name, from: b.from }).then(function () { toast(b.name + ' is paid from ' + b.from + ' from ' + m1 + ' on'); }, function () {}); }));
     var day = b.due && !b.paid ? Number(b.due.slice(8)) : 0; if (b.usual !== undefined && day && day !== Math.min(b.usualDay || 0, last)) use.appendChild(button('link', 'Due on the ' + ord(day) + ' every month', function () { billSend(o, 'billUsual', { row: b.row, name: b.name, day: day }).then(function () { toast(b.name + ' is due on the ' + ord(day) + ' from ' + m1 + ' on'); }, function () {}); }));
     if (!b.paid) {
       var di = button('datemini', b.due ? 'Due ' + thDate(b.due, true) : 'Set a due date', function () { calOpen({ at: di, sel: b.due || '', lo: lo, hi: hi, none: !!b.due, pick: function (key) { billSend(o, 'setBill', { row: b.row, name: b.name, due: key || '' }).then(null, function () {}); } }); });
@@ -3285,6 +3294,11 @@ var BOOT = null;
       n.addEventListener('change', function () { fn(n.value).then(null, function () { n.value = value; }); }); set.appendChild(n);
     };
     if (b.kind && S.cfg.billKinds) pick('Kind of bill for ' + b.name, (b.bare ? [['', 'Pick a kind']] : []).concat(S.cfg.billKinds.map(function (k) { return [k, k]; })), b.bare ? '' : b.kind, function (k) { return billSend(o, 'setBillKind', { row: b.row, name: b.name, kind: k }); });
+    if (b.from && S.cfg.billsFrom) pick('Paid from, for ' + b.name, spenders().map(function (n) { return [n, 'Paid from ' + n]; }), b.from, function (n) {   // for this month; ticked already, the amount goes back to the one and out of the other
+      return billSend(o, 'setBill', { row: b.row, name: b.name, from: n, held: 'auto' }).then(function (st) {
+        var kept = keptOf(st), of = b.paid && !o.ahead ? [b.from, n].map(function (q) { return q + ' has ' + b2(balIn(st, q)); }).join(', ') : ''; toast(b.name + (b.paid ? ' was paid from ' : ' is paid from ') + n, kept.length ? keptSay(st, kept) : of ? '. ' + of : '');
+      });
+    });
     if (S.cfg.billKinds) pick('How often ' + b.name + ' comes', [['one', m1 + ' only'], ['all', 'Every month']], b.oneOff ? 'one' : 'all', function (x) {
       return billSend(o, 'billEvery', { row: b.row, name: b.name, every: x === 'all' }).then(function () { toast(b.name + (x === 'all' ? ' comes every month from ' + m1 + ' on' : ' ends with ' + m1)); });
     });
@@ -3921,7 +3935,7 @@ var BOOT = null;
       b.appendChild(said('span', '', q.p ? x + ', ' + gapWay(q) + ', is not recorded' : x + ' ' + gapWay(q).replace(/^./, function (c) { return c.toLowerCase(); }) + ' is not recorded')); b.appendChild(el('span', 'chev', '›')); b.addEventListener('click', function () { gapOpen(q); }); box.appendChild(b);
     });
   }
-  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && billFrom(b.name) === g.account && !(b.amount > r2(Math.abs(g.x))); }) : []; }   // those of the month on screen, as on Bills. One that asks more than is missing was not paid from it
+  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && billFrom(b) === g.account && !(b.amount > r2(Math.abs(g.x))); }) : []; }   // those of the month on screen, as on Bills. One that asks more than is missing was not paid from it
   function gapOpen(q) {
     if (locked()) { lockAsk(function () { gapOpen(q); }); return; }
     GAP = { g: q.g, p: q.p, as: q.p ? 'transfer' : q.g.x < 0 ? 'expense' : 'income', category: '', tag: '', bill: '', other: q.p ? q.p.account : '', amount: fmt2(Math.abs(q.g.x)), note: '' };
@@ -5395,14 +5409,15 @@ var BOOT = null;
   });
   $('budgetEdit').addEventListener('click', function () { S.editBudget = !S.editBudget; $('budgetErr').textContent = ''; renderEntry(); });
   $('billEdit').addEventListener('click', function () { S.editBills = !S.editBills; $('billErr').textContent = $('nbErr').textContent = ''; renderBills(); if (S.editBills) $('nbName').focus(); });
+  $('nbFrom').addEventListener('change', function () { NB.from = this.value; });
   $('nbAdd').addEventListener('click', function () {
     var name = $('nbName').value.trim(), raw = $('nbAmount').value.replace(/,/g, '').trim(), v = raw === '' ? 0 : Number(raw);
     if (!name) { $('nbErr').textContent = 'Give the bill a name'; return; }
     if (isNaN(v) || v < 0) { $('nbErr').textContent = 'The amount is not valid'; return; }
     if (!NB.kind && (S.cfg.billKinds || []).length) { $('nbErr').textContent = 'Pick what the bill is for'; return; }
     $('nbErr').textContent = ''; var every = NB.every, o = billNow();
-    billSend(o, 'addBill', { name: name, amount: v, due: $('nbDue').value || '', kind: NB.kind, every: every || undefined }, 'nbErr')
-      .then(function () { $('nbName').value = ''; $('nbAmount').value = ''; setDate('nbDue', ''); NB = { kind: '', every: false }; S.editBills = false; renderBills(); toast('Added ' + name + (every ? ', every month from ' + mon(o.month) + ' on' : '')); }, function () {});
+    billSend(o, 'addBill', { name: name, amount: v, due: $('nbDue').value || '', kind: NB.kind, every: every || undefined, from: NB.from && NB.from !== S.cfg.billsFrom ? NB.from : undefined }, 'nbErr')
+      .then(function () { $('nbName').value = ''; $('nbAmount').value = ''; setDate('nbDue', ''); NB = { kind: '', every: false, from: '' }; S.editBills = false; renderBills(); toast('Added ' + name + (every ? ', every month from ' + mon(o.month) + ' on' : '')); }, function () {});
   });
   function billNow() { var m = BTAB === 'next' && AH.d && AH.d.months[AH.i]; return m ? { ahead: true, month: m.ym } : { month: S.date.slice(0, 7) }; }
   $('billRestore').addEventListener('click', function () { billSend(billNow(), 'restoreBills', {}).then(null, function () {}); });
