@@ -435,6 +435,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 @media (max-width:362px){.stat .l{font-size:10.5px}.tab{font-size:9px;letter-spacing:-.2px}.tab.find{width:40px;height:40px}.tabs{gap:6px;padding-left:8px;padding-right:8px}.hist{padding:0 8px}.w3{gap:6px}.w3 .w{padding:9px 8px}.w3 .v{font-size:13px}.w3 .v.long{font-size:11.5px}.w3 .v.longer{font-size:10px}.stat .x{font-size:10px}.bt{grid-template-columns:minmax(0,1fr) auto 74px;column-gap:7px}.units button{font-size:11px}.rate{grid-template-columns:72px minmax(0,1fr)}.bkwith .and{display:none}}
 .stat.span{grid-column:1/-1}.fact .left{text-align:left;flex:1}.steps .fact .k{width:10px}
 .msum:empty::after{content:none!important}
+.gone>.row{padding:7px 0}.gone .btn.slim{min-height:34px}.gone>.row .grow{color:var(--muted);font-size:12.5px}   /* what was removed from the month */
 .dg.day.open>.row .s{display:none}   /* what a category's one entry was stands with the entry once it is open */
 .bp .err:empty{display:none}
 /* a picture before the name of an account */
@@ -550,7 +551,6 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     </div>
     <div class="card" id="bills"></div>
     <div class="err" id="billErr" style="min-height:0"></div>
-    <div style="text-align:center"><button class="link" id="billRestore" type="button" style="display:none"></button></div>
     <div id="billsMore">
     <div id="kindBox" style="display:none"><h3><span style="font-size:14px">Bills by kind</span><span class="hr"><span id="kindSum" class="msum"></span></span></h3><div class="card" id="kindList"></div></div>
     <h3>Income this month</h3>
@@ -1710,7 +1710,7 @@ var BOOT = null;
   var STEP_SAY = {
     addEntry: sayOf, undoEntry: function (a) { return sayEntry(a.id) + ' deleted'; }, editEntry: function (a) { return sayEntry(a.id) + ' changed'; },
     setBill: function (a) { return a.paid === true ? a.name + ' paid' : a.paid === false ? a.name + ' not paid' : (a.due !== undefined ? 'Due date of ' : a.on ? 'Day paid of ' : a.from !== undefined && a.amount === undefined ? 'Paid from, ' : 'Amount of ') + a.name; },
-    addBill: function (a) { return a.name + ' added to ' + monOf(a); }, removeBill: function (a) { return a.name + ' removed from ' + monOf(a); }, restoreBills: function (a) { return 'Bills of ' + monOf(a) + ' brought back'; }, setBillKind: function (a) { return 'Kind of ' + a.name; },
+    addBill: function (a) { return a.name + ' added to ' + monOf(a); }, removeBill: function (a) { return a.name + ' removed from ' + monOf(a); }, restoreBills: function (a) { var l = a.slots || []; return (l.length === 1 && l[0].name ? l[0].name : 'Bills') + ' put back in ' + monOf(a); }, setBillKind: function (a) { return 'Kind of ' + a.name; },
     billEvery: function (a) { return a.name + (a.every ? ' every month from ' : ' ends with ') + monOf(a); }, billUsual: function (a) { return (a.amount !== undefined ? 'Usual amount of ' : a.from !== undefined ? 'Paid from, every month, ' : 'Usual due day of ') + a.name; }, renameBill: function (a) { return a.name + ' is ' + a.to; }, billCells: function () { return 'Bills'; },
     setInterest: function (a) { return 'Interest' + (a.bill ? ' on ' + a.bill : ''); }, setAhead: function (a) { var g = a.arg || {}; return a.fn === 'income' ? 'Income expected in ' + monOf(g) : stepSay(a.fn, g) + (/^(add|remove|rename)Bill$|^restoreBills$|^billEvery$/.test(a.fn) ? '' : ', ' + monOf(g)); },
     setBudget: function (a) { var b = S.cfg.budgets.filter(function (x) { return x.row === a.row; })[0]; return 'Budget' + (b ? ' of ' + b.group : ''); }, setDayPlan: function (a) { return 'Plan for ' + thDate(a.date, true); },
@@ -3159,12 +3159,12 @@ var BOOT = null;
 
   /* ---------- bills: this month's, and the ones to come ---------- */
   // A bill opens with a tap, one at a time: what is in it, the interest of each thing, and what is to pay. Every figure is changed right there.
-  var BOPEN = '', BTAB = 'now', BSENT = 0, BLATE = false;
+  var BOPEN = '', BGONE = false, BTAB = 'now', BSENT = 0, BLATE = false;
   // The months to come as the sheet works them out. They are asked for again when anything has been changed since.
   var AH = { d: null, i: 0, old: true, loading: false };
   function monthNow(c) { return c.todayInYear ? c.today.slice(0, 7) : c.today < c.year + '-01-01' ? c.year + '-01' : ''; }
   function mon(ym) { return MONTHS[Number(ym.slice(5, 7)) - 1]; }
-  function billTab(t, open) { BTAB = t; BOPEN = open || ''; S.editBills = false; $('billErr').textContent = ''; if (S.cfg) renderBills(); if (t === 'next') aheadLoad(); }
+  function billTab(t, open) { BTAB = t; BGONE = false; BOPEN = open || ''; S.editBills = false; $('billErr').textContent = ''; if (S.cfg) renderBills(); if (t === 'next') aheadLoad(); }
   function aheadSet(d) { if (!d) return; AH.d = d; AH.old = false; AH.i = Math.max(0, Math.min(AH.i, d.months.length - 1)); keepLocal('bs2027.ahead', d); if (BTAB === 'next' && S.cfg) renderBills(); }
   function aheadLoad() {
     if (AH.loading || (AH.d && !AH.old && AH.d.base === monthNow(S.cfg))) return;
@@ -3186,14 +3186,30 @@ var BOOT = null;
     var box = $('bills'), f = document.activeElement; if (f && f.tagName === 'INPUT' && box.contains(f)) { BLATE = true; return; }
     BLATE = false; box.innerHTML = '';
     if (none) box.appendChild(el('div', 'hint', none));
-    list.forEach(function (b) { box.appendChild(billRow(c, b, o)); });
+    list.forEach(function (b) { box.appendChild(billRow(c, b, o)); }); if ((o.gone || []).length) box.appendChild(goneRow(o));
     $('billEdit').textContent = S.editBills ? 'Close' : 'Add a bill'; $('billEdit').style.display = o.month ? '' : 'none'; $('billTools').style.display = S.editBills && o.month ? '' : 'none';
     if (o.month) {
       var lo = o.month + '-01', hi = o.month + '-' + new Date(Number(o.month.slice(0, 4)), Number(o.month.slice(5, 7)), 0).getDate(), at = $('nbDue').value;
       $('nbDue').min = lo; $('nbDue').max = hi; if (at && (at < lo || at > hi)) setDate('nbDue', '');
       if (S.editBills) paintNew(o.month);
     }
-    $('billRestore').style.display = o.removed ? '' : 'none'; $('billRestore').textContent = 'Bring back ' + o.removed + ' removed';
+  }
+  // What was removed from the month is one small line below its bills. It opens with a Put back for each.
+  function goneRow(o) {
+    var wrap = el('div', 'dg gone' + (BGONE ? ' open' : '')), row = el('div', 'row tap'), list = el('div', 'dls'), last = new Date(Number(o.month.slice(0, 4)), Number(o.month.slice(5, 7)), 0).getDate(); wrap.setAttribute('data-fold', 'bills removed'); wrap.appendChild(row);
+    row.appendChild(el('div', 'grow', 'Removed · ' + o.gone.length)); row.appendChild(el('span', 'chev turn', '›'));
+    tappable(row, 'Removed, ' + o.gone.length, function () { BGONE = !BGONE; renderBills(); }); row.setAttribute('aria-expanded', BGONE ? 'true' : 'false');
+    wrap.shut = function () { BGONE = false; wrap.className = 'dg gone'; row.setAttribute('aria-expanded', 'false'); if (wrap.lastChild !== row) wrap.removeChild(wrap.lastChild); };
+    if (!BGONE) return wrap;
+    o.gone.forEach(function (b) {
+      var line = el('div', 'row'), g = el('div', 'grow'), put = el('button', 'btn slim', 'Put back'); g.appendChild(el('div', 't', b.name));
+      if (b.amount > 0 || b.day) g.appendChild(said('div', 's', [b.amount > 0 ? b2(b.amount) : '', b.day ? 'due ' + Math.min(b.day, last) + ' ' + mon(o.month) : ''].filter(function (x) { return x; }).join(' · ')));
+      put.type = 'button'; put.setAttribute('aria-label', 'Put back ' + b.name); put.addEventListener('click', function () {
+        billSend(o, 'restoreBills', { slots: [{ slot: b.slot, name: b.name }] }).then(function () { toast(b.name + ' put back in ' + mon(o.month)); }, function () {});
+      });
+      line.appendChild(g); line.appendChild(put); list.appendChild(line);
+    });
+    wrap.appendChild(list); return wrap;
   }
   // A new bill: what it is for, and whether it is there for this month or comes every month from now on.
   var NB = { kind: '', every: false, from: '' };   // from: another account than the one that pays the bills as a rule
@@ -3351,7 +3367,7 @@ var BOOT = null;
       $('billsCash').textContent = b2(cash); $('billsAfterL').textContent = isShort ? 'Deficit' : 'After bills'; $('billsAfter').textContent = b2(Math.abs(after)); $('billsAfterBox').className = 'stat' + (isShort ? ' warn' : '');
     }
     // Paid bills go below the ones still to pay: these in order of due date, those in the order they were paid.
-    billList(c, c.bills.filter(function (b) { return !b.paid; }).concat(c.bills.filter(function (b) { return b.paid; }).sort(function (a, b) { var x = a.on || a.due || '9', y = b.on || b.due || '9'; return x < y ? -1 : x > y ? 1 : 0; })), { month: c.inYear ? c.date.slice(0, 7) : '', removed: c.billsRemoved, short: short },
+    billList(c, c.bills.filter(function (b) { return !b.paid; }).concat(c.bills.filter(function (b) { return b.paid; }).sort(function (a, b) { var x = a.on || a.due || '9', y = b.on || b.due || '9'; return x < y ? -1 : x > y ? 1 : 0; })), { month: c.inYear ? c.date.slice(0, 7) : '', gone: c.billsGone, short: short },
       !c.inYear ? 'Pick a day in ' + c.year : c.bills.length ? '' : 'No bills this month');
     paintKinds(c);
   }
@@ -3369,7 +3385,7 @@ var BOOT = null;
     $('ahLeftBox').style.display = AH.i ? 'none' : ''; $('ahLeftL').textContent = (d.left < 0 ? 'Deficit in ' : 'Left from ') + mon(d.base); $('ahLeft').textContent = b2(Math.abs(d.left)); $('ahLeftBox').className = 'stat' + (d.left < 0 ? ' warn' : ''); $('ahLeftX').textContent = 'after its bills';
     var card = $('ahChart'); card.innerHTML = ''; card.appendChild(aheadChart(d));
     var key = el('div', 'ahkey'); [['f1', 'Bills'], ['f4', 'BNPL and debt'], ['dash', 'Expected income']].forEach(function (k) { var s = el('span'); s.appendChild(el('i', k[0] === 'dash' ? 'dash' : k[0] === 'f1' ? 's1' : 's4')); s.appendChild(document.createTextNode(k[1])); key.appendChild(s); }); card.appendChild(key);
-    billList(c, m.bills, { month: m.ym, removed: m.removed, ahead: true }, m.bills.length ? '' : 'No bills yet');
+    billList(c, m.bills, { month: m.ym, gone: m.gone, ahead: true }, m.bills.length ? '' : 'No bills yet');
   }
   function debtOf(m) { return m.bills.reduce(function (a, b) { return a + (b.account || paysOff(b.kind) ? b.amount : 0); }, 0); }
   function aheadChart(d) {
@@ -5152,7 +5168,7 @@ var BOOT = null;
       if (/Unknown call|not a function/.test($('taxErr').textContent)) $('taxErr').textContent = 'Tax needs version 3.13 of the sheet scripts.';
     });
   }
-  function taxOpen() { if (!TX.d || (!taxDirty() && Date.now() - TX.at > 120000)) taxLoad(); else renderTax(); }
+  function taxOpen() { if (!TX.d || !TX.at || (!taxDirty() && Date.now() - TX.at > 120000)) taxLoad(); else renderTax(); }   // at is 0 when something was changed: read again, and a plan that is not saved yet stays on the screen
   // Saves one part. A plan still being tried on screen stays as it is unless the plan itself was saved.
   function taxSave(part, errId) {
     $(errId || 'taxErr').textContent = '';
@@ -5505,7 +5521,6 @@ var BOOT = null;
       .then(function () { $('nbName').value = ''; $('nbAmount').value = ''; setDate('nbDue', ''); NB = { kind: '', every: false, from: '' }; S.editBills = false; renderBills(); toast('Added ' + name + (every ? ', every month from ' + mon(o.month) + ' on' : '')); }, function () {});
   });
   function billNow() { var m = BTAB === 'next' && AH.d && AH.d.months[AH.i]; return m ? { ahead: true, month: m.ym } : { month: S.date.slice(0, 7) }; }
-  $('billRestore').addEventListener('click', function () { billSend(billNow(), 'restoreBills', {}).then(null, function () {}); });
   // Shrink the entry header once the page is scrolled. Its place in the page keeps the same
   // height (the margin takes up the difference), so nothing jumps while scrolling.
   var compact = false;
