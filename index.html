@@ -352,6 +352,7 @@ function applyMode() {
      What is opened up shows its figures, and so does every dialog. Safari does not blur text inside a drawing, so there the figure is left out. */
   .veil .wrap :is(.stat .v,.row .r,.btop .fig,.trio .v,.mt .v,.lv,.totline span:last-child,.thead .v,.thead .s,.thead .r,.tfoot .sp,.msum,.ck .n,.taxsub,.owebar .amt,.fsum .amt,.hid,.w3 .v):not(.dls *):not(.bp *){filter:blur(min(.46em,7px));-webkit-user-select:none;user-select:none}
   .veil .wrap .hid:not(.dls *):not(.bp *){display:inline-block}
+  .veil .toast .hid{display:inline-block;filter:blur(min(.46em,7px));-webkit-user-select:none;user-select:none}
   /* locked: what was open is out of sight as a whole, and the payment dialog, which an entry needs, hides what is owed */
   .locked :is(.dls,.bp){filter:blur(7px)}.locked .scrim:not(#lockScrim,#calScrim,#payScrim) .sheet{filter:blur(12px)}.locked #payScrim .hid:not(.plansay *){display:inline-block;filter:blur(min(.46em,7px))}
   /* The passcode, as on the iPhone's lock screen: the whole screen, dark in both themes, round keys of glass. The upper edge has the page's own colour, so that it runs on into the status bar. */
@@ -1568,9 +1569,10 @@ var BOOT = null;
     S.flushing = true; paintQueue(); busy(true);
     var item = q[0];
     call('addEntry', item).then(function (state) {
-      busy(false); S.flushing = false;
+      var kept = keptOf(state); busy(false); S.flushing = false;
       qSet(qGet().filter(function (x) { return x.id !== item.id; }));
       if (state && state.date === S.date) { S.cfg = state; render(); }
+      if (item.id === S.lastId) { S.had = kept; if (kept.length) toast('Saved ' + b2(item.amount), false, keptSay(state, kept)); }
       flush();
     }, function (e) {
       busy(false); S.flushing = false;
@@ -2206,12 +2208,12 @@ var BOOT = null;
     var e = ACT; actClose(); if (!e) return;
     if (S.editing && S.editing.id === e.id) stopEdit();
     $('err').textContent = '';
-    var day = S.cfg.date, plan = planOf(e.id), go = function (held) { act(call('undoEntry', { id: e.id, held: held }), 'err').then(function (st) {
-      apply(st); S.lastId = null;
+    var day = S.cfg.date, plan = planOf(e.id);
+    act(call('undoEntry', { id: e.id, held: 'auto' }), 'err').then(function (st) {
+      var held = keptOf(st); apply(st); S.lastId = null;
       S.back = { done: 'Put back', run: function () { return call('addEntry', { id: uid(), was: e.id, kind: e.kind, date: day, category: e.category, amount: e.whole || e.amount, note: e.note || '', account: e.account || '', tag: e.tag || '', plan: plan, friends: e.friends, held: held }); } };
-      toast('Deleted ' + entryLabel(e) + ' ' + b2(e.whole || e.amount));
-    }, function () {}); };
-    if (!hasAsk(entryMoves(e, -(e.whole || e.amount)), { put: e.put || '', id: e.id, day: day }, go)) go();
+      toast('Deleted ' + entryLabel(e) + ' ' + b2(e.whole || e.amount), false, keptSay(st, held));
+    }, function () {});
   });
   function entryLabel(e) {
     if (e.kind !== 'income') return e.category;
@@ -2236,19 +2238,14 @@ var BOOT = null;
     if (whatFor(S.category) && !tagOf(S.category)) { payOpen(S.category, 'what', save); return; }
     var noPlan = planBad(planFor(S.category), Number(S.amount)); if (noPlan) { payOpen(S.category, 'what'); return; }
     if (S.editing) {
-      var was = S.editing, nid = uid(), wasPlan = planOf(was.id), kept = S.has, next = { kind: was.kind, category: S.category, account: S.mode === 'income' ? intoSent() : payFor(S.category) || keptFrom(S.category) };
-      if (kept === undefined && hasAsk(movesSum(entryMoves(was, -(was.whole || was.amount)).concat(entryMoves(next, Number(S.amount)))), { put: was.put || '', id: was.id, day: S.cfg.date }, function (held) { S.has = held; save(); })) return;
-      S.has = undefined;
-      act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: next.account, tag: tagOf(S.category), plan: planFor(S.category), held: kept }), 'err')
-        .then(function (st) { S.editing = null; S.amount = ''; S.category = S.tag = S.into = S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount(); S.lastId = null;
+      var was = S.editing, nid = uid(), wasPlan = planOf(was.id), from = S.mode === 'income' ? intoSent() : payFor(S.category) || keptFrom(S.category);
+      act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: from, tag: tagOf(S.category), plan: planFor(S.category), held: 'auto' }), 'err')
+        .then(function (st) { var kept = keptOf(st); S.editing = null; S.amount = ''; S.category = S.tag = S.into = S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount(); S.lastId = null;
           S.back = { done: 'Changed back', run: function () { return call('editEntry', { id: nid, newId: uid(), category: was.category, amount: was.whole || was.amount, note: was.note || '', account: was.account || '', tag: was.tag || '', plan: wasPlan, held: kept }); } };
-          toast('Updated'); }, function () {});
+          toast('Updated', false, keptSay(st, kept)); }, function () {});
       return;
     }
-    var moves = S.mode === 'income' ? movesOf(S.cfg.accounts ? intoOf() : '', Number(S.amount)) : movesOf(payFor(S.category) || paysFor(S.category), -Number(S.amount));
-    if (S.has === undefined && hasAsk(moves, { day: S.date }, function (held) { S.has = held; save(); })) return;
-    var item = { id: uid(), kind: S.mode, date: S.date, category: S.category, amount: Number(S.amount), note: $('note').value.trim() };
-    if (S.has && S.has.length) item.held = S.has; S.had = item.held; S.has = undefined;
+    var item = { id: uid(), kind: S.mode, date: S.date, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), held: 'auto' }; S.had = [];
     if (item.kind === 'expense' && payFor(S.category)) item.account = payFor(S.category);
     if (tagOf(S.category)) item.tag = tagOf(S.category);
     if (item.account && planFor(S.category)) item.plan = planFor(S.category);
@@ -2276,20 +2273,23 @@ var BOOT = null;
   function undo() {
     hideToast();
     // Undo after a change or a delete puts the entry back as it was, with its account and what it was marked with.
-    if (S.back) { var b = S.back; S.back = null; act(b.run(), 'err').then(function (st) { apply(st); toast(b.done, true); }, function () {}); return; }
+    if (S.back) { var b = S.back; S.back = null; act(b.run(), 'err').then(function (st) { keptOf(st); apply(st); toast(b.done, true); }, function () {}); return; }
     var id = S.lastId; if (!id) return;
     if (S.flushing) { toast('Still sending. Wait a moment, then tap Undo again.'); return; }
     if (qGet().some(function (x) { return x.id === id; })) { qSet(qGet().filter(function (x) { return x.id !== id; })); S.lastId = null; load(S.date); toast('Undone', true); return; }
-    act(call('undoEntry', { id: id, held: S.had }), 'err').then(function (state) { S.lastId = null; S.cfg = state; S.date = state.date; render(); toast('Undone', true); }, function () {});
+    act(call('undoEntry', { id: id, held: S.had }), 'err').then(function (state) { keptOf(state); S.lastId = null; S.cfg = state; S.date = state.date; render(); toast('Undone', true); }, function () {});
   }
 
-  /* ---------- a balance that was typed can have this already ---------- */
-  // Whatever is put down, changed or taken out moves the balance by its amount. When a balance was changed by hand and nobody knows why, it may have this already.
-  // Then it is asked, with both results to choose from: for a day that is over, for what had been put down before the balance was typed, and for the same amount.
+  /* ---------- a balance that was typed, and what comes after it ---------- */
+  // Whatever is put down, changed or taken out moves the balance by its amount, at once, and nobody is asked. Only when that is to the satang what the bar over the accounts tells as
+  // not recorded, it was that: the balance stays as it was typed and the bar goes. The sheet knows it (held: 'auto', missing_) and says which balances stayed, for the message and
+  // for Undo, which then is exact.
+  function keptOf(st) { var l = st && st.held || []; if (st) delete st.held; return l; }
+  function balIn(st, name) { var a = ((st && st.accounts || {}).list || []).filter(function (x) { return x.name === name; })[0]; return a ? a.balance : null; }
+  function keptSay(st, l) { var n = l.map(function (h) { return h.split('|')[0]; }).filter(function (x) { return balIn(st, x) !== null; }); return n.length ? '. That is what was not recorded, so ' + n.map(function (x) { return x + ' stays ' + b2(balIn(st, x)); }).join(', ') : ''; }
   function paysFor(cat) { return (S.cfg.categories.filter(function (k) { return k.name === cat; })[0] || {}).account; }
   function movesOf(n, d) { var a = acctOf(n); return a && d ? [{ a: a, d: d }] : []; }   // what d does to an account, as [{ a: account, d }]
   function movesSum(l) { var o = []; l.forEach(function (y) { var h = o.filter(function (z) { return z.a === y.a; })[0]; if (h) h.d = r2(h.d + y.d); else o.push({ a: y.a, d: y.d }); }); return o.filter(function (y) { return y.d; }); }
-  function entryMoves(e, x) { return movesOf(e.account || e.bank || (e.kind === 'income' ? (S.cfg.accounts || {}).incomeTo : paysFor(e.category)), e.kind === 'income' ? x : -x); }
   // What the accounts come to with these moves on that day, by name: { to: as shown, by: how much each moved by itself }. stay: those that have it already. One that another account
   // fills pays with what it has and that one pays the rest; what comes in makes up first for what it was filled with from that day on. Of banks that are one sum the others stand in
   // for the main one when that is empty. As in the sheet (accounts_).
@@ -2311,17 +2311,6 @@ var BOOT = null;
     l.forEach(function (a) { var h = inOf(a), x = h ? Math.min(-own[h], own[a.name]) : 0; if (x > 0.004) { own[h] += x; own[a.name] -= x; } });
     l.forEach(function (a) { to[a.name] = r2(own[a.name]); }); return { to: to, by: by };
   }
-  // when: { day } of what is put down now, or { put, id, day }: since when something has been in the app that is changed or taken out, what it is, and the day it counts on
-  // The balance that may have it already: [what was typed, why it is asked]. more: by how much that changed what was there, less what has explained it since; null: not known
-  function typedHas(y, when) {
-    var l = y.a.sets || [], off = function (t) { return t.more === null ? 1e12 : Math.abs(t.more - y.d); }, open = function (t) { return t.more !== 0; }, hit, id = String(when.id || '').replace(/\s/g, '%20');
-    if (id) { hit = l.filter(function (t) { return (t.has || []).indexOf(id) >= 0; }).pop(); if (hit) return [hit, '. It had this already.']; }
-    if (when.put !== undefined) { hit = l.filter(function (t) { return when.put <= t.at; })[0]; if (hit && open(hit)) return [hit, ', after this was put down.']; }
-    else if (when.day < S.cfg.today) { hit = l.filter(function (t) { return open(t) && when.day <= t.at.slice(0, 10); }).sort(function (a, b) { return off(a) - off(b); })[0]; if (hit) return [hit, hit.at.slice(0, 10) > when.day ? ', after this day.' : '. It may have this already.']; }
-    // the same amount, or for a bill a part of it, in the last week
-    hit = l.filter(function (t) { return t.more && (when.bill ? off(t) < Math.abs(t.more) - 0.004 : off(t) < 0.005) && (parse(S.cfg.today) - parse(t.at.slice(0, 10))) / 864e5 < 7.5; }).pop();
-    return hit ? [hit, '. It may have this already.'] : null;
-  }
   function typedSay(a, t) { var p = t.at.split(' '); return 'You typed ' + a.name + ' as ' + b2(t.as) + (p[0] === S.cfg.today ? '' : ' on ' + thDate(p[0], true)) + ' at ' + p[1]; }
   // What each answer about one account comes to: [it moves, it stays]. stay: the accounts that are known to have it. null when it is the same either way. One that another account
   // fills can look the same and that one not: then it is said of that one.
@@ -2330,32 +2319,11 @@ var BOOT = null;
     var say = function (o) { return (own.length ? own : l).map(function (x) { return x.name + (Math.abs(o[x.name] - x.balance) > 0.004 ? ' goes to ' : ' stays ') + b2(o[x.name]); }).join(', '); };
     return l.length ? [say(to), say(or)] : null;
   }
-  // By how much an account moves, for the question about it: one that another account fills by what is put down for it, any other with what it then gives to those.
+  // By how much an account moves, for what is said about it: one that another account fills by what is put down for it, any other with what it then gives to those.
   function movesBy(a, moves, day, stay) { return fills(a) ? moves.reduce(function (s, y) { return y.a === a ? r2(s + y.d) : s; }, 0) : comes(moves, day, stay).by[a.name]; }
-  // The accounts in the order in which they are asked about: first those that another one fills, as what they no longer take stays there.
+  // The accounts in the order in which they are looked at: first those that another one fills, as what they no longer take stays there.
   function askOrder() { var l = S.cfg.accounts.list; return l.filter(fills).concat(l.filter(function (a) { return !fills(a); })); }
-  // The next account to ask about. done: those that have been asked
-  function askNext(moves, when, stay, done) {
-    var day = when.day || S.cfg.today, hit = null;
-    askOrder().some(function (a) {
-      var d = stay.indexOf(a.name) < 0 && done.indexOf(a.name) < 0 ? movesBy(a, moves, day, stay) : 0, t = d && typedHas({ a: a, d: d }, when), ends = t && endsOf(a, moves, day, stay);
-      if (ends) hit = { a: a, t: t, ends: ends }; return !!ends;
-    });
-    return hit;
-  }
-  var HAS = null;
-  function hasAsk(moves, when, go, held, done) {   // one account after the other. go gets those that stay, each with what was typed for it. True when something is asked
-    if (!S.cfg.accounts) return false; moves = movesSum(moves); held = held || []; done = done || [];
-    var q = askNext(moves, when, held.map(function (h) { return h.split('|')[0]; }), done); if (!q) return false;
-    var open = function () {
-      var acts = $('hasActs'); acts.innerHTML = ''; HAS = function (stays) { var all = stays ? held.concat([q.a.name + '|' + q.t[0].id]) : held; if (!hasAsk(moves, when, go, all, done.concat([q.a.name]))) go(all); };
-      put($('hasSay'), typedSay(q.a, q.t[0]) + q.t[1]);
-      q.ends.forEach(function (t, i) { var b = el('button', 'btn'); b.type = 'button'; put(b, t); b.addEventListener('click', function () { var f = HAS; hasClose(); if (f) f(i === 1); }); acts.appendChild(b); });
-      $('hasScrim').className = 'scrim on';
-    };
-    if (locked()) lockAsk(open); else open();
-    return true;
-  }
+  var HAS = null;   // what an answer does in the one dialog that is left with two results to choose from (gapAsk), which he opens himself
   function hasClose() { HAS = null; $('hasScrim').className = 'scrim'; }
   $('hasCancel').addEventListener('click', hasClose); $('hasScrim').addEventListener('click', function (ev) { if (ev.target === $('hasScrim')) hasClose(); });
 
@@ -2712,15 +2680,15 @@ var BOOT = null;
     if (!p.count) amt = r2(amt - ownBack(p.from, p.to, amt));
     return movesOf(p.from, -amt).concat(movesOf(p.to, amt));
   }
-  // The first balance that was typed after the slip has it already, or it moves. It has it when the slip explains why another amount was typed, and not when nothing is
-  // left to explain (as in the sheet, slipHas_). In any other case he says it, and until then it is not added (p.ask). A slip that was taken out counts from then.
+  // A slip moves the balance. Only when a balance was typed after it and the slip explains why another amount was typed, that one has it already (as in the sheet, slipHas_).
+  // Which of the two it is stands on its card, and can be picked otherwise there. A slip that was taken out counts from then.
   function slipHad(x, p) {
-    var at = x.date + ' ' + (x.time || '23:59'), out = (x.out || '').slice(0, 16), box = el('div', 'had'), names = []; p.ask = false; p.said = p.said || {};
+    var at = x.date + ' ' + (x.time || '23:59'), out = (x.out || '').slice(0, 16), box = el('div', 'had'), names = []; p.said = p.said || {};
     var moves = movesSum(slipMoves(x, p)), stay = [], look = function (a, d) {
       var t = d && (a.sets || []).filter(function (q) { return q.at >= at && q.at > out; })[0], ends = t && endsOf(a, moves, x.day || x.date, stay); if (!ends) return;
-      var sure = t.more === 0 ? false : t.more !== null && Math.abs(t.more - d) < Math.abs(t.more) - 0.004 ? true : null, now = p.said[a.name] === undefined ? sure : p.said[a.name];
-      if (now === null) p.ask = true; else if (now) { names.push(a.name + '|' + t.id); stay.push(a.name); }
-      var say = el('div', 'hint'), seg = el('div', 'seg'); put(say, typedSay(a, t) + ', after this.' + (now === null ? ' Which one is right?' : '')); box.appendChild(say);
+      var now = p.said[a.name] === undefined ? !!t.more && Math.abs(t.more - d) < Math.abs(t.more) - 0.004 : p.said[a.name];
+      if (now) { names.push(a.name + '|' + t.id); stay.push(a.name); }
+      var say = el('div', 'hint'), seg = el('div', 'seg'); put(say, typedSay(a, t) + ', after this.'); box.appendChild(say);
       ends.forEach(function (text, i) { var stays = i === 1, b = el('button', now === stays ? 'on' : ''); b.type = 'button'; put(b, text); b.setAttribute('aria-pressed', now === stays ? 'true' : 'false'); b.addEventListener('click', function () { p.said[a.name] = stays; slipPaint(); }); seg.appendChild(b); });
       box.appendChild(seg);
     };
@@ -2728,7 +2696,6 @@ var BOOT = null;
     if (!box.firstChild) { delete p.held; return null; }
     p.held = names; return box;
   }
-  function slipAsks(x) { var p = slipPick(x); slipHad(x, p); return p.ask; }
   function slipOpen() {
     if (locked()) { lockAsk(slipOpen); return; }   // photos may be picked without the code, the list has figures
     SLIP = null; SLIPOWN = false; $('slipErr').textContent = ''; slipList(); $('slipScrim').className = 'scrim on'; }
@@ -2739,7 +2706,7 @@ var BOOT = null;
     if (READING) box.appendChild(el('div', 'hint', READING));
     if (!list.length && !cash.length && !READING) { box.appendChild(el('div', 'hint', 'Nothing to confirm')); var ran = String(S.cfg.slipRan || '').split(' '); if (ran[1]) box.appendChild(el('div', 'hint', 'Slips in Photos are read automatically when a bank app is closed. Last time ' + thDate(ran[0], true) + ' ' + ran[1] + '.')); }
     list.forEach(function (x) {
-      var row = el('div', 'row tap'), g = el('div', 'grow'), sure = x.ready && !x.same && x.day && !slipAsks(x);
+      var row = el('div', 'row tap'), g = el('div', 'grow'), sure = x.ready && !x.same && x.day;
       g.appendChild(el('div', 't', slipName(x))); g.appendChild(el('div', 's', [slipWhen(x), x.same ? x.same.text : slipWas(x)].filter(function (t) { return t; }).join(' · ')));
       row.appendChild(g); row.appendChild(el('div', 'r', x.amount ? b2(x.amount + (x.type === 'exchange' ? 0 : x.fee || 0)) : ''));
       if (sure || (x.same && x.day)) {
@@ -2761,8 +2728,8 @@ var BOOT = null;
       box.appendChild(fold); box.appendChild(under);
     }
     // the oldest first: what was paid before what pays it back
-    all = list.filter(function (x) { return x.ready && !x.same && x.day && !slipAsks(x); }).reverse();
-    if (all.length > 1) slipBtn('Add ' + all.length, 'fill', function () { var n = 0; all.reduce(function (go, x) { return go.then(function () { if (slipAsks(x)) return null; n++; return slipSend(x, slipPick(x), true); }); }, Promise.resolve()).then(function () { toast('Added ' + n + ' slips', true); }, function () {}); });
+    all = list.filter(function (x) { return x.ready && !x.same && x.day; }).reverse();
+    if (all.length > 1) slipBtn('Add ' + all.length, 'fill', function () { all.reduce(function (go, x) { return go.then(function () { return slipSend(x, slipPick(x), true); }); }, Promise.resolve()).then(function () { toast('Added ' + all.length + ' slips', true); }, function () {}); });
     if (MODE !== 'pwa') { slipBtn('Paste a slip', '', slipPaste); slipBtn('Close', '', slipClose); return; }
     slipBtn('Choose photos', all.length > 1 ? '' : 'fill', function () { slipFiles(); }).disabled = !!READING; slipBtn('Close', '', slipClose);
     var other = el('div', 'others'); [['Paste text', slipPaste], ['Shortcut link', function () { slipKey(); }]].forEach(function (k) { var b = el('button', 'link', k[0]); b.type = 'button'; b.addEventListener('click', k[1]); other.appendChild(b); });
@@ -2833,7 +2800,6 @@ var BOOT = null;
     }
     if (p.as !== 'bill' && x.type !== 'exchange' && !(p.as === 'transfer' && (x.aside || rule === 'aside'))) { var nt = el('input', 'field'); nt.placeholder = 'Note (optional)'; nt.maxLength = 200; nt.value = p.note; nt.style.marginTop = '10px'; nt.setAttribute('aria-label', 'Note'); nt.addEventListener('input', function () { p.note = nt.value; }); box.appendChild(nt); }
     var ready = p.as === 'expense' ? !!p.category : p.as === 'bill' ? !!p.bill : p.as === 'exchange' ? x.ready || (!x.usd && Number(p.usd) > 0) : !!(p.from && p.to && p.from !== p.to);
-    if (p.ask) ready = false;   // he has not said yet whether a typed balance has it
     if (x.aside && !x.as && p.as === 'transfer') { if (!x.before) slipBtn('Count it', '', function () { p.count = true; slipSend(x, p); }).disabled = !ready; slipBtn('Back', '', leave); return; }   // set aside already
     slipBtn(p.as === 'transfer' && rule === 'aside' ? 'OK' : 'Add', 'fill', function () { slipSend(x, p); }).disabled = !ready;
     if (x.as && !(p.as === 'transfer' && rule === 'aside')) slipBtn(x.own ? 'Do not count' : 'Skip', '', skip);
@@ -2841,12 +2807,12 @@ var BOOT = null;
   }
   function slipSend(x, p, quiet) {
     $('slipErr').textContent = '';
-    if (p.as !== 'same') { slipHad(x, p); if (p.ask) { SLIP = { x: x, p: p }; slipPaint(); return Promise.resolve(); } }   // counted after all: then it is asked
+    if (p.as !== 'same') slipHad(x, p);   // what is picked may have changed since it was drawn
     var id = uid(), send = { slip: x.id, id: id, as: p.as, stateDate: S.date }, ownBefore = p.as === 'transfer' ? ownBack(p.from, p.to, x.amount) : 0;
     ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount', 'usd', 'instead'].forEach(function (k) { if (p[k]) send[k] = p[k]; }); if (p.held !== undefined) send.held = p.held;
     return act(call('slipAdd', send), 'slipErr').then(function (st) {
-      SLIP = null; apply(st); if (quiet) return;
-      S.lastId = null; S.back = { done: 'Undone', run: function () { return call('slipBack', { slip: x.id, undo: true, held: st.held, stateDate: S.date }); } };
+      var kept = keptOf(st); SLIP = null; apply(st); if (quiet) return;
+      S.lastId = null; S.back = { done: 'Undone', run: function () { return call('slipBack', { slip: x.id, undo: true, held: kept, stateDate: S.date }); } };
       var whole = p.amount ? Number(p.amount) : x.amount, part = p.as !== 'transfer' ? whole : p.count ? whole : ownRule(p.from, p.to) === 'aside' ? 0 : whole - ownBefore;
       toast(p.as === 'same' ? 'Filed' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted'); if (!(st.slips || []).length && !cashWait().length) slipClose();
     });
@@ -3038,9 +3004,13 @@ var BOOT = null;
       chk.setAttribute('aria-label', (b.paid ? 'Mark unpaid: ' : 'Mark paid: ') + b.name);
       chk.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
       chk.addEventListener('click', function (ev) {
-        ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid }, go = function (held) { if (held && held.length) send.held = held; billSend(o, 'setBill', send).then(null, function () {}); };
-        if (b.auto && !b.paid) send.amount = b.amount;   // the bill of a pay-later line is paid at the amount shown
-        if (!hasAsk(movesOf(b.bank || billFrom(b.name), b.paid ? b.amount : -b.amount), b.paid ? { put: b.on || '', id: 'bill|' + Number(S.date.slice(5, 7)) + '|' + b.name, day: b.on || S.cfg.today } : { day: S.cfg.today, bill: true }, go)) go();
+        ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid, held: 'auto' }, back = { date: S.date, row: b.row, name: b.name, paid: b.paid }, a = acctOf(b.bank || billFrom(b.name));
+        if (b.auto && !b.paid) { send.amount = b.amount; back.amount = ''; }   // the bill of a pay-later line is paid at the amount shown
+        if (b.paid && b.on) back.on = b.on;
+        billSend(o, 'setBill', send).then(function (st) {   // what it took, and what is left there
+          var kept = keptOf(st), is = a ? balIn(st, a.name) : null; S.lastId = null; S.back = { done: 'Undone', run: function () { return call('setBill', Object.assign({ held: kept, stateDate: S.date }, back)); } };
+          toast(b.name + (b.paid ? ' not paid' : ' paid'), false, kept.length ? keptSay(st, kept) : is === null ? '' : '. ' + a.name + ' has ' + b2(is));
+        }, function () {});
       });
       row.appendChild(chk);
     }
@@ -3423,8 +3393,8 @@ var BOOT = null;
     row.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } });
   }
   /* ---------- details of one line, with Delete when it can be deleted ---------- */
-  var INFO_DEL = null, INFO_SAY = '', INFO_ALSO = null, INFO_MOVES = null;
-  function infoOpen(title, facts, del, why, extra, label, also, moves, since) {   // also: a second button, [label, what it does]. moves: what Delete does to the accounts (movesOf), since: when it was put down, what it is and its day (typedHas)
+  var INFO_DEL = null, INFO_SAY = '', INFO_ALSO = null;
+  function infoOpen(title, facts, del, why, extra, label, also) {   // also: a second button, [label, what it does]
     $('infoTitle').textContent = title; $('infoErr').textContent = '';
     var b = $('infoBody'); b.innerHTML = '';
     facts.forEach(function (f) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v' + (f[2] || ''), f[1])); b.appendChild(r); });
@@ -3432,7 +3402,7 @@ var BOOT = null;
     if (extra) b.appendChild(extra);
     var say = Array.isArray(label) ? label : [label, label];   // what the button says, and what is said when it is done
     INFO_DEL = del; INFO_SAY = say[1] || ''; $('infoDel').style.display = del ? '' : 'none'; $('infoDel').textContent = say[0] || 'Delete'; $('infoDel').className = 'btn ' + (label ? 'fill' : 'danger');
-    INFO_MOVES = [moves || [], since || { put: '' }]; INFO_ALSO = also || null; $('infoAlso').style.display = also ? '' : 'none'; $('infoAlso').textContent = also ? also[0] : '';
+    INFO_ALSO = also || null; $('infoAlso').style.display = also ? '' : 'none'; $('infoAlso').textContent = also ? also[0] : '';
     $('infoScrim').className = 'scrim on';
   }
   function infoClose() { $('infoScrim').className = 'scrim'; INFO_DEL = null; }
@@ -3440,8 +3410,8 @@ var BOOT = null;
   $('infoScrim').addEventListener('click', function (ev) { if (ev.target === $('infoScrim')) infoClose(); });
   $('infoDel').addEventListener('click', function () {
     if (!INFO_DEL) return;
-    var say = INFO_SAY, go = function (held) { act(INFO_DEL(held), 'infoErr').then(function (st) { infoClose(); apply(st); toast(say || 'Deleted', !say); }, function () {}); };
-    if (!hasAsk(INFO_MOVES[0], INFO_MOVES[1], go)) go();
+    var say = INFO_SAY;
+    act(INFO_DEL(), 'infoErr').then(function (st) { var kept = keptOf(st); infoClose(); apply(st); toast(say || 'Deleted', !say, keptSay(st, kept)); }, function () {});
   });
   $('infoAlso').addEventListener('click', function () { if (!INFO_ALSO) return; act(INFO_ALSO[1](), 'infoErr').then(function (st) { infoClose(); apply(st); toast('Done'); }, function () {}); });
   /* ---------- pictures before the names of accounts ---------- */
@@ -3647,7 +3617,7 @@ var BOOT = null;
       row.appendChild(g); row.appendChild(el('div', 'r', b2(t.amount))); row.appendChild(el('span', 'chev', '›'));
       tappable(row, t.from + ' to ' + t.to + ' ' + fmt(t.amount, 2) + ' baht', function () {
         infoOpen('Transfer', [['Date', thDate(t.date)], ['From', t.from], ['To', t.to], ['Amount', b2(t.amount)], ['Note', t.note || '–']],
-          function (held) { return call('removeTransfer', { id: t.id, held: held, stateDate: S.date }); }, '', null, '', null, movesOf(t.from, t.amount).concat(movesOf(t.to, -t.amount)), { put: t.put || '', id: t.id, day: t.date });
+          function () { return call('removeTransfer', { id: t.id, held: 'auto', stateDate: S.date }); });
       });
       tl.appendChild(row);
     });
@@ -3665,8 +3635,8 @@ var BOOT = null;
       ev.stopPropagation(); if (S.busy) return;
       var id = uid(); b.disabled = true;
       act(slip ? call('slipAdd', { slip: slip.id, id: id, as: 'transfer', from: from, to: x.name, instead: slip.instead ? slip.instead.id : '', stateDate: S.date }) : call('topUp', { id: id, account: x.name, count: q.count, settle: q.settle, date: c.accounts.asOf, stateDate: S.date })).then(function (st) {
-        var full = st.filled; delete st.filled; apply(st); if (full) { toast(x.name + ' was filled already', true); return; }
-        S.lastId = null; S.back = { done: 'Taken out', run: function () { return slip ? call('slipBack', { slip: slip.id, undo: true, held: st.held, stateDate: S.date }) : call('topUp', { id: id, undo: true, stateDate: S.date }); } };
+        var full = st.filled, kept = keptOf(st); delete st.filled; apply(st); if (full) { toast(x.name + ' was filled already', true); return; }
+        S.lastId = null; S.back = { done: 'Taken out', run: function () { return slip ? call('slipBack', { slip: slip.id, undo: true, held: kept, stateDate: S.date }) : call('topUp', { id: id, undo: true, stateDate: S.date }); } };
         toast((moves ? 'Transferred ' : 'Settled ') + b2(amt) + (moves ? ' from ' : ' with ') + from);
       }, function () { b.disabled = false; });
     });
@@ -3785,7 +3755,7 @@ var BOOT = null;
     }
     var run = function (x) { return call(x[0], Object.assign({ held: held, stateDate: S.date }, x[1])); };
     act((first ? call('setBalance', first) : Promise.resolve()).then(function () { return run(send); }), 'gapErr').then(function (st) {
-      gapClose(); apply(st); S.lastId = null; S.back = { done: 'Undone', run: function () { return run(back).then(function (s) { return last ? call('setBalance', last) : s; }); } }; toast('Added ' + b2(v) + ' · ' + what);
+      gapClose(); keptOf(st); apply(st); S.lastId = null; S.back = { done: 'Undone', run: function () { return run(back).then(function (s) { return last ? call('setBalance', last) : s; }); } }; toast('Added ' + b2(v) + ' · ' + what);
     }, function () {});
   });
   $('gapLeave').addEventListener('click', function () {
@@ -3937,12 +3907,8 @@ var BOOT = null;
     if (bad) { $('trErr').textContent = bad; return; }
     $('trErr').textContent = '';
     // Left as it was filled in, it stands for what will be moved: a slip of another amount takes its place, as with the button on the account.
-    var send = { id: (TR_SUG && $('trAmt').value === TR_SUG ? 'tap-' : '') + uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date };
-    var go = function (held) {
-      if (held && held.length) send.held = held;
-      act(call('addTransfer', send), 'trErr').then(function (st) { trClose(); apply(st); toast((fx ? 'Converted ' : 'Transferred ') + b2(amt), true); }, function () {});
-    };
-    if (!hasAsk(movesOf(f, -amt).concat(movesOf(t, amt)), { day: send.date }, go)) go();
+    var send = { id: (TR_SUG && $('trAmt').value === TR_SUG ? 'tap-' : '') + uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date, held: 'auto' };
+    act(call('addTransfer', send), 'trErr').then(function (st) { var kept = keptOf(st); trClose(); apply(st); toast((fx ? 'Converted ' : 'Transferred ') + b2(amt), true, keptSay(st, kept)); }, function () {});
   });
   var SERIES = 4;   // stock colours in a fixed order; stocks past the fourth share one neutral, the two kinds of cash have their own
   var NS = 'http://www.w3.org/2000/svg';
@@ -5005,9 +4971,9 @@ var BOOT = null;
     if (tab === 'port') flowLoad();
   }
   var tt;
-  function toast(msg, noUndo) {
-    $('toastMsg').textContent = msg; $('toastUndo').style.display = noUndo ? 'none' : '';
-    $('toast').className = 'toast show'; clearTimeout(tt); tt = setTimeout(hideToast, noUndo ? 3500 : 6000);
+  function toast(msg, noUndo, more) {   // more: what it comes to. Its amounts are hidden with the others
+    $('toastMsg').textContent = msg; if (more) $('toastMsg').appendChild(put(el('span'), more)); $('toastUndo').style.display = noUndo ? 'none' : '';
+    $('toast').className = 'toast show'; clearTimeout(tt); tt = setTimeout(hideToast, noUndo && !more ? 3500 : 6000);
   }
   function hideToast() { $('toast').className = 'toast'; }
 
