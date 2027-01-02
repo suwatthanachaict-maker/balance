@@ -267,7 +267,18 @@ function applyMode() {
   .toast{position:fixed;left:50%;width:max-content;max-width:calc(100% - 28px);bottom:calc(82px + env(safe-area-inset-bottom)*.62);transform:translateX(-50%) translateY(20px);background:var(--toast);color:#fff;border-radius:12px;padding:12px 14px;
     font-size:14px;display:flex;gap:14px;align-items:center;transition:transform .2s,opacity .2s;opacity:0;pointer-events:none;max-width:92%;z-index:6}
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
-  .toast button{background:none;border:0;color:var(--toast-link);font-weight:600;white-space:nowrap}
+  /* Undo and redo: over the magnifier, away and back with the bar. A message stands beside them in the same row. */
+  .hist{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom)*.62);display:none;justify-content:center;padding:0 12px;z-index:5;pointer-events:none;transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+  .undoable .hist{display:flex}.hist .in{flex:1;max-width:456px;display:flex;justify-content:flex-end}
+  .hist.away,.undoable .tabs.away{transform:translateY(calc(136px + env(safe-area-inset-bottom)*.62))}
+  .pill{display:flex;padding:3px;border-radius:24px;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:var(--tabs-bg);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--line);box-shadow:0 8px 26px rgba(8,22,54,.16);animation:pillin .26s cubic-bezier(.3,.7,.2,1)}
+  @keyframes pillin{from{opacity:0;transform:translateY(8px) scale(.94)}}
+  .pill button{width:42px;height:38px;border:0;border-radius:20px;background:none;color:var(--accent);display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent;transition:color .2s,background .15s}
+  .pill button:active{background:var(--accent-soft)}.pill button:disabled{color:var(--faint);background:none}.pill .ic svg.i{width:21px;height:21px;display:block;transition:transform .18s}
+  #histBack:active .ic svg.i{transform:translateX(-2px)}#histOn:active .ic svg.i{transform:translateX(2px)}
+  .hist.run[data-way=back] #histBack .ic,.hist.run[data-way=on] #histOn .ic{animation:pillrun .9s ease-in-out infinite alternate}@keyframes pillrun{to{opacity:.28}}
+  .undoable .toast{left:max(12px,calc(50% - 228px));max-width:min(calc(100% - 126px),344px);bottom:calc(74px + env(safe-area-inset-bottom)*.62);transform:translateY(20px)}.undoable .toast.show{transform:none}
+  .undoable .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   .queue{display:none;margin-top:10px;background:var(--warn-soft);color:var(--warn);border-radius:var(--r-field);padding:9px 12px;font-size:13px;justify-content:space-between;align-items:center;gap:8px}
   .queue.show{display:flex}.queue button{border:0;background:none;color:var(--warn);font-weight:600;text-decoration:underline}
   .busy{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent-2);z-index:9;transition:width .3s}
@@ -276,7 +287,7 @@ function applyMode() {
   summary{font-size:14px;font-weight:500;list-style:none}summary::-webkit-details-marker{display:none}
   summary:after{content:"+";float:right;color:var(--muted)}details[open] summary:after{content:"–"}
   label.lb{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
-  body.unpaired .wrap,body.unpaired .tabs{display:none}
+  body.unpaired .wrap,body.unpaired .tabs,body.unpaired .hist{display:none}
   .pair{max-width:420px;margin:0 auto;padding:calc(36px + env(safe-area-inset-top)) 22px 40px}
   .pair h1{font-size:26px;font-weight:700;letter-spacing:-.6px;margin:0 0 10px}
   .pair p,.pair ol{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0 0 16px}
@@ -422,8 +433,8 @@ html[data-theme] .stat.est{box-shadow:none;outline:1.5px dashed rgba(255,255,255
 mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px}
 /* from one page to the next with the finger */
 @keyframes fromR{from{transform:translateX(34px);opacity:.25}}@keyframes fromL{from{transform:translateX(-34px);opacity:.25}}.view.fromR{animation:fromR .2s ease-out}.view.fromL{animation:fromL .2s ease-out}
-@media (prefers-reduced-motion:reduce){.dots.no,#lockScrim .lock{animation:none!important}.cpane,.cpane.on{transition:none;transform:none}.view.fromR,.view.fromL{animation:none}.tabs,.chev.turn{transition:none}.amount.on .num::after{animation:none}}
-@media (max-width:362px){.stat .l{font-size:10.5px}.tab{font-size:9px;letter-spacing:-.2px}.tab.find{width:40px;height:40px}.tabs{gap:6px;padding-left:8px;padding-right:8px}.w3{gap:6px}.w3 .w{padding:9px 8px}.w3 .v{font-size:13px}.w3 .v.long{font-size:11.5px}.w3 .v.longer{font-size:10px}.stat .x{font-size:10px}.bt{grid-template-columns:minmax(0,1fr) auto 74px;column-gap:7px}.units button{font-size:11px}.rate{grid-template-columns:72px minmax(0,1fr)}.bkwith .and{display:none}}
+@media (prefers-reduced-motion:reduce){.dots.no,#lockScrim .lock{animation:none!important}.cpane,.cpane.on{transition:none;transform:none}.view.fromR,.view.fromL,.pill,.hist.run .ic{animation:none!important}.tabs,.hist,.chev.turn{transition:none}.amount.on .num::after{animation:none}}
+@media (max-width:362px){.stat .l{font-size:10.5px}.tab{font-size:9px;letter-spacing:-.2px}.tab.find{width:40px;height:40px}.tabs{gap:6px;padding-left:8px;padding-right:8px}.hist{padding:0 8px}.w3{gap:6px}.w3 .w{padding:9px 8px}.w3 .v{font-size:13px}.w3 .v.long{font-size:11.5px}.w3 .v.longer{font-size:10px}.stat .x{font-size:10px}.bt{grid-template-columns:minmax(0,1fr) auto 74px;column-gap:7px}.units button{font-size:11px}.rate{grid-template-columns:72px minmax(0,1fr)}.bkwith .and{display:none}}
 .stat.span{grid-column:1/-1}.fact .left{text-align:left;flex:1}.steps .fact .k{width:10px}
 .msum:empty::after{content:none!important}
 .dg.day.open>.row .s{display:none}   /* what a category's one entry was stands with the entry once it is open */
@@ -888,7 +899,8 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     <div class="actions"><button class="btn fill" id="tiSave" type="button">Save</button><button class="btn danger" id="tiDel" type="button">Remove</button><button class="btn" id="tiCancel" type="button">Cancel</button></div>
   </div>
 </div>
-<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<div class="hist" id="hist"><div class="in"><div class="pill" role="group" aria-label="Undo and redo"><button type="button" id="histBack" aria-label="Undo" disabled><span class="ic" data-i="undo"></span></button><button type="button" id="histOn" aria-label="Redo" disabled><span class="ic" data-i="redo"></span></button></div></div></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span></div>
 
 <script>
 /* Dime PDF parser. Pure functions: no DOM, no network.
@@ -1467,6 +1479,7 @@ var BOOT = null;
     gift: 'M4 9h16v3.500H4zM5.500 12.500V20h13v-7.500M12 9v11M12 9C10.500 5.200 9.200 4 7.800 4a2.200 2.200 0 0 0-2.200 2.300C5.600 8.400 8.600 9 12 9zM12 9c1.500-3.800 2.800-5 4.200-5a2.200 2.200 0 0 1 2.200 2.300C18.400 8.400 15.400 9 12 9z',
     rate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.300 8.700l-6.600 6.600M9.300 8a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zM14.700 13.400a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z',
     bell: 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15L6 16.500zM10 20.800a2.300 2.300 0 0 0 4 0',
+    undo: 'M9 5.5 4.5 10 9 14.5M4.5 10H14.25a5.25 5.25 0 0 1 0 10.5H10.5', redo: 'M15 5.5 19.5 10 15 14.5M19.5 10H9.75a5.25 5.25 0 0 0 0 10.5H13.5',
     dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'
   };
   var CAT_ICON = { 'Meal': 'meal', 'Drink': 'drink', '7/11': 'store', 'Water': 'water', 'Fare': 'fare', 'Dental': 'tooth', 'Braces': 'tooth', 'Skincare': 'bottle', 'Utilities': 'bolt', 'Household': 'basket',
@@ -1526,10 +1539,14 @@ var BOOT = null;
         throw new Error((o && o.error) || 'TIMEOUT');
       }, function (e) { clearTimeout(timer); throw e; });
   }
-  function call(name) {
+  function call(name, arg) {
+    var say = STEP_SAY[name] && S.cfg ? stepSay(name, arg) : null, p = wire(name, Array.prototype.slice.call(arguments, 1));   // what it is called, as long as the page still shows what was there before
+    return say === null ? p : p.then(function (v) { var b = backOf(v); if (b) stepAdd({ say: say, back: [b.slice(0, 2)], on: [b[2] || [name, Object.assign({}, arg, { again: true })]] }); return v; });
+  }
+  function wire(name, args) {
     if (!/^get/.test(name)) AH.old = HI.old = true;   // the months to come and the search read the sheet again
-    if (MODE === 'pwa') return apiCall(name, arguments[1]);
-    var args = Array.prototype.slice.call(arguments, 1);
+    if (MODE === 'pwa') return apiCall(name, args[0]);
+    if (STEP_SAY[name]) { args = [name, args[0]]; name = 'pressed'; }   // on the computer everything that changes something goes through one function, so that its answer says what takes it back
     return new Promise(function (resolve, reject) {
       var done = false;
       var timer = setTimeout(function () { if (!done) { done = true; reject(new Error('TIMEOUT')); } }, 30000);
@@ -1543,7 +1560,7 @@ var BOOT = null;
   }
   function act(promise, errId) {
     busy(true); S.acts = (S.acts || 0) + 1;
-    return promise.then(function (v) { busy(false); return v; }, function (e) { busy(false); var n = errId && $(errId); if (n) n.textContent = errText(e); else toast(errText(e), true); throw e; });
+    return promise.then(function (v) { busy(false); return v; }, function (e) { busy(false); var n = errId && $(errId); if (n) n.textContent = errText(e); else toast(errText(e)); throw e; });
   }
 
   /* ---------- offline queue ---------- */
@@ -1567,19 +1584,122 @@ var BOOT = null;
     var q = qGet();
     if (S.flushing || !q.length) { paintQueue(); return; }
     S.flushing = true; paintQueue(); busy(true);
-    var item = q[0];
-    call('addEntry', item).then(function (state) {
-      var kept = keptOf(state); busy(false); S.flushing = false;
+    var item = q[0]; if (navigator.onLine !== false && !item.tried) { item.tried = true; qSet(q); }   // from here on it may be in the sheet, also when no answer comes
+    wire('addEntry', [item]).then(function (state) {
+      var kept = keptOf(state), back = backOf(state), last = STEPS.back[STEPS.back.length - 1]; busy(false); S.flushing = false;
       qSet(qGet().filter(function (x) { return x.id !== item.id; }));
-      if (state && state.date === S.date) { S.cfg = state; render(); }
-      if (item.id === S.lastId) { S.had = kept; if (kept.length) toast('Saved ' + b2(item.amount), false, keptSay(state, kept)); }
-      flush();
+      if (state && state.date === S.date) { S.cfg = state; S.clean = JSON.stringify(state); render(); }
+      if (kept.length && last && last.q === item.id) toast('Saved ' + b2(item.amount), keptSay(state, kept));
+      stepSent(item, back); flush();
     }, function (e) {
       busy(false); S.flushing = false;
       if (isOffline(e)) { paintQueue(); $('err').textContent = errText(e); }
-      else { qSet(qGet().filter(function (x) { return x.id !== item.id; })); $('err').textContent = 'Could not save: ' + errText(e); load(S.date); flush(); }
+      else { qSet(qGet().filter(function (x) { return x.id !== item.id; })); stepSent(item, null); $('err').textContent = 'Could not save: ' + errText(e); load(S.date); flush(); }
     });
   }
+
+  /* ---------- undo and redo ---------- */
+  // Two arrows over the magnifier, which go and come with the bar (asked 2 Jan 2027). One takes back what was pressed last, the other does it again, whatever it was. The sheet says
+  // with each answer what takes it back, as a call (back_ in core.gs), so nothing about it is worked out here. The last 20 of the day are kept, also when the app is closed. What came
+  // in by itself, a slip or an email, is not among them: that is taken out where it stands.
+  // A step: d the day, say what it was, back the calls that take it back, on the calls that do it again. q: the entry it put down is still on its way, and item is that entry.
+  var STEPS = { back: [], on: [] }, HIST = { run: '', want: [], group: null, timer: 0 }, HKEY = 'bs2027.steps', HMAX = 20;
+  function backOf(v) { var b = v && typeof v === 'object' ? v.back : null; if (b) delete v.back; return Array.isArray(b) ? b : null; }
+  function stepsLoad() {
+    try { var o = JSON.parse(localStorage.getItem(HKEY) || 'null'); if (o && Array.isArray(o.back) && Array.isArray(o.on)) STEPS = { back: o.back, on: o.on }; } catch (e) { /* storage not available */ }
+    stepsPaint();
+  }
+  function stepsPaint() {
+    var t = ymd(new Date()); ['back', 'on'].forEach(function (k) { STEPS[k] = STEPS[k].filter(function (s) { return s && s.d === t; }).slice(-HMAX); });
+    [['histBack', STEPS.back.length, 'Undo'], ['histOn', STEPS.on.length, 'Redo']].forEach(function (x) { $(x[0]).disabled = !x[1]; $(x[0]).setAttribute('aria-label', x[2] + (x[1] ? ', ' + x[1] + (x[1] === 1 ? ' step' : ' steps') : ', nothing left')); });
+    document.documentElement.classList.toggle('undoable', STEPS.back.length + STEPS.on.length > 0);
+    try { if (STEPS.back.length + STEPS.on.length) localStorage.setItem(HKEY, JSON.stringify(STEPS)); else localStorage.removeItem(HKEY); } catch (e) { /* storage not available */ }
+  }
+  function stepAdd(s) {
+    s.d = ymd(new Date()); if (HIST.group && !s.q) { HIST.group.push(s); return; }   // an entry that goes on its way meanwhile is a step of its own
+    STEPS.back.push(s); STEPS.on = []; stepsPaint(); barAway(false); still(700);   // in sight when there is something new to take back
+  }
+  // Several calls that belong to one press are one step: fn starts them and gives their promise.
+  function asOne(fn, say) {
+    var l = HIST.group = [], end = function () { HIST.group = null; if (l.length) stepAdd({ say: say || l[l.length - 1].say, back: l.slice().reverse().reduce(function (a, s) { return a.concat(s.back); }, []), on: l.reduce(function (a, s) { return a.concat(s.on); }, []) }); };
+    return fn().then(function (v) { end(); return v; }, function (e) { end(); throw e; });
+  }
+  // An entry from the queue is in the sheet now (back: what takes it out), or was refused (null).
+  function stepSent(item, back) {
+    ['back', 'on'].forEach(function (k) { STEPS[k] = STEPS[k].filter(function (s) { if (s.q !== item.id) return true; if (!back) return false; delete s.q; delete s.item; s.back = [back.slice(0, 2)]; s.on = [['addEntry', Object.assign({}, item, { again: true })]]; return true; }); });
+    stepsPaint();
+  }
+  function histGo(way) { if (HIST.want.length < HMAX && STEPS[way].length + HIST.want.length > 0) HIST.want.push(way); histRun(); }   // pressed again while one is running: that one comes after it
+  function histRun() {
+    clearTimeout(HIST.timer); if (HIST.run || !HIST.want.length) return;
+    if (S.busy || S.flushing || HIST.group) { histWait(true); HIST.timer = setTimeout(histRun, 120); return; }   // after what is on its way
+    var way = HIST.want.shift(), other = way === 'back' ? 'on' : 'back', s = STEPS[way][STEPS[way].length - 1], was = S.cfg; if (!s) { histWait(false); histRun(); return; }
+    HIST.run = way; histWait(true); busy(true); $('err').textContent = '';
+    (s.q ? stepLocal(way, s) : stepCalls(way, other, s)).then(function (now) {
+      STEPS[way] = STEPS[way].filter(function (x) { return x !== s; }); STEPS[other].push(s); histEnd();
+      toast('', (way === 'back' ? 'Undone: ' : 'Redone: ') + s.say + (now ? movedSay(was, now) : ''));
+    }, function (e) {
+      var again = isOffline(e) || /is busy/.test(errText(e)); HIST.want = []; if (!again) { STEPS[way] = STEPS[way].filter(function (x) { return x !== s; }); load(S.date); } histEnd();
+      toast('', again ? errText(e) : 'Not ' + (way === 'back' ? 'undone' : 'redone') + ': ' + s.say + '. ' + errText(e));
+    });
+  }
+  function histEnd() { busy(false); HIST.run = ''; histWait(false); stepsPaint(); barAway(false); still(700); setTimeout(histRun, 0); }
+  function histWait(on) { $('hist').classList.toggle('run', on); $('hist').setAttribute('data-way', HIST.run || HIST.want[0] || ''); }
+  // The calls of a step, one after the other. Each answer says what takes that back in turn, and that is what the other arrow will do.
+  function stepCalls(way, other, s) {
+    var l = s[way].slice(), n = l.length, out = null;
+    return l.reduce(function (p, c, i) {
+      return p.then(function () { return wire(c[0], [Object.assign({ stateDate: S.date }, c[1])]); }).then(function (v) {
+        var b = backOf(v); if (b && n === s[other].length) s[other][n - 1 - i] = b.slice(0, 2);
+        s[way] = l.slice(i + 1); out = [c[0], v];   // what is done is done, should the next one fail
+      });
+    }, Promise.resolve()).then(function () {
+      s[way] = l; var fn = out[0], v = out[1];
+      if (fn === 'setAhead') { aheadSet(v); S.at = 0; if (S.cfg) renderBills(); return null; }
+      if (fn === 'setTax') { taxApply(v, taxDirty()); return null; }   // a plan that is being tried stays
+      keptOf(v); ['gapLeft', 'filled', 'slipRead'].forEach(function (k) { delete v[k]; }); apply(v); return v;
+    });
+  }
+  // An entry that was not in the sheet yet. One that had been sent without an answer may be in it after all, so that is looked after there.
+  function stepLocal(way, s) {
+    if (way === 'on') { var e = Object.assign({}, s.item, { again: true }); delete e.tried; s.item = e; delete QOFF[e.id]; qSet(qGet().concat([e])); if (e.date === S.date) { showNow(e); render(); } setTimeout(flush, 0); return Promise.resolve(null); }
+    var q = qGet(), it = q.filter(function (x) { return x.id === s.q; })[0], rest = q.filter(function (x) { return x.id !== s.q; });
+    qSet(rest); if (!it || !it.tried) { shownAgain(); return Promise.resolve(null); }
+    return wire('undoEntry', [{ id: s.q, maybe: true, stateDate: S.date }]).then(function (v) { var b = backOf(v); if (b) { s.back = [['undoEntry', { id: s.q }]]; s.on = [b.slice(0, 2)]; delete s.q; delete s.item; } keptOf(v); apply(v); return v; },
+      function (e) { if (isOffline(e)) { delete QOFF[it.id]; qSet([it].concat(qGet())); } throw e; });
+  }
+  function shownAgain() { if (!S.clean) return; S.cfg = JSON.parse(S.clean); qGet().forEach(function (x) { if (x.date === S.date) showNow(x); }); render(); }   // as the sheet had it, and what still waits
+  // What it did to the accounts, for the message: one or two that hold another amount now.
+  function movedSay(was, now) {
+    var a = was && was.accounts, b = now && now.accounts; if (!a || !b || a.asOf !== b.asOf) return '';
+    var l = b.list.filter(function (x) { var y = a.list.filter(function (z) { return z.name === x.name; })[0]; return !isCr(x) && y && Math.abs(y.balance - x.balance) > 0.004; });
+    return l.length && l.length < 3 ? '. ' + l.map(function (x) { return x.name + ' has ' + b2(x.balance); }).join(', ') : '';
+  }
+  // What a step is called in the message: the functions that can be taken back, each with its words. a: what is sent.
+  function monOf(a) { return mon(String(a.date || S.date).slice(0, 7)); }
+  function sayEntry(id) { var e = (S.cfg.recent || []).filter(function (x) { return x.id === id; })[0]; return e ? sayOf(e) : 'Entry'; }
+  function sayOf(e) { return (e.kind === 'income' ? (incomeOf(e.category) || { label: 'Income' }).label : e.category + (e.tag ? ' · ' + e.tag : '')) + ' ' + b2(e.whole || e.amount); }
+  function sayMove(a) { return a.from + ' → ' + a.to + ' ' + b2(a.amount); }
+  function saySlip(id) { var x = (S.cfg.slips || []).concat(S.cfg.slipsOwn || []).filter(function (y) { return y.id === id; })[0]; return 'Slip' + (x && x.amount ? ' ' + b2(x.amount) : ''); }
+  function sayCash(a) { return a.usd ? '$' + fmt2(a.usd) : a.thb ? b2(a.thb) : ''; }
+  var STEP_SAY = {
+    addEntry: sayOf, undoEntry: function (a) { return sayEntry(a.id) + ' deleted'; }, editEntry: function (a) { return sayEntry(a.id) + ' changed'; },
+    setBill: function (a) { return a.paid === true ? a.name + ' paid' : a.paid === false ? a.name + ' not paid' : (a.due !== undefined ? 'Due date of ' : a.on ? 'Day paid of ' : 'Amount of ') + a.name; },
+    addBill: function (a) { return a.name + ' added to ' + monOf(a); }, removeBill: function (a) { return a.name + ' removed from ' + monOf(a); }, restoreBills: function (a) { return 'Bills of ' + monOf(a) + ' brought back'; }, setBillKind: function (a) { return 'Kind of ' + a.name; },
+    setInterest: function (a) { return 'Interest' + (a.bill ? ' on ' + a.bill : ''); }, setAhead: function (a) { var g = a.arg || {}; return a.fn === 'income' ? 'Income expected in ' + monOf(g) : stepSay(a.fn, g) + (/Bill$|Bills$/.test(a.fn) && a.fn !== 'setBill' ? '' : ', ' + monOf(g)); },
+    setBudget: function (a) { var b = S.cfg.budgets.filter(function (x) { return x.row === a.row; })[0]; return 'Budget' + (b ? ' of ' + b.group : ''); }, setDayPlan: function (a) { return 'Plan for ' + thDate(a.date, true); },
+    addTransfer: function (a) { return sayMove(a); }, topUp: function (a) { return sayMove({ from: S.cfg.accounts.incomeTo, to: a.account, amount: a.count }); },
+    removeTransfer: function (a) { var t = S.cfg.accounts.transfers.filter(function (x) { return x.id === a.id; })[0]; return (t ? sayMove(t) : 'Transfer') + ' deleted'; },
+    setBalance: function (a) { var l = a.balances || [a]; return l.length > 1 ? 'Balances typed' : 'Balance of ' + l[0].account; }, leaveGap: function (a) { var g = (S.cfg.accounts.gaps || []).filter(function (x) { return x.account === a.accounts[0]; })[0]; return (g ? b2(Math.abs(g.x)) + ' left' : 'Left') + ' as it is'; },
+    gapMove: function (a) { var w = null; (S.cfg.accounts.gaps || []).forEach(function (g) { (g.why || []).forEach(function (y) { if (y.line === a.line && y.id === a.id) w = y; }); }); return w ? w.t + ' not in the balance of ' + w.a : 'Balance'; },
+    setAccountNumber: function (a) { return 'Number of ' + a.account; }, setAccountPicture: function (a) { return 'Picture of ' + a.account; }, setCreditLimit: function (a) { return (a.name && a.name !== a.account ? 'Name of ' : 'Limit of ') + a.account; },
+    addCard: function (a) { return a.name + ' added'; }, removeCard: function (a) { return a.account + ' deleted'; }, setPlan: function (a) { return 'Installments' + (a.entry ? ' of ' + sayEntry(a.entry).replace(/^Entry$/, 'an entry') : a.line ? ' on ' + a.line : ''); },
+    setFriends: function (a) { return 'Split of ' + sayEntry(a.entry).replace(/^Entry$/, 'an entry'); }, friendPaid: function (a) { var x = S.cfg.friends ? S.cfg.friends.list.filter(function (y) { return y.id === a.id; })[0] : null; return x ? (/^\d+$/.test(x.name) ? 'Friend ' + x.name : x.name) + ' paid back ' + b2(x.amount) : 'Paid back'; },
+    readSlip: function () { return 'Slip added'; }, slipAdd: function (a) { return saySlip(a.slip) + (a.as === 'same' ? ' filed' : ' added'); }, slipSkip: function (a) { return saySlip(a.slip) + ' skipped'; }, slipBack: function (a) { return saySlip(a.slip) + ' taken back'; }, slipPaidBack: function (a) { return a.from + ' paid back ' + b2(a.amount); },
+    setCashflowUsd: function (a) { return 'Dollars of an exchange ' + sayCash(a); }, ignoreCashflow: function (a) { return a.income ? 'Income into Dime Save' : 'Deposit skipped'; }, addCashflow: function (a) { return String(a.type).replace(/ \(.*$/, '') + ' ' + sayCash(a); }, removeCashflow: function () { return 'Cash movement deleted'; },
+    closeStatement: function (a) { return 'Statement of ' + mon(a.end.slice(0, 7)) + (a.open ? ', asked again' : ', accepted'); }, setTax: function () { return 'Tax details'; }
+  };
+  function stepSay(fn, a) { try { return STEP_SAY[fn](a || {}); } catch (e) { return 'The last change'; } }
 
   /* ---------- entry view ---------- */
   /* ---------- the amount: typed with the phone's own number keypad, like every other figure ---------- */
@@ -1617,7 +1737,7 @@ var BOOT = null;
     if (S.tab !== 'entry' || !PAD.on) return;
     var last = $('err').textContent ? $('err') : $('noteRow'), y = window.pageYOffset, by = last.getBoundingClientRect().bottom + 6 - seen(); if (by < 1) return;
     if (y + by > 24) { headSmall(true); by = Math.max(by, $('segExp').parentNode.getBoundingClientRect().top - $('stick').getBoundingClientRect().bottom - 8); }   // the small header, with the form right under it
-    by = Math.min(by, $('amountBox').getBoundingClientRect().top - $('stick').getBoundingClientRect().bottom - 6); if (by <= 0) return;
+    by = Math.min(by, $('amountBox').getBoundingClientRect().top - $('stick').getBoundingClientRect().bottom + (last === $('err') ? 18 : -6)); if (by <= 0) return;   // to read what is missing, the edge of the box may go under the header on a small phone. Its digits stay
     if (PAD.from === null) PAD.from = y; PAD.y = y + by; glide(by);
   }
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (PAD.on) padRoom(); });
@@ -2197,7 +2317,7 @@ var BOOT = null;
     var e = ACT, p = ACT_PLAN; if (!e || !p) return;
     var bad = planBad(p.now, e.whole || e.amount); if (bad) { $('actErr').textContent = bad; return; }
     var send = function (q) { return call('setPlan', Object.assign({ entry: e.id, stateDate: S.date }, q || {})); };
-    act(send(p.now), 'actErr').then(function (st) { actClose(); apply(st); S.lastId = null; S.back = { done: 'Changed back', run: function () { return send(p.was); } }; toast(p.now ? planText(p.now, e.whole || e.amount) || '1 month' : 'On next month\'s bill'); }, function () {});
+    act(send(p.now), 'actErr').then(function (st) { actClose(); apply(st); toast(p.now ? planText(p.now, e.whole || e.amount) || '1 month' : 'On next month\'s bill'); }, function () {});
   });
   function actClose() { $('actScrim').className = 'scrim'; ACT = null; }
   $('actCancel').addEventListener('click', actClose);
@@ -2208,11 +2328,9 @@ var BOOT = null;
     var e = ACT; actClose(); if (!e) return;
     if (S.editing && S.editing.id === e.id) stopEdit();
     $('err').textContent = '';
-    var day = S.cfg.date, plan = planOf(e.id);
     act(call('undoEntry', { id: e.id, held: 'auto' }), 'err').then(function (st) {
-      var held = keptOf(st); apply(st); S.lastId = null;
-      S.back = { done: 'Put back', run: function () { return call('addEntry', { id: uid(), was: e.id, kind: e.kind, date: day, category: e.category, amount: e.whole || e.amount, note: e.note || '', account: e.account || '', tag: e.tag || '', plan: plan, friends: e.friends, held: held }); } };
-      toast('Deleted ' + entryLabel(e) + ' ' + b2(e.whole || e.amount), false, keptSay(st, held));
+      var held = keptOf(st); apply(st);
+      toast('Deleted ' + entryLabel(e) + ' ' + b2(e.whole || e.amount), keptSay(st, held));
     }, function () {});
   });
   function entryLabel(e) {
@@ -2238,19 +2356,24 @@ var BOOT = null;
     if (whatFor(S.category) && !tagOf(S.category)) { payOpen(S.category, 'what', save); return; }
     var noPlan = planBad(planFor(S.category), Number(S.amount)); if (noPlan) { payOpen(S.category, 'what'); return; }
     if (S.editing) {
-      var was = S.editing, nid = uid(), wasPlan = planOf(was.id), from = S.mode === 'income' ? intoSent() : payFor(S.category) || keptFrom(S.category);
+      var was = S.editing, nid = uid(), from = S.mode === 'income' ? intoSent() : payFor(S.category) || keptFrom(S.category);
       act(call('editEntry', { id: was.id, newId: nid, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), account: from, tag: tagOf(S.category), plan: planFor(S.category), held: 'auto' }), 'err')
-        .then(function (st) { var kept = keptOf(st); S.editing = null; S.amount = ''; S.category = S.tag = S.into = S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount(); S.lastId = null;
-          S.back = { done: 'Changed back', run: function () { return call('editEntry', { id: nid, newId: uid(), category: was.category, amount: was.whole || was.amount, note: was.note || '', account: was.account || '', tag: was.tag || '', plan: wasPlan, held: kept }); } };
-          toast('Updated', false, keptSay(st, kept)); }, function () {});
+        .then(function (st) { var kept = keptOf(st); S.editing = null; S.amount = ''; S.category = S.tag = S.into = S.plan = null; $('note').value = ''; padOpen(false, true); apply(st); paintAmount();
+          toast('Updated', keptSay(st, kept)); }, function () {});
       return;
     }
-    var item = { id: uid(), kind: S.mode, date: S.date, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), held: 'auto' }; S.had = [];
+    var item = { id: uid(), kind: S.mode, date: S.date, category: S.category, amount: Number(S.amount), note: $('note').value.trim(), held: 'auto' };
     if (item.kind === 'expense' && payFor(S.category)) item.account = payFor(S.category);
     if (tagOf(S.category)) item.tag = tagOf(S.category);
     if (item.account && planFor(S.category)) item.plan = planFor(S.category);
     if (item.kind === 'income') { var to = intoSent(), kindOf = incomeOf(item.category); if (to) item.account = to; if (kindOf && kindOf.into != null) kindOf.into = to; }
-    // show it at once, then send
+    showNow(item);
+    S.amount = ''; $('note').value = ''; padOpen(false, true); entryClear();
+    qSet(qGet().concat([item])); render(); stepAdd({ say: sayOf(item), q: item.id, item: item, back: [], on: [] });
+    toast('Saved ฿' + fmt2(item.amount) + ' · ' + (item.kind === 'income' ? (incomeOf(item.category) || { label: 'Income' }).label : item.category + (item.tag ? ' · ' + item.tag : '')));
+    flush();
+  }
+  function showNow(item) {   // an entry is on the page at once, and then it is sent
     var c = S.cfg;
     if (item.kind === 'expense') {
       var hit = c.day.items.filter(function (x) { return x.category === item.category; })[0];
@@ -2264,26 +2387,11 @@ var BOOT = null;
       plus(c.month.by, item.account && item.tag ? (c.later && c.later.kinds.indexOf(item.tag) >= 0 ? c.tags.category : item.tag) : item.category);
     }
     if (c.recent) c.recent.unshift({ id: item.id, kind: item.kind, category: item.category, amount: item.amount, note: item.note, account: item.account || '', tag: item.tag || '', sending: true });
-    S.lastId = item.id; S.back = null; S.amount = ''; $('note').value = ''; padOpen(false, true); entryClear();
-    var label = item.kind === 'income' ? (incomeOf(item.category) || { label: 'Income' }).label : item.category + (item.tag ? ' · ' + item.tag : '');
-    qSet(qGet().concat([item])); render();
-    toast('Saved ฿' + fmt2(item.amount) + ' · ' + label);
-    flush();
-  }
-  function undo() {
-    hideToast();
-    // Undo after a change or a delete puts the entry back as it was, with its account and what it was marked with.
-    if (S.back) { var b = S.back; S.back = null; act(b.run(), 'err').then(function (st) { keptOf(st); apply(st); toast(b.done, true); }, function () {}); return; }
-    var id = S.lastId; if (!id) return;
-    if (S.flushing) { toast('Still sending. Wait a moment, then tap Undo again.'); return; }
-    if (qGet().some(function (x) { return x.id === id; })) { qSet(qGet().filter(function (x) { return x.id !== id; })); S.lastId = null; load(S.date); toast('Undone', true); return; }
-    act(call('undoEntry', { id: id, held: S.had }), 'err').then(function (state) { keptOf(state); S.lastId = null; S.cfg = state; S.date = state.date; render(); toast('Undone', true); }, function () {});
   }
 
   /* ---------- a balance that was typed, and what comes after it ---------- */
   // Whatever is put down, changed or taken out moves the balance by its amount, at once, and nobody is asked. Only when that is to the satang what the bar over the accounts tells as
-  // not recorded, it was that: the balance stays as it was typed and the bar goes. The sheet knows it (held: 'auto', missing_) and says which balances stayed, for the message and
-  // for Undo, which then is exact.
+  // not recorded, it was that: the balance stays as it was typed and the bar goes. The sheet knows it (held: 'auto', missing_) and says which balances stayed, for the message.
   function keptOf(st) { var l = st && st.held || []; if (st) delete st.held; return l; }
   function balIn(st, name) { var a = ((st && st.accounts || {}).list || []).filter(function (x) { return x.name === name; })[0]; return a ? a.balance : null; }
   function keptSay(st, l) { var n = l.map(function (h) { return h.split('|')[0]; }).filter(function (x) { return balIn(st, x) !== null; }); return n.length ? '. That is what was not recorded, so ' + n.map(function (x) { return x + ' stays ' + b2(balIn(st, x)); }).join(', ') : ''; }
@@ -2376,9 +2484,9 @@ var BOOT = null;
   $('friMore').addEventListener('click', function () { FRI.list.push({ id: '', name: '', amount: 0, typed: false, paid: false }); friPaint(); });
   $('friLess').addEventListener('click', function () { for (var i = FRI.list.length - 1; i >= 0; i--) if (!FRI.list[i].paid) { FRI.list.splice(i, 1); break; } friPaint(); });
   function friSend(list) {
-    var e = FRI.e, before = e.friends || [], day = S.date, send = function (l) { return call('setFriends', { entry: e.id, friends: l, stateDate: S.date }); };
-    act(send(list), 'friErr').then(function (st) {
-      friClose(); apply(st); S.lastId = null; S.back = { done: 'Changed back', run: function () { return send(before); } };
+    var e = FRI.e, day = S.date;
+    act(call('setFriends', { entry: e.id, friends: list, stateDate: S.date }), 'friErr').then(function (st) {
+      friClose(); apply(st);
       var wait = list.filter(function (x) { return !x.paid; }).length; toast(!list.length ? 'All of it is mine again' : wait ? 'Waiting for ' + wait + (wait === 1 ? ' friend' : ' friends') : 'All paid back');
       if (day === S.date) OPEN.on[e.category] = true;
     }, function () {});
@@ -2408,8 +2516,8 @@ var BOOT = null;
       l.forEach(function (x) {
         var row = el('div', 'row'), chk = el('button', 'check'), g = el('div', 'grow'), who = /^\d+$/.test(x.name) ? 'Friend ' + x.name : x.name; chk.type = 'button'; chk.setAttribute('aria-label', who + ' has paid back ' + fmt2(x.amount) + ' baht');
         chk.addEventListener('click', function () {
-          if (S.busy) return; chk.className = 'check on'; chk.appendChild(icon('check')); var send = function (paid) { return call('friendPaid', { id: x.id, paid: paid, stateDate: S.date }); };
-          act(send(true), 'infoErr').then(function (st) { apply(st); S.lastId = null; S.back = { done: 'Waiting again', run: function () { return send(false); } }; toast(who + ' paid back ' + b2(x.amount)); if (st.friends.owed > 0.004) oweOpenAll(); else infoClose(); }, function () { chk.className = 'check'; chk.innerHTML = ''; });
+          if (S.busy) return; chk.className = 'check on'; chk.appendChild(icon('check'));
+          act(call('friendPaid', { id: x.id, paid: true, stateDate: S.date }), 'infoErr').then(function (st) { apply(st); toast(who + ' paid back ' + b2(x.amount)); if (st.friends.owed > 0.004) oweOpenAll(); else infoClose(); }, function () { chk.className = 'check'; chk.innerHTML = ''; });
         });
         g.appendChild(el('div', 't', who)); row.appendChild(chk); row.appendChild(g); row.appendChild(el('div', 'r', b2(x.amount))); box.appendChild(row);
       });
@@ -2512,12 +2620,12 @@ var BOOT = null;
     $('lockFace').style.visibility = step === 'ask' && k.face ? '' : 'hidden';
     var L = $('lockL'), left = { ask: 'Forgot passcode?', 'new': LOCK.menu ? '' : 'Not now', again: 'Back' }[step] || ''; L.textContent = left; L.style.visibility = left ? '' : 'hidden'; lockSide();
     if (step === 'ask' && lockWait()) lockHold();
-    if (step === 'face') { act('', 'Use ' + FACE, function () { $('lockSay').className = 'lksay'; faceMake().then(function (id) { var o = lockGet(); o.face = id; lockSet(o); toast(FACE + ' is on', true); lockOpen(); }, function () { lockStep('face', FACE + ' was not set. Try again, or go on with the passcode only.'); }); }); act(' g', 'Not now', lockOpen); }
+    if (step === 'face') { act('', 'Use ' + FACE, function () { $('lockSay').className = 'lksay'; faceMake().then(function (id) { var o = lockGet(); o.face = id; lockSet(o); toast(FACE + ' is on'); lockOpen(); }, function () { lockStep('face', FACE + ' was not set. Try again, or go on with the passcode only.'); }); }); act(' g', 'Not now', lockOpen); }
     if (step === 'forgot') { act('', 'Disconnect this phone', function () { lockShut(); $('unpair').click(); }); act(' g', 'Back', function () { lockStep('ask'); }); }
     if (step === 'menu') {
       act('', 'Change passcode', function () { LOCK.menu = true; lockStep('new'); });
-      if (k.face) act(' g', 'Stop using ' + FACE, function () { var o = lockGet(); delete o.face; lockSet(o); lockShut(); toast('Only the passcode from now on', true); }); else act(' g', 'Use ' + FACE, function () { lockStep('face'); });
-      act(' g', 'Turn passcode off', function () { lockSet({ off: true }); lockShut(); toast('The passcode is off', true); }); act(' g', 'Close', lockShut);
+      if (k.face) act(' g', 'Stop using ' + FACE, function () { var o = lockGet(); delete o.face; lockSet(o); lockShut(); toast('Only the passcode from now on'); }); else act(' g', 'Use ' + FACE, function () { lockStep('face'); });
+      act(' g', 'Turn passcode off', function () { lockSet({ off: true }); lockShut(); toast('The passcode is off'); }); act(' g', 'Close', lockShut);
     }
   }
   function padlock() {
@@ -2550,7 +2658,7 @@ var BOOT = null;
         if (code !== LOCK.first) { LOCK.first = ''; lockStep('new', 'Passcodes did not match. Try again.'); return; }
         var salt = b64(rnd(16)), was = lockGet() || {}; LOCK.busy = true;
         lockHash(code, salt).then(function (h) {
-          LOCK.busy = false; LOCK.first = ''; var o = { salt: salt, hash: h, n: LEN }; if (was.face) o.face = was.face; lockSet(o); if (LOCK.up) toast('The passcode is set', true); if (LOCK.menu) { lockShut(); LOCK.open = true; lockPaint(); toast('The passcode is set', true); if (o.face) return; }
+          LOCK.busy = false; LOCK.first = ''; var o = { salt: salt, hash: h, n: LEN }; if (was.face) o.face = was.face; lockSet(o); if (LOCK.up) toast('The passcode is set'); if (LOCK.menu) { lockShut(); LOCK.open = true; lockPaint(); toast('The passcode is set'); if (o.face) return; }
           faceCan().then(function (can) { if (can && !o.face) { lockShow(); lockStep('face'); } else lockOpen(); });
         }, function () { LOCK.busy = false; lockStep('new', 'That did not work. Try once more.'); });
         return;
@@ -2574,7 +2682,7 @@ var BOOT = null;
     if (k && k.hash && !LOCK.open) lockAsk(menu); else menu();
   });
   // What stays free while it is locked. Everything else asks, so that nothing added later slips through.
-  var FREE = '#lockScrim,#calScrim,#payScrim,.toast,.tabs,.seg,#editBar,#amountBox,#cats,#tags,#paidHint,#noteRow,#often,#prevDay,#nextDay,#dateBtn,#queue,#pair,#lockLink,#unpair,#view-find input,#view-find .chip,#qX,.slipbar.quiet,#slipFile';
+  var FREE = '#lockScrim,#calScrim,#payScrim,.toast,.hist,.tabs,.seg,#editBar,#amountBox,#cats,#tags,#paidHint,#noteRow,#often,#prevDay,#nextDay,#dateBtn,#queue,#pair,#lockLink,#unpair,#view-find input,#view-find .chip,#qX,.slipbar.quiet,#slipFile';
   function usable(t) { return t.closest('button,a,input,select,textarea,summary,label,[role=button],.tap,.stat'); }
   function blurred(t) { for (var i = 0; t && t.nodeType === 1 && i < 3; i++, t = t.parentNode) if (getComputedStyle(t).filter.indexOf('blur') >= 0) return true; return false; }
   function gate(ev) {
@@ -2598,7 +2706,7 @@ var BOOT = null;
     (c.statements || []).forEach(function (x) { if (x.ask) l.push({ stmt: x }); });
     return l;
   }
-  function cashDone(st, said) { apply(st); if (said) toast(said, true); if (!(st.slips || []).length && !cashWait().length) slipClose(); }
+  function cashDone(st, said) { apply(st); if (said) toast(said); if (!(st.slips || []).length && !cashWait().length) slipClose(); }
   function cashRow(r) {
     var c = S.cfg, a = c.accounts, main = a && a.incomeTo, row = el('div', 'row wraps'), g = el('div', 'grow'), picks = el('div', 'picks'), more = el('div', 'picks'), sale = el('div', 'picks');
     var btn = function (box, label, cls, go) { var k = el('button', 'btn' + cls, label); k.type = 'button'; k.addEventListener('click', go); box.appendChild(k); };
@@ -2619,7 +2727,7 @@ var BOOT = null;
       if (r.kind === 'div') {
         head('Dividend', 'Dime\'s statement of ' + day + ', $' + fmt2(r.gross) + ' before tax');
         var got = el('input', 'mini'); got.inputMode = 'decimal'; got.placeholder = 'USD'; got.setAttribute('aria-label', 'USD received'); got.value = r.usd ? fmt2(r.usd) : ''; sale.appendChild(got);
-        btn(sale, 'Add', ' fill', function () { var v = Number(String(got.value).replace(/,/g, '')); if (!(v > 0)) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first', true); return; } send('addCashflow', { id: uid(), type: 'Dividend (USD)', date: r.date, usd: v, note: 'Dime\'s statement', stateDate: S.date }, 'Dividend $' + fmt2(v)); });
+        btn(sale, 'Add', ' fill', function () { var v = Number(String(got.value).replace(/,/g, '')); if (!(v > 0)) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first'); return; } send('addCashflow', { id: uid(), type: 'Dividend (USD)', date: r.date, usd: v, note: 'Dime\'s statement', stateDate: S.date }, 'Dividend $' + fmt2(v)); });
         row.appendChild(sale); return row;
       }
       head('THB to USD', 'Slip missing. ' + (r.kind === 'end' ? '$' + fmt2(r.usd) + ' more on Dime\'s statement of ' + day : 'At least $' + fmt2(r.usd) + (r.kind === 'sold' ? ' sold on ' : ' spent on ') + day));
@@ -2631,7 +2739,7 @@ var BOOT = null;
     var inp = el('input', 'mini'); inp.inputMode = 'decimal'; inp.placeholder = 'USD'; inp.setAttribute('aria-label', 'USD amount'); sale.appendChild(inp);
     btn(sale, 'Set', ' fill', function () {
       var v = Number(String(inp.value).replace(/,/g, ''));
-      if (inp.value === '' || isNaN(v) || v < 0) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first', true); return; }
+      if (inp.value === '' || isNaN(v) || v < 0) { if (inside()) $('slipErr').textContent = 'Enter the USD amount first'; else toast('Enter the USD amount first'); return; }
       send('setCashflowUsd', { row: r.row, usd: v, date: S.date });
     });
     if (!maybe) { head(r.type === 'Opening USD cash' ? 'Opening USD cash' : 'USD to THB', thDate(r.date, true) + (r.type === 'Opening USD cash' ? '' : ' · slip missing'), r.thb ? b2(r.thb) : ''); row.appendChild(sale); if (r.type !== 'Opening USD cash') itself(); return row; }
@@ -2731,7 +2839,7 @@ var BOOT = null;
     }
     // the oldest first: what was paid before what pays it back
     all = list.filter(function (x) { return x.ready && !x.same && x.day; }).reverse();
-    if (all.length > 1) slipBtn('Add ' + all.length, 'fill', function () { all.reduce(function (go, x) { return go.then(function () { return slipSend(x, slipPick(x), true); }); }, Promise.resolve()).then(function () { toast('Added ' + all.length + ' slips', true); }, function () {}); });
+    if (all.length > 1) slipBtn('Add ' + all.length, 'fill', function () { asOne(function () { return all.reduce(function (go, x) { return go.then(function () { return slipSend(x, slipPick(x), true); }); }, Promise.resolve()); }, all.length + ' slips added').then(function () { toast('Added ' + all.length + ' slips'); }, function () {}); });
     if (MODE !== 'pwa') { slipBtn('Paste a slip', '', slipPaste); slipBtn('Close', '', slipClose); return; }
     slipBtn('Choose photos', all.length > 1 ? '' : 'fill', function () { slipFiles(); }).disabled = !!READING; slipBtn('Close', '', slipClose);
     var other = el('div', 'others'); [['Paste text', slipPaste], ['Shortcut link', function () { slipKey(); }]].forEach(function (k) { var b = el('button', 'link', k[0]); b.type = 'button'; b.addEventListener('click', k[1]); other.appendChild(b); });
@@ -2746,7 +2854,7 @@ var BOOT = null;
     if (x.fee) fact('Fee', b2(x.fee));
     fact(x.came ? 'Came in' : 'Paid', slipWhen(x).replace('Came in ', '')); if (x.day && x.day !== x.date && !x.before) fact('Booked on', thDate(x.day, true) + ' ' + x.day.slice(0, 4));
     fact('Memo', x.memo); fact('Check', x.check, /agree/.test(x.check || '') ? ' pos' : ' neg'); box.appendChild(facts);
-    var skip = function () { var id = x.id; act(call('slipSkip', { slip: id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); S.back = { done: 'Back in the list', run: function () { return call('slipBack', { slip: id, stateDate: S.date }); } }; toast('Skipped'); if (!(st.slips || []).length && !cashWait().length) slipClose(); }, function () {}); };
+    var skip = function () { var id = x.id; act(call('slipSkip', { slip: id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); toast('Skipped'); if (!(st.slips || []).length && !cashWait().length) slipClose(); }, function () {}); };
     var leave = function () { SLIP = null; $('slipErr').textContent = ''; slipList(); };
     if (x.type === 'unread' || !x.day) {
       var again = x.type === 'unread' && MODE === 'pwa';   // the photo is read here in another way than by the Shortcut
@@ -2754,7 +2862,7 @@ var BOOT = null;
       if (again) slipBtn('Choose its photo', 'fill', function () { leave(); slipFiles(x.id); });
       slipBtn('Skip', again ? '' : 'fill', skip); slipBtn('Back', '', leave); return;
     }
-    if (x.typed) { fact('From', x.from); fact('To', x.to); box.appendChild(el('div', 'hint', x.left ? 'Left as it is in the banks. The balances here follow them.' : 'Marked as paid back in the app.')); slipBtn('Take back', '', function () { act(call('slipBack', { slip: x.id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); toast('Taken back', true); }, function () {}); }); slipBtn('Back', '', leave); return; }
+    if (x.typed) { fact('From', x.from); fact('To', x.to); box.appendChild(el('div', 'hint', x.left ? 'Left as it is in the banks. The balances here follow them.' : 'Marked as paid back in the app.')); slipBtn('Take back', '', function () { act(call('slipBack', { slip: x.id, stateDate: S.date }), 'slipErr').then(function (st) { SLIP = null; apply(st); toast('Taken back'); }, function () {}); }); slipBtn('Back', '', leave); return; }
     if (x.same) {
       box.appendChild(el('div', 'hint', x.same.text + '.')); slipBtn('Same one', 'fill', function () { slipSend(x, { as: 'same', same: x.same }); });
       slipBtn('Add anyway', '', function () { delete x.same; slipPaint(); }); slipBtn('Back', '', leave); return;
@@ -2813,8 +2921,7 @@ var BOOT = null;
     var id = uid(), send = { slip: x.id, id: id, as: p.as, stateDate: S.date }, ownBefore = p.as === 'transfer' ? ownBack(p.from, p.to, x.amount) : 0;
     ['category', 'tag', 'bill', 'from', 'to', 'same', 'note', 'count', 'amount', 'usd', 'instead'].forEach(function (k) { if (p[k]) send[k] = p[k]; }); if (p.held !== undefined) send.held = p.held;
     return act(call('slipAdd', send), 'slipErr').then(function (st) {
-      var kept = keptOf(st); SLIP = null; apply(st); if (quiet) return;
-      S.lastId = null; S.back = { done: 'Undone', run: function () { return call('slipBack', { slip: x.id, undo: true, held: kept, stateDate: S.date }); } };
+      keptOf(st); SLIP = null; apply(st); if (quiet) return;
       var whole = p.amount ? Number(p.amount) : x.amount, part = p.as !== 'transfer' ? whole : p.count ? whole : ownRule(p.from, p.to) === 'aside' ? 0 : whole - ownBefore;
       toast(p.as === 'same' ? 'Filed' : part > 0.005 ? 'Added ' + b2(part) : 'Not counted'); if (!(st.slips || []).length && !cashWait().length) slipClose();
     });
@@ -2824,7 +2931,7 @@ var BOOT = null;
     var read = navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('Pasting is not available here'));
     read.then(function (t) {
       if (!t || !t.trim()) { $('slipErr').textContent = 'Nothing copied. Hold on the slip in Photos, then Copy All'; return; }
-      return act(call('readSlip', { text: t, stateDate: S.date }), 'slipErr').then(function (st) { var got = st.slipRead || {}; delete st.slipRead; apply(st); $('slipErr').textContent = got.found && got.fresh ? '' : got.found ? 'Read before' : 'That text is not a slip'; if (got.added) toast(got.line.replace(/\. Added$/, ' added'), true); }, function () {});
+      return act(call('readSlip', { text: t, stateDate: S.date }), 'slipErr').then(function (st) { var got = st.slipRead || {}; delete st.slipRead; apply(st); $('slipErr').textContent = got.found && got.fresh ? '' : got.found ? 'Read before' : 'That text is not a slip'; if (got.added) toast(got.line.replace(/\. Added$/, ' added')); }, function () {});
     }, function () { $('slipErr').textContent = 'Allow Paste, then try again'; });
   }
   /* ---------- slips from the photo library ---------- */
@@ -2915,7 +3022,7 @@ var BOOT = null;
       say(''); if (late) { S.at = 0; if (free()) load(S.date); }
       var done = [s(got.added, 'added'), s(got.matched, 'matches a transfer', 'match your transfers'), s(got.fresh, 'to confirm'), s(got.own, 'between your accounts'), s(got.again, 'read before'), s(got.bad, 'not readable'), s(got.none, 'is not a slip', 'are not slips')].filter(function (t) { return t; }).join(', ');
       if (fail && $('slipScrim').className === 'scrim on') $('slipErr').textContent = fail;
-      if (done || fail) toast(done || fail, true);
+      if (done || fail) toast(done || fail);
     });
   }
   var SLIPFOR = '';   // the line that could not be read, while its own photo is picked
@@ -2941,7 +3048,7 @@ var BOOT = null;
       var box = $('slipBody'); box.innerHTML = ''; $('slipActs').innerHTML = '';
       box.appendChild(el('div', 'hint', 'Copy it now and paste it in the Shortcut. It is not shown again.'));
       var out = el('textarea', 'field'); out.readOnly = true; out.value = url; out.style.marginTop = '10px'; out.setAttribute('aria-label', 'Shortcut link'); box.appendChild(out);
-      slipBtn('Copy', 'fill', function () { var ok = function () { toast('Copied', true); }, by = function () { out.focus(); out.select(); try { out.setSelectionRange(0, url.length); document.execCommand('copy'); ok(); } catch (e) { toast('Select the link and copy it', true); } }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, by); else by(); });
+      slipBtn('Copy', 'fill', function () { var ok = function () { toast('Copied'); }, by = function () { out.focus(); out.select(); try { out.setSelectionRange(0, url.length); document.execCommand('copy'); ok(); } catch (e) { toast('Select the link and copy it'); } }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, by); else by(); });
       slipBtn('Done', '', function () { slipList(); });
     }, function () {});
   }
@@ -3006,12 +3113,11 @@ var BOOT = null;
       chk.setAttribute('aria-label', (b.paid ? 'Mark unpaid: ' : 'Mark paid: ') + b.name);
       chk.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
       chk.addEventListener('click', function (ev) {
-        ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid, held: 'auto' }, back = { date: S.date, row: b.row, name: b.name, paid: b.paid }, a = acctOf(b.bank || billFrom(b.name));
-        if (b.auto && !b.paid) { send.amount = b.amount; back.amount = ''; }   // the bill of a pay-later line is paid at the amount shown
-        if (b.paid && b.on) back.on = b.on;
+        ev.stopPropagation(); var send = { row: b.row, name: b.name, paid: !b.paid, held: 'auto' }, a = acctOf(b.bank || billFrom(b.name));
+        if (b.auto && !b.paid) send.amount = b.amount;   // the bill of a pay-later line is paid at the amount shown
         billSend(o, 'setBill', send).then(function (st) {   // what it took, and what is left there
-          var kept = keptOf(st), is = a ? balIn(st, a.name) : null; S.lastId = null; S.back = { done: 'Undone', run: function () { return call('setBill', Object.assign({ held: kept, stateDate: S.date }, back)); } };
-          toast(b.name + (b.paid ? ' not paid' : ' paid'), false, kept.length ? keptSay(st, kept) : is === null ? '' : '. ' + a.name + ' has ' + b2(is));
+          var kept = keptOf(st), is = a ? balIn(st, a.name) : null;
+          toast(b.name + (b.paid ? ' not paid' : ' paid'), kept.length ? keptSay(st, kept) : is === null ? '' : '. ' + a.name + ' has ' + b2(is));
         }, function () {});
       });
       row.appendChild(chk);
@@ -3079,10 +3185,7 @@ var BOOT = null;
         ks.addEventListener('change', function () { billSend(o, 'setBillKind', { row: b.row, name: b.name, kind: ks.value }).then(null, function () {}); }); set.appendChild(ks);
       }
       var gone = button('link', 'Remove', function () {
-        var day = S.date; billSend(o, 'removeBill', { row: b.row, name: b.name }).then(function () {
-          BOPEN = ''; S.lastId = null; toast('Removed ' + b.name + ' from ' + mon(o.month), o.ahead);
-          if (!o.ahead) S.back = { done: 'Put back', run: function () { return call(b.oneOff ? 'addBill' : 'restoreBills', b.oneOff ? { date: day, name: b.name, amount: b.amount, due: b.due || '', stateDate: S.date } : { date: day, stateDate: S.date }); } };
-        }, function () {});
+        billSend(o, 'removeBill', { row: b.row, name: b.name }).then(function () { BOPEN = ''; toast('Removed ' + b.name + ' from ' + mon(o.month)); }, function () {});
       }); gone.setAttribute('aria-label', 'Remove ' + b.name + ' from ' + mon(o.month)); set.appendChild(gone);
       box.appendChild(set);
     } else if (b.on !== undefined) {   // the day it was paid, to put right when it was ticked later
@@ -3413,7 +3516,7 @@ var BOOT = null;
   $('infoDel').addEventListener('click', function () {
     if (!INFO_DEL) return;
     var say = INFO_SAY;
-    act(INFO_DEL(), 'infoErr').then(function (st) { var kept = keptOf(st); infoClose(); apply(st); toast(say || 'Deleted', !say, keptSay(st, kept)); }, function () {});
+    act(INFO_DEL(), 'infoErr').then(function (st) { var kept = keptOf(st); infoClose(); apply(st); toast(say || 'Deleted', keptSay(st, kept)); }, function () {});
   });
   $('infoAlso').addEventListener('click', function () { if (!INFO_ALSO) return; act(INFO_ALSO[1](), 'infoErr').then(function (st) { infoClose(); apply(st); toast('Done'); }, function () {}); });
   /* ---------- pictures before the names of accounts ---------- */
@@ -3467,8 +3570,10 @@ var BOOT = null;
     var x = BK, v = numIn('bkBal'), no = $('bkNo').value.replace(/\D/g, ''), other = no !== (x.number || ''), bal = $('bkBalBox').style.display !== 'none' && ($('bkBal').value !== fmt2(x.balance) || !other);   // saved as it stands, the balance is right
     if (bal && (v === '' || !(v >= 0 && v <= 1000000000))) { $('bkErr').textContent = 'The amount is not valid'; return; }
     if (other && no && no.length !== 4) { $('bkErr').textContent = 'Type the last 4 digits'; return; }
-    (other ? act(call('setAccountNumber', { account: x.name, number: no, stateDate: S.date }), 'bkErr').then(function (st) { x.number = no; apply(st); }) : Promise.resolve())
-      .then(function () { return bal ? act(call('setBalance', { account: x.name, balance: v, id: uid(), stateDate: S.date }), 'bkErr').then(function (st) { apply(st); if (gapOf(x.name)) toast(gapOf(x.name), true); }) : null; }).then(bkClose, function () {});
+    asOne(function () {
+      return (other ? act(call('setAccountNumber', { account: x.name, number: no, stateDate: S.date }), 'bkErr').then(function (st) { x.number = no; apply(st); }) : Promise.resolve())
+        .then(function () { return bal ? act(call('setBalance', { account: x.name, balance: v, id: uid(), stateDate: S.date }), 'bkErr').then(function (st) { apply(st); if (gapOf(x.name)) toast(gapOf(x.name)); }) : null; });
+    }, other && bal ? 'Number and balance of ' + x.name : '').then(bkClose, function () {});
   }
   $('bkSave').addEventListener('click', bkDone);
   $('bkCancel').addEventListener('click', bkClose);
@@ -3499,11 +3604,11 @@ var BOOT = null;
       if (Math.abs(v - x.balance) > 0.004 && (n !== using || /\.\d\d$/.test(BANKS.typed[n]))) l.push({ account: n, balance: v });
     });
     if (bad || !l.length) return;
-    var was = l.map(function (q) { return { account: q.account, balance: acctOf(q.account).balance }; }), head = inOf(acctOf(l[0].account)) || l[0].account;
-    var id = uid(); BANKS.sent = l; if ($('bankErr')) $('bankErr').textContent = '';
-    act(call('setBalance', { balances: l, id: id, stateDate: S.date }), 'bankErr').then(function (st) {
+    var head = inOf(acctOf(l[0].account)) || l[0].account;
+    BANKS.sent = l; if ($('bankErr')) $('bankErr').textContent = '';
+    act(call('setBalance', { balances: l, id: uid(), stateDate: S.date }), 'bankErr').then(function (st) {
       BANKS.sent = null; l.forEach(function (q) { if (bankNum(BANKS.typed[q.account]) === q.balance) delete BANKS.typed[q.account]; }); apply(st);
-      if (!bankTyping()) { S.lastId = null; S.back = { done: 'Changed back', run: function () { return call('setBalance', { balances: was, back: id, stateDate: S.date }); } }; toast(gapOf(l[0].account) || (l.length > 1 ? 'Balances saved' : 'Balance of ' + l[0].account + ' saved')); }
+      if (!bankTyping()) toast(gapOf(l[0].account) || (l.length > 1 ? 'Balances saved' : 'Balance of ' + l[0].account + ' saved'));
       bankSend();
     }, function (e) {
       BANKS.sent = null; if ($('bankErr')) { bankAgain(); return; }   // it had closed already: open again, with what was typed still in it
@@ -3637,8 +3742,7 @@ var BOOT = null;
       ev.stopPropagation(); if (S.busy) return;
       var id = uid(); b.disabled = true;
       act(slip ? call('slipAdd', { slip: slip.id, id: id, as: 'transfer', from: from, to: x.name, instead: slip.instead ? slip.instead.id : '', stateDate: S.date }) : call('topUp', { id: id, account: x.name, count: q.count, settle: q.settle, date: c.accounts.asOf, stateDate: S.date })).then(function (st) {
-        var full = st.filled, kept = keptOf(st); delete st.filled; apply(st); if (full) { toast(x.name + ' was filled already', true); return; }
-        S.lastId = null; S.back = { done: 'Taken out', run: function () { return slip ? call('slipBack', { slip: slip.id, undo: true, held: kept, stateDate: S.date }) : call('topUp', { id: id, undo: true, stateDate: S.date }); } };
+        var full = st.filled; keptOf(st); delete st.filled; apply(st); if (full) { toast(x.name + ' was filled already'); return; }
         toast((moves ? 'Transferred ' : 'Settled ') + b2(amt) + (moves ? ' from ' : ' with ') + from);
       }, function () { b.disabled = false; });
     });
@@ -3653,7 +3757,7 @@ var BOOT = null;
     });
     var settle = function (leave) {
       var send = { id: id, from: o.from, to: o.to, amount: o.amount, stateDate: S.date }; if (leave) send.leave = true;
-      return call('slipPaidBack', send).then(function (st) { S.lastId = null; S.back = { done: 'Taken back', run: function () { return call('slipBack', { slip: id, stateDate: S.date }); } }; return st; });
+      return call('slipPaidBack', send);
     };
     infoOpen(o.from + ' owes ' + o.to, [['Transfer in the bank app', o.from + ' → ' + o.to], ['Amount', b2(o.amount), ' strong']], function () { return settle(false); }, '', box, 'Paid back', ['Leave it', function () { return settle(true); }]);
     $('infoBody').appendChild(el('div', 'hint', 'Leave it: the banks stay as they are and the balances here follow them.'));
@@ -3679,7 +3783,7 @@ var BOOT = null;
     gapClose(); acts.innerHTML = ''; put($('hasSay'), typedSay(a, y) + '. It has ' + y.t + ' already.');
     HAS = function (stays) {
       if (stays) return;
-      act(call('gapMove', send)).then(function (st) { apply(st); S.lastId = null; S.back = { done: 'Changed back', run: function () { return call('gapMove', Object.assign({ back: { t: y.t, x: -y.x } }, send)); } }; toast(ends[0]); }, function () {});
+      act(call('gapMove', send)).then(function (st) { apply(st); toast(ends[0]); }, function () {});
     };
     ends.forEach(function (t, i) { var b = el('button', 'btn'); b.type = 'button'; put(b, t); b.addEventListener('click', function () { var f = HAS; hasClose(); if (f) f(i === 1); }); acts.appendChild(b); });
     $('hasScrim').className = 'scrim on';
@@ -3738,32 +3842,30 @@ var BOOT = null;
   }
   $('gapAdd').addEventListener('click', function () {
     var q = GAP, v = q && gapNum(); if (!v) return; $('gapErr').textContent = '';
-    var g = q.g, c = S.cfg, id = uid(), day = g.day > c.today ? c.today : g.day, held = [g.account + '|gap'], note = q.note.trim(), send, back, what, first, last;   // the day it was typed for: it happened before
+    var g = q.g, c = S.cfg, id = uid(), day = g.day > c.today ? c.today : g.day, held = [g.account + '|gap'], note = q.note.trim(), send, what, first;   // the day it was typed for: it happened before
     if (q.as === 'transfer') {
       var o = acctOf(q.other), both = gapBoth(), to = r2(o.balance + (g.x < 0 ? v : -v));
       if (!both && o.refill && to < 0) { $('gapErr').textContent = o.name + ' has only ' + b2(o.balance) + ' here'; return; }   // one that another account fills is never below nothing
       if (!both && gapWallet(o)) {   // what it holds with this is typed for it first, and then this is the reason
-        var tid = uid(); first = { account: o.name, balance: to, id: tid, stateDate: S.date }; last = { account: o.name, balance: o.balance, back: tid, stateDate: S.date };
+        first = { account: o.name, balance: to, id: uid(), stateDate: S.date };
       }
       if (both || first) held.push(q.other + '|gap'); what = g.x < 0 ? g.account + ' → ' + q.other : q.other + ' → ' + g.account;
-      send = ['addTransfer', { id: id, date: day, from: g.x < 0 ? g.account : q.other, to: g.x < 0 ? q.other : g.account, amount: v, note: note }]; back = ['removeTransfer', { id: id }];
+      send = ['addTransfer', { id: id, date: day, from: g.x < 0 ? g.account : q.other, to: g.x < 0 ? q.other : g.account, amount: v, note: note }];
     } else if (q.as === 'bill') {
       var b = gapBills(g).filter(function (y) { return y.name === q.bill; })[0]; if (!b) return; what = b.name;
-      send = ['setBill', { date: S.date, row: b.row, name: b.name, paid: true, on: day }]; back = ['setBill', { date: S.date, row: b.row, name: b.name, paid: false }];
-      if (b.auto || Math.abs(v - b.amount) > 0.004) { send[1].amount = v; back[1].amount = b.auto ? '' : b.amount; }
+      send = ['setBill', { date: S.date, row: b.row, name: b.name, paid: true, on: day }]; if (b.auto || Math.abs(v - b.amount) > 0.004) send[1].amount = v;
     } else {
       var usual = q.as === 'income' ? c.accounts.incomeTo : paysFor(q.category); what = q.as === 'income' ? incomeOf(q.category).label : q.category + (q.tag ? ' · ' + q.tag : '');
-      send = ['addEntry', { id: id, kind: q.as, date: day, category: q.category, amount: v, note: note }]; if (usual !== g.account) send[1].account = g.account; if (q.tag) send[1].tag = q.tag; back = ['undoEntry', { id: id }];
+      send = ['addEntry', { id: id, kind: q.as, date: day, category: q.category, amount: v, note: note }]; if (usual !== g.account) send[1].account = g.account; if (q.tag) send[1].tag = q.tag;
     }
-    var run = function (x) { return call(x[0], Object.assign({ held: held, stateDate: S.date }, x[1])); };
-    act((first ? call('setBalance', first) : Promise.resolve()).then(function () { return run(send); }), 'gapErr').then(function (st) {
-      gapClose(); keptOf(st); apply(st); S.lastId = null; S.back = { done: 'Undone', run: function () { return run(back).then(function (s) { return last ? call('setBalance', last) : s; }); } }; toast('Added ' + b2(v) + ' · ' + what);
+    act(asOne(function () { return (first ? call('setBalance', first) : Promise.resolve()).then(function () { return call(send[0], Object.assign({ held: held, stateDate: S.date }, send[1])); }); }), 'gapErr').then(function (st) {
+      gapClose(); keptOf(st); apply(st); toast('Added ' + b2(v) + ' · ' + what);
     }, function () {});
   });
   $('gapLeave').addEventListener('click', function () {
     var q = GAP; if (!q) return; $('gapErr').textContent = '';
     act(call('leaveGap', { accounts: [q.g.account].concat(q.p ? [q.p.account] : []), stateDate: S.date }), 'gapErr').then(function (st) {
-      var ids = st.gapLeft || []; delete st.gapLeft; gapClose(); apply(st); S.lastId = null; S.back = { done: 'Back in the list', run: function () { return call('leaveGap', { back: ids, stateDate: S.date }); } }; toast('Left as it is');
+      delete st.gapLeft; gapClose(); apply(st); toast('Left as it is');
     }, function () {});
   });
   $('gapClose').addEventListener('click', gapClose); $('gapScrim').addEventListener('click', function (ev) { if (ev.target === $('gapScrim')) gapClose(); });
@@ -3779,7 +3881,7 @@ var BOOT = null;
     var name = $('cardName').value.trim();
     $('cardErr').textContent = '';
     if (!name) { $('cardErr').textContent = 'Enter the card\u2019s name'; return; }
-    act(call('addCard', { name: name, stateDate: S.date }), 'cardErr').then(function (st) { cardClose(); apply(st); toast('Added ' + name, true); if (CARD_FOR && S.category === CARD_FOR) { S.payFrom = name; payOpen(CARD_FOR, 'what'); } }, function () {});
+    act(call('addCard', { name: name, stateDate: S.date }), 'cardErr').then(function (st) { cardClose(); apply(st); toast('Added ' + name); if (CARD_FOR && S.category === CARD_FOR) { S.payFrom = name; payOpen(CARD_FOR, 'what'); } }, function () {});
   });
   var LIM = null, LIM_PLAN = null;   // the line that is open, and a change of months on it that is not saved yet
   function limOpen(x) {
@@ -3806,7 +3908,7 @@ var BOOT = null;
       var keep = function () {
         var bad = planBad(now, q.total), send = q.entry ? { entry: q.entry } : { id: q.id, line: q.line, item: q.item, total: q.total, first: q.first }; if (bad) { $('limErr').textContent = bad; return null; }
         Object.assign(send, now || {}, { stateDate: S.date });
-        return act(call('setPlan', send), 'limErr').then(function (st) { apply(st); limPlans(x); toast(now ? planText(now, q.total) : 'On the next bill in full', true); });
+        return act(call('setPlan', send), 'limErr').then(function (st) { apply(st); limPlans(x); toast(now ? planText(now, q.total) : 'On the next bill in full'); });
       };
       more.appendChild(planPick(function () { return now; }, function (p) {
         now = p; $('limErr').textContent = ''; LIM_PLAN = JSON.stringify(now) === JSON.stringify(was) ? null : keep; go.style.display = LIM_PLAN ? '' : 'none'; go.textContent = 'Save ' + (now ? now.months + ' months' : '1 month');
@@ -3827,7 +3929,7 @@ var BOOT = null;
     var go = el('button', 'btn fill', 'Split'); go.type = 'button'; go.style.marginTop = '10px';
     go.addEventListener('click', function () {
       var bad = q.months < 2 && !planWith(q) ? 'Pick two months or more' : planBad(q, n(total)); $('limErr').textContent = bad; if (bad) return;
-      act(call('setPlan', Object.assign({ id: uid(), line: x.name, item: item.value.trim(), total: n(total), first: first.value, stateDate: S.date }, q)), 'limErr').then(function (st) { apply(st); limPlans(x); toast('Split over ' + q.months + ' months', true); }, function () {});
+      act(call('setPlan', Object.assign({ id: uid(), line: x.name, item: item.value.trim(), total: n(total), first: first.value, stateDate: S.date }, q)), 'limErr').then(function (st) { apply(st); limPlans(x); toast('Split over ' + q.months + ' months'); }, function () {});
     });
     d.appendChild(go); box.appendChild(d);
   }
@@ -3837,7 +3939,7 @@ var BOOT = null;
     var x = LIM;
     $('limErr').textContent = '';
     if (!x) return;
-    act(call('removeCard', { account: x.name, stateDate: S.date }), 'limErr').then(function (st) { limClose(); apply(st); toast('Deleted ' + x.name, true); }, function () {});
+    act(call('removeCard', { account: x.name, stateDate: S.date }), 'limErr').then(function (st) { limClose(); apply(st); toast('Deleted ' + x.name); }, function () {});
   });
   $('limScrim').addEventListener('click', function (ev) { if (ev.target === $('limScrim')) limClose(); });
   // Save keeps the months changed on this page too, and then the limit when that is another one.
@@ -3854,7 +3956,7 @@ var BOOT = null;
     var send = { account: x.name, amount: raw === '' ? '' : v, stateDate: S.date };
     if (x.type === 'Card') { send.name = $('limName').value.trim(); if (!send.name) { $('limErr').textContent = 'Enter the card\u2019s name'; return; } }
     act(call('setCreditLimit', send), 'limErr')
-      .then(function (st) { limClose(); apply(st); toast('Saved', true); }, function () {});
+      .then(function (st) { limClose(); apply(st); toast('Saved'); }, function () {});
   }
   var TR_SUG = '';   // the amount that was filled in when the page opened, as long as it belongs to the two accounts shown
   function trOpen(from, to, amt) {
@@ -3910,7 +4012,7 @@ var BOOT = null;
     $('trErr').textContent = '';
     // Left as it was filled in, it stands for what will be moved: a slip of another amount takes its place, as with the button on the account.
     var send = { id: (TR_SUG && $('trAmt').value === TR_SUG ? 'tap-' : '') + uid(), date: $('trDate').value, from: f, to: t, amount: amt, usd: u, note: $('trNote').value, stateDate: S.date, held: 'auto' };
-    act(call('addTransfer', send), 'trErr').then(function (st) { var kept = keptOf(st); trClose(); apply(st); toast((fx ? 'Converted ' : 'Transferred ') + b2(amt), true, keptSay(st, kept)); }, function () {});
+    act(call('addTransfer', send), 'trErr').then(function (st) { var kept = keptOf(st); trClose(); apply(st); toast((fx ? 'Converted ' : 'Transferred ') + b2(amt), keptSay(st, kept)); }, function () {});
   });
   var SERIES = 4;   // stock colours in a fixed order; stocks past the fourth share one neutral, the two kinds of cash have their own
   var NS = 'http://www.w3.org/2000/svg';
@@ -4073,7 +4175,7 @@ var BOOT = null;
     t.appendChild(el('span', 'who', 'USD'));
     line('Cash', d(x.dime), d(x.here), x.cashOk === false);
     if (x.gross > 0.005 || x.got > 0.005) { line('Dividends before tax', d(x.gross), null, x.gross > 0.045 && !(x.got > 0)); line('Dividends received', null, d(x.got), x.got > x.gross + 0.011); }
-    var send = function (open) { return function () { return call('closeStatement', { end: x.end, open: open, stateDate: S.date }).then(function (st) { S.lastId = null; S.back = { done: 'Done', run: function () { return call('closeStatement', { end: x.end, open: !open, stateDate: S.date }); } }; return st; }); }; };
+    var send = function (open) { return function () { return call('closeStatement', { end: x.end, open: open, stateDate: S.date }); }; };
     var why = [x.shares.some(function (s) { return s.avg != null; }) ? 'Average cost without fees, as Dime prints it.' : '', x.note && x.note.length ? x.note.join('. ') + '.' : '', !x.ok && !x.closed ? 'Accept leaves it as it is and does not ask again.' : ''].filter(function (w) { return w; }).join(' ');
     infoOpen(stmtName(x), [], x.ok ? null : send(x.closed), why, t, x.closed ? ['Ask again', 'Asked again'] : ['Accept', 'Accepted']);
     $('infoBody').insertBefore(t, $('infoBody').firstChild);
@@ -4527,15 +4629,15 @@ var BOOT = null;
       if (!r.test && ok) {
         btn('Save to sheet', 'fill', function () {
           var payload = { name: r.file.name, kind: p.kind, trades: p.trades, statement: p.statement };
-          act(call('dimeSave', payload)).then(function (state) { drop(); apply(state); toast('Saved', true); }, function () {});
+          act(call('dimeSave', payload)).then(function (state) { drop(); apply(state); toast('Saved'); }, function () {});
         });
         if (p.kind === 'statement' && p.statement.monthEnd === (S.cfg.year - 1) + '-12-31') {
           btn('Use as opening balance', 'v', function () {
-            act(call('applyOpening', { statement: p.statement })).then(function () { return call('dimeSave', { name: r.file.name, kind: p.kind, statement: p.statement }); }).then(function (state) { drop(); apply(state); toast('Opening balance set', true); }, function () {});
+            act(call('applyOpening', { statement: p.statement })).then(function () { return call('dimeSave', { name: r.file.name, kind: p.kind, statement: p.statement }); }).then(function (state) { drop(); apply(state); toast('Opening balance set'); }, function () {});
           });
         }
       }
-      if (!ok) btn('Keep layout for checking', '', function () { act(call('dimeDebug', r.file.name, r.dump)).then(function () { toast('Kept in the Dime raw tab', true); }, function () {}); });
+      if (!ok) btn('Keep layout for checking', '', function () { act(call('dimeDebug', r.file.name, r.dump)).then(function () { toast('Kept in the Dime raw tab'); }, function () {}); });
       if (!r.test) btn('Skip this one', '', function () { act(call('dimeSkip', r.file.name)).then(function () { drop(); renderPort(); }, function () {}); });
       else btn('Close', '', function () { S.reviews = S.reviews.filter(function (x) { return x !== r; }); renderReviews(); });
       card.appendChild(acts); box.appendChild(card);
@@ -4614,7 +4716,7 @@ var BOOT = null;
 
   /* ---------- the bar at the bottom: it steps aside while the page is read downwards, and comes back on the way up ---------- */
   var BAR = { y: 0, still: 0 };
-  function barAway(on) { $('tabs').classList.toggle('away', on); }
+  function barAway(on) { ['tabs', 'hist'].forEach(function (k) { $(k).classList.toggle('away', on); }); }
   function glide(by) { still(900); window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   function still(ms) { BAR.still = Date.now() + (ms || 500); }   // a jump of the app's own is not a scroll
   function barScroll() {
@@ -4672,7 +4774,7 @@ var BOOT = null;
   window.addEventListener('touchstart', function () { FOLD.finger = true; }, { passive: true });
   ['touchend', 'touchcancel'].forEach(function (k) { window.addEventListener(k, function (ev) { FOLD.finger = ev.touches.length > 0; foldSoon(); }, { passive: true }); });
   function foldElse(ev) {   // a tap beside it. In a dialog only what was opened in that dialog
-    var t = ev.target, dlg = t && t.closest ? t.closest('.scrim,.toast') : null; if (!t || !t.closest) return;
+    var t = ev.target, dlg = t && t.closest ? t.closest('.scrim,.toast,.hist') : null; if (!t || !t.closest) return;
     var has = function (f) { return f.parts.some(function (n) { return n.contains(t); }); }, at = t.closest('[data-fold]'), own = at ? at.getAttribute('data-fold') : '', was = folds(), keys = was.map(function (f) { return f.key; });
     var l = was.filter(function (f) { return !has(f) && (!dlg || f.parts.some(function (n) { return dlg.contains(n); })); }).map(function (f) { return f.key; });
     setTimeout(function () {
@@ -4874,7 +4976,7 @@ var BOOT = null;
   }
   $('taxPlanSave').addEventListener('click', function () {
     var p = {}; TAX.DED.forEach(function (x) { if (x.plan) p[x.key] = TX.plan[x.key] || 0; });
-    taxSave({ plan: p }).then(function () { toast('Plan saved', true); }, function () {});
+    taxSave({ plan: p }).then(function () { toast('Plan saved'); }, function () {});
   });
 
   /* one amount: salary, tax withheld, what has been paid, or an exact plan figure */
@@ -4936,8 +5038,8 @@ var BOOT = null;
   function apply(state) {
     if (!state) return;
     if (S.editing && !(state.recent || []).some(function (e) { return e.id === S.editing.id; })) { S.editing = null; S.amount = ''; S.category = null; S.tag = null; $('note').value = ''; }
-    S.cfg = state; S.date = state.date; S.at = Date.now(); render(); paintAmount();
-    if (MODE === 'pwa') { try { localStorage.setItem('bs2027.state', JSON.stringify(state)); } catch (e) { /* storage not available */ } }
+    S.cfg = state; S.clean = JSON.stringify(state); S.date = state.date; S.at = Date.now(); render(); paintAmount();
+    if (MODE === 'pwa') { try { localStorage.setItem('bs2027.state', S.clean); } catch (e) { /* storage not available */ } }
   }
   function load(date) { return act(call('getState', date || null), 'err').then(apply, function () {}); }
   /* The sheet can be changed while the app is open, so the app looks again by itself: when it comes back to the front, when the
@@ -4973,9 +5075,9 @@ var BOOT = null;
     if (tab === 'port') flowLoad();
   }
   var tt;
-  function toast(msg, noUndo, more) {   // more: what it comes to. Its amounts are hidden with the others
-    $('toastMsg').textContent = msg; if (more) $('toastMsg').appendChild(put(el('span'), more)); $('toastUndo').style.display = noUndo ? 'none' : '';
-    $('toast').className = 'toast show'; clearTimeout(tt); tt = setTimeout(hideToast, noUndo && !more ? 3500 : 6000);
+  function toast(msg, more) {   // more: what it comes to. Its amounts are hidden with the others
+    $('toastMsg').textContent = msg; if (more) $('toastMsg').appendChild(put(el('span'), more));
+    $('toast').className = 'toast show'; clearTimeout(tt); tt = setTimeout(hideToast, more ? 6000 : 4000);
   }
   function hideToast() { $('toast').className = 'toast'; }
 
@@ -5063,7 +5165,7 @@ var BOOT = null;
   function planClose() { $('planScrim').className = 'scrim'; $('planAmt').blur(); }
   function planSend(amount) {
     $('planErr').textContent = '';
-    act(call('setDayPlan', { date: S.date, amount: amount }), 'planErr').then(function (st) { apply(st); planClose(); toast(amount === '' ? 'Plan removed' : 'Plan saved', true); }, function () {});
+    act(call('setDayPlan', { date: S.date, amount: amount }), 'planErr').then(function (st) { apply(st); planClose(); toast(amount === '' ? 'Plan removed' : 'Plan saved'); }, function () {});
   }
   $('perf').addEventListener('click', function () { perfOpen(!S.chartOpen); });
   $('perf').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); perfOpen(!S.chartOpen); } });
@@ -5085,7 +5187,7 @@ var BOOT = null;
     if (isNaN(v) || v < 0) { $('billErr').textContent = 'The amount is not valid'; return; }
     $('billErr').textContent = '';
     billSend(billNow(), 'addBill', { name: name, amount: v, due: $('nbDue').value || '' })
-      .then(function () { $('nbName').value = ''; $('nbAmount').value = ''; setDate('nbDue', ''); S.editBills = false; renderBills(); toast('Added ' + name, true); }, function () {});
+      .then(function () { $('nbName').value = ''; $('nbAmount').value = ''; setDate('nbDue', ''); S.editBills = false; renderBills(); toast('Added ' + name); }, function () {});
   });
   function billNow() { var m = BTAB === 'next' && AH.d && AH.d.months[AH.i]; return m ? { ahead: true, month: m.ym } : { month: S.date.slice(0, 7) }; }
   $('billRestore').addEventListener('click', function () { billSend(billNow(), 'restoreBills', {}).then(null, function () {}); });
@@ -5104,7 +5206,12 @@ var BOOT = null;
   window.addEventListener('scroll', onScroll, { passive: true });
   $('segExp').addEventListener('click', function () { setMode('expense'); });
   $('segInc').addEventListener('click', function () { setMode('income'); });
-  $('toastUndo').addEventListener('click', undo);
+  [['histBack', 'back'], ['histOn', 'on']].forEach(function (x) { $(x[0]).addEventListener('click', function () { histGo(x[1]); }); });
+  document.addEventListener('keydown', function (ev) {   // as everywhere on a computer. In a field the keys are the field's own, and in a dialog there is nothing to take back yet
+    var k = String(ev.key).toLowerCase(), a = document.activeElement; if (!(ev.metaKey || ev.ctrlKey) || ev.altKey || (k !== 'z' && !(k === 'y' && ev.ctrlKey)) || document.querySelector('.scrim.on')) return;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return; ev.preventDefault(); histGo(k === 'y' || ev.shiftKey ? 'on' : 'back');
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) stepsPaint(); });   // another day has begun
   $('editCancel').addEventListener('click', stopEdit);
   $('queueRetry').addEventListener('click', flush);
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.addEventListener('click', function () { var t = b.getAttribute('data-tab'), again = t === S.tab; show(t); if (t === 'find' && (again || !$('q').value)) $('q').focus({ preventScroll: true }); }); });
@@ -5128,7 +5235,7 @@ var BOOT = null;
     if (!$('cfDate').value) { $('cfErr').textContent = 'Pick a date first'; return; }
     if (u === '' || isNaN(Number(u)) || Number(u) === 0 || (type === 'Dividend (USD)' && Number(u) < 0)) { $('cfErr').textContent = 'Enter the amount in USD'; return; }
     act(call('addCashflow', { id: uid(), type: type, date: $('cfDate').value, usd: u, thb: '', stateDate: S.date }), 'cfErr')
-      .then(function (state) { $('cfUsd').value = ''; apply(state); toast('Added', true); }, function () {});
+      .then(function (state) { $('cfUsd').value = ''; apply(state); toast('Added'); }, function () {});
   });
 
 
@@ -5162,8 +5269,8 @@ var BOOT = null;
     setLink(link); $('pairCode').value = ''; startApp();
   });
   $('unpair').addEventListener('click', function () {
-    setLink(null); FLOW.data = AH.d = HI.d = null; LOCK.open = false; try { ['state', 'flow', 'ahead', 'hist', 'lock'].forEach(function (k) { localStorage.removeItem('bs2027.' + k); }); } catch (e) { /* storage not available */ }
-    veil(true); lockPaint(); S.cfg = null; showPair(true);
+    setLink(null); FLOW.data = AH.d = HI.d = null; LOCK.open = false; try { ['state', 'flow', 'ahead', 'hist', 'lock', 'steps'].forEach(function (k) { localStorage.removeItem('bs2027.' + k); }); } catch (e) { /* storage not available */ }
+    STEPS = { back: [], on: [] }; stepsPaint(); veil(true); lockPaint(); S.cfg = null; showPair(true);
   });
   $('pairMake').addEventListener('click', function () {
     $('pairOwnerErr').textContent = '';
@@ -5173,11 +5280,12 @@ var BOOT = null;
   });
   $('pairCopy').addEventListener('click', function () {
     var box = $('pairOut');
-    var done = function () { toast('Copied. Paste it in the app on your phone.', true); };
-    var fallback = function () { box.focus(); box.select(); try { box.setSelectionRange(0, box.value.length); document.execCommand('copy'); done(); } catch (e) { toast('Select the code and copy it', true); } };
+    var done = function () { toast('Copied. Paste it in the app on your phone.'); };
+    var fallback = function () { box.focus(); box.select(); try { box.setSelectionRange(0, box.value.length); document.execCommand('copy'); done(); } catch (e) { toast('Select the code and copy it'); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, fallback); else fallback();
   });
 
+  stepsLoad();
   if (MODE === 'pwa') {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* the app still works without it */ });
     startApp();
