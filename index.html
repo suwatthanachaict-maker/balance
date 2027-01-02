@@ -219,12 +219,12 @@ function applyMode() {
   .cal>*{animation:popdim .22s .1s ease-out both}.scrim.pop.off .cal{animation:popout .17s cubic-bezier(.5,0,.9,.5) both!important}
   @keyframes popin{0%{opacity:0;transform:scale(.4,.1)}26%{opacity:1}100%{opacity:1;transform:none}}@keyframes popout{to{opacity:0;transform:scale(.4,.14)}}@keyframes popdim{from{opacity:0}to{opacity:1}}
   html[data-theme=night]{--pop-bg:rgba(30,41,80,.92);--pop-edge:rgba(255,255,255,.2);--pop-dim:rgba(2,5,16,.32)}
-  @media (prefers-reduced-motion:reduce){.cal,.scrim.pop.off .cal{animation:popdim .15s both}.scrim.pop.off .cal{animation-direction:reverse}.calgrid.fromL,.calgrid.fromR{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){.cal,.scrim.pop.off .cal{animation:popdim .15s both}.scrim.pop.off .cal{animation-direction:reverse}.calgrid.fromL,.calgrid.fromR,.led.fromL,.led.fromR{animation:none!important}}
   .calhead{display:flex;align-items:center;gap:2px;padding:0 0 4px 10px}#calTitle{flex:1;font-size:16px;font-weight:600}
   .calnav{border:0;background:none;color:var(--accent);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}.calnav svg.i{width:21px;height:21px;stroke-width:2.1}.calnav:active{background:var(--accent-soft)}
   .calnav:disabled{opacity:.28}
   .calgrid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:42px;grid-template-rows:22px;min-height:274px;justify-items:center;align-items:center}
-  .calgrid.fromR{animation:calR .26s cubic-bezier(.2,.8,.3,1)}.calgrid.fromL{animation:calL .26s cubic-bezier(.2,.8,.3,1)}@keyframes calR{from{opacity:0;transform:translateX(34px)}}@keyframes calL{from{opacity:0;transform:translateX(-34px)}}
+  .calgrid.fromR,.led.fromR{animation:calR .26s cubic-bezier(.2,.8,.3,1)}.calgrid.fromL,.led.fromL{animation:calL .26s cubic-bezier(.2,.8,.3,1)}@keyframes calR{from{opacity:0;transform:translateX(34px)}}@keyframes calL{from{opacity:0;transform:translateX(-34px)}}
   .calgrid .wd{text-align:center;font-size:11.5px;color:var(--muted)}
   .calgrid .cd{border:0;background:none;color:var(--ink);width:40px;height:40px;padding:0;border-radius:50%;font-size:16px;font-family:inherit}.calgrid .cd:not(:disabled):active{background:var(--accent-soft)}
   .calfoot{display:flex;justify-content:space-between;padding:2px 4px 0}.calfoot .link{padding:8px 8px;font-size:14.5px;font-weight:500;text-decoration:none}
@@ -441,11 +441,17 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 .bksign{display:block;position:relative;width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden}.bksign img{width:100%;height:100%;object-fit:cover;display:block}.bksign::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(110,125,160,.28)}
 .bksign.blank{height:0}.bksign.small{width:22px;height:22px}.bksign.large{width:48px;height:48px}.bkno{margin-left:3px;font-size:12px;font-weight:400;color:var(--muted)}
 .bkhead{display:flex;align-items:center;gap:12px}.bkhead>span:empty{display:none}.bkacts{display:flex;flex-wrap:wrap;gap:0 16px}.bkacts:empty{display:none}.bkacts .link{padding:4px 0;font-size:13px}
-.bkwho{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;border:0;background:none;padding:6px 0;margin:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.bksign.tiny{width:16px;height:16px;display:inline-block}
-/* banks that are one sum: a field for each, and their total */
-.dg.banks>.row{padding:10px 0}.bkwith{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px}.bkin{display:inline-flex;align-items:center;gap:4px}
-.bks{display:grid;grid-template-columns:minmax(0,1fr) 138px;column-gap:10px;row-gap:6px;align-items:center;font-size:14.5px}.bks .h{grid-column:1/-1;font-size:11.5px;color:var(--muted);text-align:right;padding-right:2px}.bks .mini{width:100%;padding:8px 10px;font-size:16px;font-weight:600;background:var(--card)}
-.bks .line{grid-column:1/-1;height:1px;background:var(--line);margin:3px 0 1px}.bks .strong{font-weight:600}.bks .n{text-align:right;padding-right:11px;font-size:16px}.banks .bp .hint{padding:8px 0 0}.banks .bp .err{text-align:left;margin-top:6px}@media (max-width:362px){.bks{grid-template-columns:minmax(0,1fr) 122px;column-gap:6px}.bks .bkwho{gap:6px}}
+/* one account, month by month */
+.sheet .seg button{padding:7px 0}   /* in a dialog as high as a finger needs, on a small phone too */
+.ledpays{font-size:13px;color:var(--muted);line-height:1.35;margin-top:1px}.ledpays:empty{display:none}.lednum{font-size:13px;padding:2px 0}.ledmon{display:flex;align-items:center;justify-content:space-between;margin:8px -8px 0;font-weight:600;font-size:16px}#ledWho{margin-top:10px}#ledWho button{padding:7px 0}
+.led{min-height:210px}.led .lr{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14.5px;text-align:left;padding:10px 0;margin:0}
+.led .lr .k{flex:1;min-width:0}.led .lr .v{white-space:nowrap}.led .lr .chev{flex:none;width:11px;text-align:right;color:var(--faint);font-size:18px;line-height:1;transition:transform .18s ease}.led .lr .chev.up{transform:rotate(90deg) translate(2px,-3px)}
+.led button.lr,.led .lr.tap{cursor:pointer}.led .lr.sum{font-weight:600}.led .lr.in{padding-left:14px}.led .lr.in .k{color:var(--muted)}.led .lr.left{border-bottom:0;font-weight:700;font-size:16px;padding-top:13px}
+.led .lis{border-bottom:1px solid var(--line);padding:0 0 4px 14px;max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.led .lis .row{padding:7px 0;font-size:13.5px}.led .lis .row .s{font-size:12px}.led .lis .hint{padding:8px 0}
+/* the same account in the bank's own app */
+.chk .chkr{display:flex;align-items:center;gap:10px;padding:5px 0}.chk .chkr .grow{flex:1;min-width:0}.chk .chkr .s{font-size:12.5px;color:var(--muted)}.chk .mini{width:146px;box-sizing:border-box;padding:10px 12px;font-size:17px;font-weight:600;text-align:right}
+.chkd{display:flex;align-items:center;gap:8px;margin:12px 0 2px;padding:11px 14px;border-radius:var(--r-field);background:var(--warn-soft);color:var(--ink);font-size:14.5px;font-weight:600}.chkd.ok{background:var(--pos-soft);color:var(--pos)}.chkd svg{flex:none}
+#chkSay .dlist .row{padding:8px 0}#chkSay .r.same{color:var(--pos)}#chkSay .btn.wide{width:100%;margin-top:10px}.chkleave{display:block;margin:14px auto 0;font-size:13.5px;color:var(--muted)}#chkSay .two{margin-top:6px}#chkSay .hint{padding:0;margin:0 0 10px}#chkSay .two .btn{width:100%}#chkErr:empty,#ledErr:empty{display:none}
 /* a balance that was typed may have this already: two answers, each with what it comes to */
 #gapBox .slipbar{margin-top:8px}#gapBox+h3{margin-top:18px}#trScrim,#friScrim{z-index:9}#hasScrim{z-index:10}#calScrim{z-index:11}.hasacts{display:grid;gap:8px}.hasacts .btn{width:100%;min-height:46px}.had{margin:8px 0 2px}.had .seg{margin-top:6px}.had .seg button{padding:8px 4px;line-height:1.25}
 .dcash{padding:8px 14px 6px;cursor:pointer}.dcash .ck{margin:0}.ck .strong{font-weight:600;color:var(--ink)}.fspan{margin:12px 0 4px}
@@ -779,6 +785,26 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
     <div class="actions"><button class="btn" id="hasCancel" type="button">Cancel</button></div>
   </div>
 </div>
+<div class="scrim" id="ledScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledTitle">
+    <div class="bkhead"><span id="ledSign"></span><div class="grow"><div class="sheetttl" id="ledTitle"></div><div class="ledpays" id="ledPays"></div><button class="link lednum"id="ledNo" type="button"></button></div></div>
+    <div class="seg" id="ledWho"></div>
+    <div class="ledmon"><button class="calnav" id="ledPrev" type="button" aria-label="Previous month" data-i="prev"></button><div id="ledMonth" aria-live="polite"></div><button class="calnav" id="ledNext" type="button" aria-label="Next month" data-i="next"></button></div>
+    <div id="ledBody" class="led"></div>
+    <div class="err" id="ledErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn fill" id="ledCheck" type="button">Check against bank</button><button class="btn" id="ledClose" type="button">Close</button></div>
+  </div>
+</div>
+<div class="scrim" id="chkScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="chkTitle">
+    <div class="sheetttl" id="chkTitle">Check against bank</div>
+    <div class="hint" id="chkHint" style="padding:0;margin:2px 0 8px">Compared only. Nothing changes.</div>
+    <div id="chkRows" class="chk"></div>
+    <div id="chkSay"></div>
+    <div class="err" id="chkErr" style="text-align:left"></div>
+    <div class="actions"><button class="btn" id="chkClose" type="button">Close</button></div>
+  </div>
+</div>
 <div class="scrim" id="gapScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gapTitle">
     <div class="sheetttl" id="gapTitle">Not recorded</div>
@@ -878,9 +904,6 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px
 <div class="scrim" id="bkScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
     <div class="bkhead"><span id="bkSign"></span><div class="grow"><div class="sheetttl" id="bkTitle"></div><div class="bkacts" id="bkPic"></div></div></div>
-    <div id="bkBalBox"><label class="lb" for="bkBal" id="bkBalLb">Balance now (THB)</label>
-      <input class="field" id="bkBal" type="text" inputmode="decimal" autocomplete="off">
-      <div class="hint" id="bkHint" style="padding:0;margin-top:8px"></div></div>
     <div id="bkNoBox"><label class="lb" for="bkNo">Account number, last 4 digits</label>
       <input class="field" id="bkNo" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
       <div class="hint" style="padding:0;margin-top:8px">Slips show these digits. A transfer to this account is known by them.</div></div>
@@ -1509,6 +1532,7 @@ var BOOT = null;
     return node;
   }
   function said(tag, cls, text) { return put(el(tag, cls), text); }
+  function takeAll(i) { var v = i.value; setTimeout(function () { if (i.value !== v) return; try { i.setSelectionRange(0, v.length); } catch (e) { /* the caret stays where it was put */ } }, 0); }   // what is in a field, so that typing takes its place; not once he is typing
   function r2(x) { return Math.round(x * 100) / 100; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function busy(on) { S.busy = Math.max(0, S.busy + (on ? 1 : -1)); $('busy').className = 'busy' + (S.busy ? ' on' : ''); }
@@ -1694,7 +1718,7 @@ var BOOT = null;
     setBudget: function (a) { var b = S.cfg.budgets.filter(function (x) { return x.row === a.row; })[0]; return 'Budget' + (b ? ' of ' + b.group : ''); }, setDayPlan: function (a) { return 'Plan for ' + thDate(a.date, true); },
     addTransfer: function (a) { return sayMove(a); }, topUp: function (a) { return sayMove({ from: S.cfg.accounts.incomeTo, to: a.account, amount: a.count }); },
     editTransfer: function (a) { var t = moveBy(a.id); return (t ? sayMove(t) : 'Transfer') + ' changed'; }, removeTransfer: function (a) { var t = moveBy(a.id); return (t ? sayMove(t) : 'Transfer') + ' deleted'; },
-    setBalance: function (a) { var l = a.balances || [a]; return l.length > 1 ? 'Balances typed' : 'Balance of ' + l[0].account; }, leaveGap: function (a) { var g = (S.cfg.accounts.gaps || []).filter(function (x) { return x.account === a.accounts[0]; })[0]; return (g ? b2(Math.abs(g.x)) + ' left' : 'Left') + ' as it is'; },
+    setBalance: function (a) { var l = a.balances || [a]; return a.leave ? 'Left as not recorded, ' + l.map(function (x) { return x.account; }).join(' and ') : l.length > 1 ? 'Balances typed' : 'Balance of ' + l[0].account; }, leaveGap: function (a) { var g = (S.cfg.accounts.gaps || []).filter(function (x) { return x.account === a.accounts[0]; })[0]; return (g ? b2(Math.abs(g.x)) + ' left' : 'Left') + ' as it is'; },
     gapMove: function (a) { var w = null; (S.cfg.accounts.gaps || []).forEach(function (g) { (g.why || []).forEach(function (y) { if (y.line === a.line && y.id === a.id) w = y; }); }); return w ? w.t + ' not in the balance of ' + w.a : 'Balance'; },
     setAccountNumber: function (a) { return 'Number of ' + a.account; }, setAccountPicture: function (a) { return 'Picture of ' + a.account; }, setOwed: function (a) { return 'Owed on 1 Jan, ' + a.account; }, setCreditLimit: function (a) { return (a.name && a.name !== a.account ? 'Name of ' : 'Limit of ') + a.account; },
     addCard: function (a) { return a.name + ' added'; }, removeCard: function (a) { return a.account + ' deleted'; }, setPlan: function (a) { return 'Installments' + (a.entry ? ' of ' + sayEntry(a.entry).replace(/^Entry$/, 'an entry') : a.line ? ' on ' + a.line : ''); },
@@ -2059,17 +2083,12 @@ var BOOT = null;
     detailOpen(daily === true ? 'Daily spending' : 'Spent', [['Total', b2(all), ' strong']], list, all, function () { spentMonth(daily); });
   }
   // What the balances typed in the month were above or below what is recorded (the bar over the accounts): the balance of the month has it, as it is what the accounts hold. Gone once it is put down.
-  function typedRow(m) { var v = r2(m.unrecorded || 0); return v ? { name: 'Not recorded', value: v, sub: 'From balances you typed', back: true, open: typedOpen } : null; }
-  function typedOpen() {
-    var m = S.cfg.month, box = el('div', 'dlist');
-    (m.typed || []).forEach(function (t) {
-      var q = gapList().filter(function (y) { return alike(y.g.account, t.a) || (y.p && alike(y.p.account, t.a)); })[0], row = el('div', 'row'), g = el('div', 'grow'), w = t.at.split(' ');
-      g.appendChild(el('div', 't', t.a)); g.appendChild(el('div', 's', 'Typed as ' + b2(t.as) + ', ' + thDate(w[0], true) + ' ' + w[1])); row.appendChild(g); row.appendChild(el('div', 'r', gapSign(t.x)));
-      if (q) { row.className += ' tap'; row.appendChild(el('span', 'chev', '›')); tappable(row, t.a + ' ' + gapSign(t.x) + '. Put it down', function () { infoClose(); kindClose(); gapOpen(q); }); }
-      box.appendChild(row);
-    });
-    infoOpen('Not recorded · ' + monthName(), [['Total', gapSign(r2(m.unrecorded)), ' strong']], null, '', box);
-    $('infoBody').appendChild(el('div', 'hint', 'The balances you typed, above or below what is recorded. Once the missing entry is in, this line goes.'));
+  function typedRow(m) { var v = r2(m.unrecorded || 0); return v ? { name: 'Not recorded', value: v, sub: 'From checking the banks', back: true, open: typedOpen } : null; }
+  function typedOpen() {   // one line for each account, with what it comes to: what makes up for itself is not shown. Each opens in the month of its account (ledOpen)
+    var m = S.cfg.month, by = [], away = function (fn) { return function () { infoClose(); kindClose(); fn(); }; };
+    (m.typed || []).forEach(function (t) { var h = by.filter(function (y) { return y.a === t.a; })[0]; if (!h) by.push(h = { a: t.a, x: 0 }); h.x = r2(h.x + t.x); h.at = t.at; h.as = t.as; });
+    listOpen('Not recorded · ' + monthName(), [['Total', gapSign(r2(m.unrecorded)), ' strong']], by.filter(function (t) { return t.x; }).map(function (t) { var w = t.at.split(' '); return lineRow(t.a, ['Last ' + thDate(w[0], true) + ' ' + w[1], 'the bank showed ' + b2(t.as)], gapSign(t.x), away(function () { ledOpen(t.a, 'typed'); })); }), '', typedOpen);
+    $('infoBody').appendChild(el('div', 'hint', 'What the banks showed above or below what is put down here, left as not recorded. Once the missing entry is in, the line goes.'));
   }
   function asideRows(m) { return [dimeRow(m), friendRow(m), typedRow(m)].filter(function (x) { return x; }); }
   // To a day, with one of its entries opened up and in sight.
@@ -2366,7 +2385,7 @@ var BOOT = null;
   function formInput(value, fn, max) { var i = el('input', 'field'); i.type = 'text'; i.autocomplete = 'off'; i.maxLength = max; i.value = value; i.addEventListener('input', function () { $('actErr').textContent = ''; fn(i.value); }); i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); }); return i; }
   function formNum(value, fn) {   // an amount: typing replaces what is there
     var i = formInput(value, fn, 16); i.inputMode = 'decimal';
-    i.addEventListener('focus', function () { setTimeout(function () { try { i.setSelectionRange(0, i.value.length); } catch (e) { /* the caret stays */ } }, 0); });
+    i.addEventListener('focus', function () { takeAll(i); });
     i.addEventListener('blur', function () { var x = numOf(i.value); if (x) { i.value = fmt2(x); fn(i.value); } }); return i;
   }
   function numOf(t) { var raw = String(t).replace(/[,\s\u0e3f$]/g, '').replace(/\u2212/g, '-'), x = Number(raw); return raw !== '' && isFinite(x) && Math.abs(x) <= 100000000 ? r2(x) : 0; }
@@ -2550,7 +2569,7 @@ var BOOT = null;
           nm.type = 'text'; nm.value = x.name; nm.placeholder = String(k); nm.maxLength = 30; nm.autocomplete = 'off'; nm.setAttribute('aria-label', 'Name of friend ' + k); nm.addEventListener('input', function () { x.name = nm.value.trim(); }); nm.addEventListener('blur', function () { friPaint(true); }); nm.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nm.blur(); }); row.appendChild(nm);
         } else { row.appendChild(el('span', 'dic')).appendChild(icon('wallet')); row.appendChild(el('div', 'nm', 'Me')); }
         amt.setAttribute('aria-label', k ? 'Amount of ' + (x.name || 'friend ' + k) : 'My own amount');
-        amt.addEventListener('focus', function () { setTimeout(function () { try { amt.setSelectionRange(0, amt.value.length); } catch (e) { /* the caret stays */ } }, 0); });
+        amt.addEventListener('focus', function () { takeAll(amt); });
         amt.addEventListener('input', function () { var v = Number(amt.value.replace(/,/g, '')); x.typed = amt.value.trim() !== ''; x.amount = v > 0 ? r2(v) : 0; $('friErr').textContent = ''; friPaint(true); });
         amt.addEventListener('blur', function () { amt.value = fmt2(x.amount); }); amt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') amt.blur(); });
         row.appendChild(amt); box.appendChild(row);
@@ -2644,7 +2663,7 @@ var BOOT = null;
   veil(true);
   (function () {
     var left = 0; try { localStorage.removeItem('bs2027.veil'); } catch (e) { /* storage not available */ }
-    document.addEventListener('visibilitychange', function () { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 60000) { var code = MODE === 'pwa' && (lockGet() || {}).hash; veil(true); folds().forEach(function (f) { if (!held(f) && !(code && f.parts[0].stay)) f.shut(); }); lockAgain(); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 60000) { veil(true); folds().forEach(function (f) { if (!held(f)) f.shut(); }); lockAgain(); } });
   })();
 
   /* ---------- a code or Face ID before the amounts show, once each time the app is opened ---------- */
@@ -2959,7 +2978,7 @@ var BOOT = null;
     var group = function (label) { box.appendChild(el('div', 'paygrp', label)); chips = el('div', 'tags what'); box.appendChild(chips); };
     var chip = function (label, on, fn) { var t = el('button', 'tag' + (on ? ' on' : ''), label); t.type = 'button'; t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.addEventListener('click', function () { fn(); slipPaint(); }); chips.appendChild(t); };
     if (x.type !== 'exchange') {
-      var seg = el('div', 'seg three'); [['expense', 'Expense'], ['bill', 'Bill'], ['transfer', 'My accounts']].forEach(function (k) { var b = el('button', p.as === k[0] ? 'on' : '', k[1]); b.type = 'button'; b.addEventListener('click', function () { p.as = k[0]; slipPaint(); }); seg.appendChild(b); }); box.appendChild(seg);
+      var seg = el('div', 'seg three'); [['expense', 'Expense'], ['bill', 'Bill'], ['transfer', 'Transfer']].forEach(function (k) { var b = el('button', p.as === k[0] ? 'on' : '', k[1]); b.type = 'button'; b.addEventListener('click', function () { p.as = k[0]; slipPaint(); }); seg.appendChild(b); }); box.appendChild(seg);
     }
     if (p.as === 'expense') {
       group('Category'); slipCats().forEach(function (k) { chip(k.name, p.category === k.name, function () { if (p.category !== k.name) p.tag = ''; p.category = k.name; }); });
@@ -3244,7 +3263,7 @@ var BOOT = null;
     // A figure to type in: it is sent when the field is left, and an empty field goes back to what is worked out.
     var field = function (cls, name, v, ph, fn) {
       var w = el('div', cls), i = el('input', 'mini'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.maxLength = 14; i.value = v ? fmt2(v) : ''; i.placeholder = ph; i.setAttribute('aria-label', name);
-      i.addEventListener('focus', function () { setTimeout(function () { try { i.setSelectionRange(0, i.value.length); } catch (e) { /* the caret stays */ } }, 0); });
+      i.addEventListener('focus', function () { takeAll(i); });
       i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); });
       i.addEventListener('change', function () {
         var raw = i.value.replace(/,/g, '').trim(), x = raw === '' ? '' : Number(raw); if (x !== '' && !(x >= 0 && x <= 100000000)) { $('bpErr').textContent = name + ' is not a valid amount'; return; }
@@ -3258,7 +3277,7 @@ var BOOT = null;
         var w = el('div', 'w'), name = el('div', '', x.name || (x.p < 0 ? 'Paid already' : 'Owed from earlier')), of = [x.date ? thDate(x.date, true) : '', x.of > 1 ? x.k + ' of ' + x.of : ''].filter(function (t) { return t; }).join(' · '); w.appendChild(name); if (of) w.appendChild(el('div', 's', of));
         g.appendChild(w); cell('n', b2(x.p));
         if (x.entry || x.plan) field('n', 'Interest on ' + (x.name || 'this'), x.i, x.ask ? 'Fill in' : '0.00', function (v) { return billSend(o, 'setInterest', { entry: x.entry || '', plan: x.plan || '', interest: v }); }); else cell('n');
-        tappable(w, x.name || 'Owed from earlier', function () { if (x.entry) entryOpen(x.entry); else if (x.plan && acctOf(b.account)) limOpen(acctOf(b.account)); else lineOpen(b.account); });
+        tappable(w, x.name || 'Owed from earlier', function () { if (x.entry) entryOpen(x.entry); else if (x.plan && acctOf(b.account)) limOpen(acctOf(b.account)); else ledOpen(b.account, '', ledFirst()); });
       });
       if (!(b.parts || []).length) cell('full', b.paid ? 'Nothing was owed when the month began' : 'Nothing on this bill yet');
       else { cell('line'); cell('w strong', 'Total'); cell('n strong', b2(b.principal || 0)); cell('n strong', b2(int)); }
@@ -3702,85 +3721,185 @@ var BOOT = null;
   /* ---------- accounts ---------- */
   /* One of the owner's accounts: what the bank shows, and the digits its number ends with. */
   var BK = null;
-  function bkOpen(x, day, only) {   // only: its number and picture. Banks that are one sum have their balances in the list
-    BK = x; $('bkTitle').textContent = x.name; signShow(x.name); $('bkBalLb').textContent = 'Balance ' + day + ' (THB)'; $('bkBal').value = fmt2(x.balance); $('bkNo').value = x.number || ''; $('bkErr').textContent = ''; $('bkBalBox').style.display = only ? 'none' : '';
-    $('bkNoBox').style.display = x.number || !/wallet|card|gold|cash/i.test(x.name) ? '' : 'none';
-    $('bkHint').textContent = 'As the bank shows it now. What happened before is in it, also when it is put down later.';
+  function bkOpen(x) {   // its number and its picture. What it holds is worked out from what was put down (ledOpen)
+    BK = x; $('bkTitle').textContent = x.name; signShow(x.name); $('bkNo').value = x.number || ''; $('bkErr').textContent = ''; $('bkNoBox').style.display = numbered(x) ? '' : 'none';
     $('bkScrim').className = 'scrim on';
   }
-  function bkClose() { $('bkScrim').className = 'scrim'; $('bkBal').blur(); $('bkNo').blur(); BK = null; }
+  function numbered(x) { return !!x.number || !/wallet|card|gold|cash/i.test(x.name); }   // no number for a wallet, a card or gold
+  function bkClose() { $('bkScrim').className = 'scrim'; $('bkNo').blur(); BK = null; }
   function bkDone() {
-    var x = BK, v = numIn('bkBal'), no = $('bkNo').value.replace(/\D/g, ''), other = no !== (x.number || ''), bal = $('bkBalBox').style.display !== 'none' && ($('bkBal').value !== fmt2(x.balance) || !other);   // saved as it stands, the balance is right
-    if (bal && (v === '' || !(v >= 0 && v <= 1000000000))) { $('bkErr').textContent = 'The amount is not valid'; return; }
-    if (other && no && no.length !== 4) { $('bkErr').textContent = 'Type the last 4 digits'; return; }
-    asOne(function () {
-      return (other ? act(call('setAccountNumber', { account: x.name, number: no, stateDate: S.date }), 'bkErr').then(function (st) { x.number = no; apply(st); }) : Promise.resolve())
-        .then(function () { return bal ? act(call('setBalance', { account: x.name, balance: v, id: uid(), stateDate: S.date }), 'bkErr').then(function (st) { apply(st); if (gapOf(x.name)) toast(gapOf(x.name)); }) : null; });
-    }, other && bal ? 'Number and balance of ' + x.name : '').then(bkClose, function () {});
+    var x = BK, no = $('bkNo').value.replace(/\D/g, ''); if (no === (x.number || '')) { bkClose(); return; }
+    if (no && no.length !== 4) { $('bkErr').textContent = 'Type the last 4 digits'; return; }
+    act(call('setAccountNumber', { account: x.name, number: no, stateDate: S.date }), 'bkErr').then(function (st) { bkClose(); apply(st); }, function () {});
   }
   $('bkSave').addEventListener('click', bkDone);
   $('bkCancel').addEventListener('click', bkClose);
   $('bkScrim').addEventListener('click', function (e) { if (e.target === $('bkScrim')) bkClose(); });
-  function bankNames(l) {   // in the line of the main one: with KTB and BKK
-    var n = el('div', 's bkwith', 'with'); l.forEach(function (x, i) { if (i) n.appendChild(el('span', 'and', 'and')); var b = el('span', 'bkin'); if (pictured(x)) b.appendChild(sign(x.name, 'tiny')); b.appendChild(document.createTextNode(x.name)); n.appendChild(b); }); return n;
-  }
   function named(tag, cls, x) { var e = el(tag, cls, x.name + (x.number ? ' ' : '')); if (x.number) e.appendChild(el('span', 'bkno', x.number)); return e; }   // with the digits its number ends with
   /* ---------- banks that are one sum: SCB with KTB and BKK ---------- */
-  // The line of the main one shows what they hold together. A tap opens it with a field for each of them, and a tap anywhere else closes it again. What was typed goes
-  // to the sheet in one go once none of the fields is in use, or the app is left: an amount is often looked up in the bank's own app. What could not be sent is kept.
-  var BANKS = { open: '', typed: {}, sent: null, late: false, paint: null };
   function inOf(x) { var h = x && x.into && acctOf(x.into); return h && h.type === 'Spending' && x.type === 'Spending' ? x.into : ''; }   // the one it is counted in
   function mates(name) { var l = S.cfg.accounts.list; return l.filter(function (x) { return x.name === name; }).concat(l.filter(function (x) { return inOf(x) === name; })); }
-  function bankNum(t) { var raw = String(t === undefined ? '' : t).replace(/[,\s\u0e3f]/g, ''), v = raw === '' ? null : Number(raw); return v === null ? null : v >= 0 && v <= 1000000000 ? r2(v) : NaN; }   // null: left empty, so it stays as it is
-  function bankBal(x) { var v = bankNum(BANKS.typed[x.name]); return v === null || isNaN(v) ? x.balance : v; }
-  function bankSum(name) { return r2(mates(name).reduce(function (t, x) { return t + bankBal(x); }, 0)); }
-  function bankTyping() { var f = document.activeElement; return f && f.getAttribute && f.getAttribute('data-bank') || ''; }
-  function bankOpen(name) {
-    if (bankTyping()) document.activeElement.blur(); if ($('bankErr') && $('bankErr').textContent) return;
-    BANKS.open = BANKS.open === name ? '' : name; renderAcct();
+  function bankNum(t) { var raw = String(t === undefined ? '' : t).replace(/[,\s\u0e3f]/g, ''), v = raw === '' ? null : Number(raw); return v === null ? null : v >= 0 && v <= 1000000000 ? r2(v) : NaN; }   // null: left empty
+  function bankSum(name) { return r2(mates(name).reduce(function (t, x) { return t + x.balance; }, 0)); }
+  /* ---------- one account, month by month (asked 2 Jan 2027: read only, and what is left is what the next month begins with) ---------- */
+  // What it held when the month began, what came in, what went out and what is left, all of it worked out from what was put down (getAccount). A line opens into the things it is
+  // made of, and each of them opens where it can be changed. The sums of the month on screen are there at once, the rest comes a moment later.
+  var LED = null;   // { head, who: one of the banks that are one sum, '' for all of them, ym, got: sums by month, items: by month, open: the line that is open, n: of the last call, fresh }
+  function ymSay(ym) { return MONTH[Number(ym.slice(5)) - 1] + ' ' + ym.slice(0, 4); }
+  function ymStep(ym, by) { var n = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5)) - 1 + by; return Math.floor(n / 12) + '-' + ('0' + (n % 12 + 1)).slice(-2); }
+  function ledFirst() { return S.cfg.year + '-01'; }
+  function ledLast() { var ym = S.cfg.accounts.asOf.slice(0, 7); return ym < ledFirst() ? ledFirst() : ym; }
+  function ledOpen(name, line, at) {   // line: opened up at once (typed). at: the month, when it is not the one on screen
+    if (locked()) { lockAsk(function () { ledOpen(name, line, at); }); return; }
+    var x = acctOf(name), ym = at || S.date.slice(0, 7); if (!x) return;
+    LED = { head: inOf(x) || name, who: !line && !inOf(x) && mates(name).length > 1 ? '' : name, ym: ym > ledLast() ? ledLast() : ym < ledFirst() ? ledFirst() : ym, got: {}, items: {}, open: line ? ledKey({ g: line }) : '', n: 0, fresh: false };
+    $('ledErr').textContent = ''; ledPaint(); $('ledScrim').className = 'scrim on'; $('ledScrim').firstElementChild.scrollTop = 0; ledLoad();
   }
-  function bankRest() { if (bankTyping()) return; if (BANKS.late) renderAcct(); bankSend(); }   // none of the fields is in use any more
-  function bankSend(leaving) {   // leaving: the app goes out of sight. A figure that is being typed goes along when it has its two places after the point
-    var l = [], using = bankTyping(), bad = false; if (!S.cfg || BANKS.sent || (using && !leaving)) return;
-    Object.keys(BANKS.typed).forEach(function (n) {
-      var v = bankNum(BANKS.typed[n]), x = acctOf(n); if (!x || v === null) return; if (isNaN(v)) { bad = true; return; }
-      if (Math.abs(v - x.balance) > 0.004 && (n !== using || /\.\d\d$/.test(BANKS.typed[n]))) l.push({ account: n, balance: v });
-    });
-    if (bad || !l.length) return;
-    var head = inOf(acctOf(l[0].account)) || l[0].account;
-    BANKS.sent = l; if ($('bankErr')) $('bankErr').textContent = '';
-    act(call('setBalance', { balances: l, id: uid(), stateDate: S.date }), 'bankErr').then(function (st) {
-      BANKS.sent = null; l.forEach(function (q) { if (bankNum(BANKS.typed[q.account]) === q.balance) delete BANKS.typed[q.account]; }); apply(st);
-      if (!bankTyping()) toast(gapOf(l[0].account) || (l.length > 1 ? 'Balances saved' : 'Balance of ' + l[0].account + ' saved'));
-      bankSend();
+  function ledKey(r) { return r.g === 'typed' ? r.g : [r.g, r.o, r.x < 0].join('|'); }
+  function ledClose() { $('ledScrim').className = 'scrim'; LED = null; }
+  function ledLoad() {
+    var q = LED, n = ++q.n, ym = q.ym;
+    call('getAccount', { account: q.head, ym: ym, stateDate: S.date }).then(function (r) {
+      if (LED !== q || n !== q.n) return; q.got = r.months || {}; q.items[ym] = r.items || []; q.fresh = true; $('ledErr').textContent = ''; ledPaint();
     }, function (e) {
-      BANKS.sent = null; if ($('bankErr')) { bankAgain(); return; }   // it had closed already: open again, with what was typed still in it
-      BANKS.open = head; renderAcct(); $('bankErr').textContent = errText(e); bankAgain(); if (S.tab === 'acct') hideToast();
+      if (LED !== q || n !== q.n) return; var b = el('button', 'link', 'Try again'); b.type = 'button'; b.addEventListener('click', function () { $('ledErr').textContent = ''; ledLoad(); }); $('ledErr').textContent = errText(e) + ' '; $('ledErr').appendChild(b);
     });
   }
-  function bankAgain() { var n = $('bankErr'), b = el('button', 'link', 'Try again'); b.type = 'button'; b.addEventListener('click', function () { bankSend(); }); n.appendChild(document.createTextNode(' ')); n.appendChild(b); }
-  document.addEventListener('visibilitychange', function () { bankSend(document.hidden); });
-  function bankPanel(x, day) {
-    var box = el('div', 'bp'), g = el('div', 'bks'), l = mates(x.name), pic = l.some(pictured), at = l.map(function (y) { return y.typed || ''; }).sort().pop(), open = l.filter(function (y) { return !y.typed; }).map(function (y) { return y.name; }), fields = [];
-    g.appendChild(el('div', 'h', 'Balance ' + day + ' (THB)'));
-    l.forEach(function (y, k) {
-      var b = el('button', 'bkwho'), i = el('input', 'mini'); b.type = 'button'; b.setAttribute('aria-label', y.name + (y.number ? ' ' + y.number : '') + ', its number and picture');
-      if (pic) b.appendChild(sign(y.name, 'small')); b.appendChild(named('span', '', y)); b.addEventListener('click', function () { bkOpen(y, day, true); });
-      i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.maxLength = 16; i.value = BANKS.typed[y.name] === undefined ? fmt2(y.balance) : BANKS.typed[y.name]; i.setAttribute('data-bank', y.name); i.setAttribute('aria-label', 'Balance of ' + y.name + ' ' + day);
-      i.addEventListener('focus', function () { setTimeout(function () { try { i.setSelectionRange(0, i.value.length); } catch (e) { /* the caret stays */ } }, 0); });
-      i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { if (fields[k + 1]) fields[k + 1].focus(); else i.blur(); } });
-      i.addEventListener('input', function () { BANKS.typed[y.name] = i.value; $('bankErr').textContent = ''; BANKS.paint(); });
-      i.addEventListener('blur', function () {
-        var v = bankNum(BANKS.typed[y.name]), now = acctOf(y.name) || y; if (isNaN(v)) $('bankErr').textContent = 'The amount of ' + y.name + ' is not valid';
-        else { i.value = fmt2(v === null ? now.balance : v); if (v === null || Math.abs(v - now.balance) < 0.005) delete BANKS.typed[y.name]; else BANKS.typed[y.name] = i.value; }
-        BANKS.paint(); setTimeout(bankRest, 0);
+  function ledAgain() { if (!LED) return; if (!acctOf(LED.head) || (LED.who && !acctOf(LED.who))) { ledClose(); return; } LED.items = {}; LED.fresh = false; ledPaint(); ledLoad(); }   // something was changed
+  function ledNames() { return LED.who ? [LED.who] : mates(LED.head).map(function (x) { return x.name; }); }
+  function ledOf(ym) { var l = S.cfg.accounts.led, now = l && l.ym === ym ? l.of : null; return now && !LED.fresh ? now : LED.got[ym] || now; }
+  function ledIn(names, g, o) { return names.length > 1 && (g === 'cover' || (g === 'move' && names.indexOf(o) >= 0)); }   // from one of them to the other: nothing for all of them together
+  function ledSum(names, of) {
+    var o = { start: 0, left: 0, rows: [] };
+    names.forEach(function (n) {
+      var q = of[n]; if (!q) return; o.start = r2(o.start + q[0]); o.left = r2(o.left + q[1]);
+      q[2].forEach(function (r) {
+        if (ledIn(names, r[0], r[1])) return;
+        var h = o.rows.filter(function (y) { return y.g === r[0] && y.o === r[1] && (y.g === 'typed' || (y.x < 0) === (r[2] < 0)); })[0]; if (h) { h.x = r2(h.x + r[2]); h.n += r[3]; } else o.rows.push({ g: r[0], o: r[1], x: r[2], n: r[3] });
       });
-      fields.push(i); g.appendChild(b); g.appendChild(i);
     });
-    g.appendChild(el('div', 'line')); g.appendChild(el('div', 'strong', 'Total')); var sum = el('div', 'n strong'); sum.id = 'bankTotal'; g.appendChild(sum); box.appendChild(g);
-    box.appendChild(el('div', 'hint', ['Type what each bank shows, then tap anywhere else.', at ? 'Last typed ' + thDate(at.slice(0, 10), true) + ', ' + at.slice(11) + (open.length ? ', ' + open.join(' and ') + ' not yet.' : '.') : '', 'From then on each moves with its own slips, and what has no slip comes out of ' + x.name + '.'].filter(function (t) { return t; }).join(' ')));
-    var err = el('div', 'err'); err.id = 'bankErr'; box.appendChild(err); return box;
+    o.rows = o.rows.filter(function (y) { return Math.abs(y.x) > 0.004; }); return o;
   }
+  function ledPays(names) {   // what reaches these accounts and what they pay for
+    var c = S.cfg, paid = c.categories.filter(function (k) { return names.indexOf(k.account) >= 0; }).map(function (k) { return k.name; }); return [names.indexOf(c.accounts.incomeTo) >= 0 ? 'Income' : '', paid.join(', ')].filter(function (t) { return t; }).join(' · ');
+  }
+  var LED_ORDER = ['income', 'spent', 'bills', 'move', 'friends', 'typed', 'cover'];
+  function ledSay(r, cr) {
+    var names = ledNames();
+    return r.g === 'income' ? 'Income' : r.g === 'spent' ? (cr ? 'Bought' : 'Spending') : r.g === 'bills' ? (cr ? 'Bill paid' : 'Bills') : r.g === 'move' ? (r.x < 0 ? 'To ' : 'From ') + r.o : r.g === 'friends' ? (r.x < 0 ? 'Paid for friends' : 'Friends paid back')
+      : r.g === 'typed' ? 'Not recorded' : r.x > 0 ? 'Covered by ' + mates(LED.head).map(function (x) { return x.name; }).filter(function (n) { return n !== names[0]; }).join(' and ') : 'Covers ' + LED.head;
+  }
+  function ledPaint() {
+    var q = LED, a = S.cfg.accounts, l = mates(q.head), x = acctOf(q.who || q.head), cr = isCr(x), names = ledNames(), of = ledOf(q.ym), box = $('ledBody'), who = $('ledWho'), s, pic = $('ledSign');
+    $('ledTitle').textContent = q.who || l.map(function (y) { return y.name; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); pic.innerHTML = ''; if (pictured(x)) pic.appendChild(sign(x.name)); $('ledPays').textContent = cr ? '' : ledPays(names);
+    $('ledNo').style.display = q.who && !cr ? '' : 'none'; $('ledNo').textContent = x.number ? 'Number ' + x.number + ', picture' : numbered(x) ? 'Number and picture' : 'Picture'; $('ledCheck').style.display = cr ? 'none' : '';
+    who.innerHTML = ''; who.style.display = l.length > 1 ? '' : 'none'; who.style.gridTemplateColumns = 'repeat(' + (l.length + 1) + ',1fr)';
+    if (l.length > 1) [''].concat(l.map(function (y) { return y.name; })).forEach(function (n) { var b = el('button', q.who === n ? 'on' : '', n || 'All'); b.type = 'button'; b.setAttribute('aria-pressed', q.who === n ? 'true' : 'false'); b.addEventListener('click', function () { q.who = n; q.open = ''; ledPaint(); }); who.appendChild(b); });
+    $('ledMonth').textContent = ymSay(q.ym); $('ledPrev').disabled = q.ym <= ledFirst(); $('ledNext').disabled = q.ym >= ledLast(); box.innerHTML = '';
+    if (!of) { box.appendChild(el('div', 'hint', 'Loading')); return; } s = ledSum(names, of);
+    var flip = function (v) { return cr ? -v : v; }, line = function (cls, label, amount, fn, open) {
+      var r = el(fn ? 'button' : 'div', 'lr' + cls); if (fn) { r.type = 'button'; if (open !== undefined) r.setAttribute('aria-expanded', open ? 'true' : 'false'); r.addEventListener('click', fn); }
+      r.appendChild(el('span', 'k', label)); r.appendChild(el('span', 'v', amount)); r.appendChild(el('span', 'chev' + (open ? ' up' : ''), fn ? '›' : '')); box.appendChild(r); return r;
+    }, money = function (v) { return b2(v === 0 ? 0 : v); };
+    var first = q.ym === ledFirst(), prev = MONTH[Number(ymStep(q.ym, -1).slice(5)) - 1];
+    line(' start', cr ? (first ? 'Owed on 1 January' : 'Owed from ' + prev) : first ? 'On 1 January' : 'Carried over from ' + prev, money(flip(s.start)), cr && first ? function () { ledOwed(x); } : null);
+    var rows = s.rows.slice().sort(function (r, t) { return LED_ORDER.indexOf(r.g) - LED_ORDER.indexOf(t.g) || Math.abs(t.x) - Math.abs(r.x); });
+    var part = function (label, l2, always) {
+      var sum = r2(l2.reduce(function (t, r) { return t + r.x; }, 0)); if (!l2.length && !always) return;
+      var one = l2.length === 1 && ledSay(l2[0], cr) === label;   // nothing to tell apart: the heading opens
+      if (label && !one) line(' sum', label, sum ? gapSign(flip(sum)) : b2(0));
+      l2.forEach(function (r) {
+        var key = ledKey(r), on = q.open === key; line(label && !one ? ' in' : ' sum', ledSay(r, cr), gapSign(flip(r.x)), r.g === 'cover' ? null : function () { q.open = on ? '' : key; ledPaint(); }, on); if (on) box.appendChild(ledItems(r, names, cr));
+      });
+    }, is = function (fn) { return rows.filter(function (r) { return r.g !== 'typed' && r.g !== 'cover' && fn(r); }); };
+    if (cr) { part('Bought', is(function (r) { return r.x < 0; }), true); part('Paid', is(function (r) { return r.x > 0; }), true); } else { part('Money in', is(function (r) { return r.x > 0; }), true); part('Money out', is(function (r) { return r.x < 0; }), true); }
+    part('', rows.filter(function (r) { return r.g === 'typed' || r.g === 'cover'; }));
+    line(' left', q.ym === a.asOf.slice(0, 7) ? (cr ? 'Owed ' : 'Left ') + dayNow() : (cr ? 'Owed' : 'Left') + ', carried over to ' + MONTH[Number(ymStep(q.ym, 1).slice(5)) - 1], money(flip(s.left)));
+    if (q.ym < ledLast()) { var r = box.lastChild; r.className += ' tap'; tappable(r, 'To ' + ymSay(ymStep(q.ym, 1)), function () { ledGo(1); }); }
+  }
+  function ledGo(by) { var ym = ymStep(LED.ym, by); if (ym < ledFirst() || ym > ledLast()) return; LED.ym = ym; LED.open = ''; ledPaint(); if (!LED.items[ym]) ledLoad(); var g = $('ledBody'); g.className = 'led'; void g.offsetWidth; g.className = 'led ' + (by < 0 ? 'fromL' : 'fromR'); }
+  // The things one line is made of, the newest first.
+  function ledItems(r, names, cr) {
+    var box = el('div', 'lis'), l = LED.items[LED.ym]; if (!l) { box.appendChild(el('div', 'hint', 'Loading')); return box; }
+    l = l.filter(function (i) { return names.indexOf(i.a) >= 0 && i.g === r.g && (i.o || '') === r.o && (r.g === 'typed' || (i.x < 0) === (r.x < 0)); }); if (r.g === 'typed') l = ledOver(l);
+    l.forEach(function (i) {
+      var day = dayShort(i.d), from = names.length > 1 && r.g !== 'move' ? i.a : '', amount = gapSign(cr ? -i.x : i.x);
+      var t = i.k === 'typed' ? 'Typed as ' + b2(i.as) : i.k === 'fill' ? (i.x > 0 ? 'Filled automatically' : 'Filled ' + i.o) : i.k === 'cash' ? i.s : i.k === 'move' ? i.s || 'Transfer' : i.t;
+      var more = i.k === 'typed' ? thDate(i.at.slice(0, 10), true) + ' ' + i.at.slice(11) : i.k === 'sheet' ? 'typed into the sheet' : i.k === 'friend' ? [i.s, i.back ? 'paid back' : ''].filter(function (y) { return y; }).join(', ') : i.k === 'entry' ? i.s : '';
+      var go = i.k === 'entry' ? function () { entryOpen(i.id); } : i.k === 'friend' ? function () { entryOpen(i.entry, friOpen); } : i.k === 'move' ? function () { trEdit(i.m); } : i.k === 'cash' ? function () { cashOpen(i.m); } : i.k === 'typed' ? function () { ledGap(i); }
+        : i.k === 'bill' ? function () { var at = i.id.split('|'); ledClose(); billGo(S.cfg.year + '-' + ('0' + at[0]).slice(-2) + (i.d.slice(5, 7) === ('0' + at[0]).slice(-2) ? i.d.slice(7) : '-01'), at.slice(1).join('|')); } : null;
+      box.appendChild(lineRow(t, [i.k === 'typed' ? '' : day, from, more], amount, go));
+    });
+    return box;
+  }
+  function ledOver(l) { var sum = 0, from = 0, t = l.slice().sort(function (x, y) { return x.at < y.at ? -1 : x.at > y.at ? 1 : 0; }); t.forEach(function (i, k) { sum = r2(sum + i.x); if (!sum && !(t[k + 1] && t[k + 1].at === i.at)) from = k + 1; }); return t.slice(from).reverse(); }   // what makes up for itself is settled, and with it all before
+  function ledGap(i) { gapOpen({ g: { account: i.a, x: i.x, day: i.d > S.cfg.today ? S.cfg.today : i.d, at: i.at, as: i.as, n: 1, line: i.id } }); }
+  function ledOwed(x) {
+    var owed = Math.max(0, -(x.opening || 0));
+    taxAmt({ title: x.name + ', owed on 1 Jan ' + S.cfg.year, value: owed || '', hint: 'What was still to be paid when the year began. Everything since is counted on top.', blank: true, send: function (v) { return act(call('setOwed', { account: x.name, amount: v === '' ? 0 : v, stateDate: S.date }), 'taErr').then(apply); } });
+  }
+  $('ledPrev').addEventListener('click', function () { ledGo(-1); }); $('ledNext').addEventListener('click', function () { ledGo(1); }); $('ledClose').addEventListener('click', ledClose);
+  $('ledScrim').addEventListener('click', function (ev) { if (ev.target === $('ledScrim')) ledClose(); }); $('ledNo').addEventListener('click', function () { bkOpen(acctOf(LED.who || LED.head)); }); $('ledCheck').addEventListener('click', function () { chkOpen(LED.head); });
+  /* ---------- the same account in the bank's own app: compared, never typed over ---------- */
+  // What the bank shows is typed here only to see whether it is the same. A balance moves when something is put down: so what is missing is looked for, and put down as what it was.
+  // Leaving it as not recorded is the last way out and is asked once more (setBalance with leave).
+  var CHK = null;   // { head, typed: by account, sure }
+  function chkOpen(head, now) {
+    var ym = S.cfg.today.slice(0, 7); if (LED && LED.ym !== ym && ym >= ledFirst()) { LED.ym = ym; LED.open = ''; ledPaint(); if (!LED.items[ym]) ledLoad(); }   // what is put down stands in this month
+    if (!now && (S.cfg.accounts.asOf !== S.cfg.today || S.date.slice(0, 7) !== S.cfg.today.slice(0, 7))) { load(S.cfg.today).then(function () { chkOpen(head, true); }); return; }   // another month is on screen: the bank shows today, and so do the bills and entries that can be it
+    CHK = { head: head, typed: {}, sure: false }; var box = $('chkRows'), l = mates(head), pic = l.some(pictured), f = []; $('chkErr').textContent = ''; box.innerHTML = '';
+    l.forEach(function (x, k) {
+      var r = el('div', 'chkr'), g = el('div', 'grow'), i = el('input', 'mini'); if (pic) r.appendChild(sign(x.name, 'small')); g.appendChild(named('div', 't', x)); g.appendChild(el('div', 's')); r.appendChild(g); g.lastChild.setAttribute('data-app', x.name);
+      i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.maxLength = 16; i.placeholder = 'Bank'; i.setAttribute('data-chk', x.name); i.setAttribute('aria-label', 'What the bank shows for ' + x.name);
+      i.addEventListener('focus', function () { takeAll(i); });   // typing takes the place of what is in it
+      i.addEventListener('input', function () { CHK.typed[x.name] = i.value; CHK.sure = false; $('chkErr').textContent = ''; chkPaint(); }); i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { if (f[k + 1]) f[k + 1].focus(); else i.blur(); } });
+      i.addEventListener('blur', function () { var v = CHK && bankNum(CHK.typed[x.name]); if (v !== null && v === v) i.value = fmt2(v); }); f.push(i); r.appendChild(i); box.appendChild(r);
+    });
+    chkPaint(); $('chkScrim').className = 'scrim on'; $('chkScrim').firstElementChild.scrollTop = 0; f[0].focus();
+  }
+  function chkClose() { $('chkScrim').className = 'scrim'; var f = document.activeElement; if (f && f.getAttribute && f.getAttribute('data-chk')) f.blur(); CHK = null; }
+  function chkSum() {   // each: what was typed, and by how much it is more or less than here; d: all of it together
+    var o = { each: [], d: 0, bad: '' };
+    mates(CHK.head).forEach(function (x) { var v = bankNum(CHK.typed[x.name]); if (v === null) return; if (v !== v) { o.bad = x.name; return; } o.each.push({ a: x, v: v, d: r2(v - x.balance) }); o.d = r2(o.d + v - x.balance); });
+    o.main = o.each.filter(function (y) { return o.d && y.d * o.d > 0; }).sort(function (y, z) { return Math.abs(z.d) - Math.abs(y.d); })[0]; return o;
+  }
+  // Between banks that are one sum: what one has too much and the other too little, as the fewest transfers that put it right.
+  function chkMoves(o) {
+    var out = [], l = o.each.map(function (y) { return { n: y.a.name, d: y.d }; }).filter(function (y) { return y.d; });
+    l.filter(function (y) { return y.d < 0; }).forEach(function (y) { l.forEach(function (z) { var m = Math.min(-y.d, z.d); if (m > 0.004) { out.push({ from: y.n, to: z.n, amount: r2(m) }); y.d = r2(y.d + m); z.d = r2(z.d - m); } }); }); return out;
+  }
+  // What the difference can be: a slip that waits, a bill that is due and not ticked, the same amount put down on another account or twice. What is just that much comes first.
+  function chkHints(x) {
+    var c = S.cfg, abs = Math.abs(x), names = mates(CHK.head).map(function (y) { return y.name; }), ours = function (n) { return names.indexOf(n) >= 0; }, out = [], same = function (v) { return Math.abs(v - abs) < 0.005; }, add = function (t, more, v, go) { out.push({ t: t, more: more, x: v, same: same(v), go: go }); };
+    (c.slips || []).forEach(function (s) { if (!(s.amount > 0) || !(ours(s.from) || ours(s.to) || !(s.from || s.to))) return; add('A slip waits to be confirmed', [s.name || [s.from, s.to].filter(function (y) { return y; }).join(' → '), thDate(s.day || s.date, true)], r2(s.amount + (s.fee || 0)), function () { chkClose(); ledClose(); slipOpen(); }); });
+    if (x < 0) c.bills.forEach(function (b) { if (!b.paid && b.amount > 0 && ours(billFrom(b)) && (same(b.amount) || (b.due && b.due <= c.today && b.amount < abs))) add(b.name + ' is not ticked', [b.due ? 'due ' + thDate(b.due, true) : 'no due date'], b.amount, function () { chkClose(); ledClose(); billGo(S.date, b.name); }); });
+    (c.month.items || []).forEach(function (e) { var at = e.b || e.a || paysFor(e.c); if (same(e.x) && (x < 0 ? !ours(at) : ours(at))) add(e.c + (e.t ? ' · ' + e.t : ''), [thDate(e.d, true), x < 0 ? 'recorded in ' + at : 'recorded twice?'], e.x, function () { entryOpen(e.id); }); });
+    (c.month.came || []).forEach(function (e) { var at = e.a || c.accounts.incomeTo; if (same(e.x) && (x > 0 ? !ours(at) : ours(at))) add(entryLabel({ kind: 'income', category: e.c }), [thDate(e.d, true), x > 0 ? 'recorded in ' + at : 'recorded twice?'], e.x, function () { entryOpen(e.id); }); });
+    return out.filter(function (h) { return h.same; }).concat(out.filter(function (h) { return !h.same; })).slice(0, 4);
+  }
+  function chkPaint() {
+    var o = chkSum(), box = $('chkSay'), btn = function (to, cls, label, fn) { var b = el('button', cls); b.type = 'button'; put(b, label); b.addEventListener('click', fn); to.appendChild(b); return b; }; box.innerHTML = '';
+    mates(CHK.head).forEach(function (x) { var n = document.querySelector('#chkRows [data-app="' + x.name + '"]'); if (n) put(n, 'In the app ' + b2(x.balance)); });
+    if (o.bad) { $('chkErr').textContent = 'The amount of ' + o.bad + ' is not valid'; return; } if (!o.each.length) return;
+    var head = el('div', 'chkd' + (o.d || chkMoves(o).length ? '' : ' ok')); box.appendChild(head);
+    if (!o.d && !chkMoves(o).length) { head.appendChild(icon('check')); head.appendChild(el('span', '', o.each.length < mates(CHK.head).length ? o.each.map(function (y) { return y.a.name; }).join(' and ') + (o.each.length > 1 ? ' are' : ' is') + ' the same as in the app' : 'The same as in the app')); return; }
+    if (!o.d) {
+      head.appendChild(el('span', '', 'The sum is the same, but not each bank')); chkMoves(o).forEach(function (m) { btn(box, 'btn fill wide', 'Transfer ' + b2(m.amount) + ', ' + m.from + ' → ' + m.to, function () { act(call('addTransfer', { id: uid(), date: S.cfg.today, from: m.from, to: m.to, amount: m.amount, note: '', held: 'auto', stateDate: S.date }), 'chkErr').then(function (st) { keptOf(st); apply(st); toast('Added ' + m.from + ' → ' + m.to); }, function () {}); }); }); return;
+    }
+    head.appendChild(said('span', '', 'The bank has ' + b2(Math.abs(o.d)) + (o.d < 0 ? ' less' : ' more') + ' than the app'));
+    var hints = chkHints(o.d); if (hints.length) { box.appendChild(el('div', 'paygrp', 'What can be missing')); var l = el('div', 'dlist'); hints.forEach(function (h) { l.appendChild(lineRow(h.t, h.more.filter(function (y) { return y; }), b2(h.x), h.go, h.same ? ' same' : '')); }); box.appendChild(l); }
+    if (CHK.sure) {   // asked once more: nothing is put down for it then
+      box.appendChild(el('div', 'paygrp', 'Leave it as not recorded?'));
+      var why = said('div', 'hint', (function (l) { return l.length > 1 ? 'Balances become as the bank shows' : l[0].a.name + ' becomes ' + b2(l[0].v); })(o.each.filter(function (z) { return z.d; }))); box.appendChild(why); var y = el('div', 'two'); box.appendChild(y);
+      btn(y, 'btn fill', 'Yes, leave it', function () {
+        act(call('setBalance', { balances: o.each.filter(function (z) { return z.d; }).map(function (z) { return { account: z.a.name, balance: z.v }; }), leave: true, id: uid(), stateDate: S.date }), 'chkErr').then(function (st) { apply(st); toast(b2(Math.abs(o.d)) + ' left as not recorded'); }, function () {});
+      }); btn(y, 'btn', 'No', function () { CHK.sure = false; chkPaint(); }); return;
+    }
+    box.appendChild(el('div', 'paygrp', 'Record it as')); var g = el('div', 'two'), g0 = { account: o.main.a.name, x: o.d, day: S.cfg.today, as: o.main.v, n: 1, check: true }; box.appendChild(g);
+    [[o.d < 0 ? 'expense' : 'income', o.d < 0 ? 'Expense' : 'Income'], ['transfer', 'Transfer']].forEach(function (w) { if (w[0] === 'expense' && o.main.a.type !== 'Spending') return; btn(g, 'btn fill', w[1], function () { gapOpen({ g: g0 }, w[0]); }); });
+    btn(box, 'link chkleave', 'Leave as not recorded', function () { CHK.sure = true; chkPaint(); });
+  }
+  $('chkClose').addEventListener('click', chkClose); $('chkScrim').addEventListener('click', function (ev) { if (ev.target === $('chkScrim')) chkClose(); });
   function renderAcct() {
     var c = S.cfg, a = c.accounts;
     if (!a) return; picsLook();
@@ -3801,30 +3920,16 @@ var BOOT = null;
       }
       wb.setAttribute('aria-label', 'Cash and savings ' + b2(held) + ', investments ' + b2(w.dime) + ', total ' + b2(w.assets) + '. Details');
     }
-    var day = dayNow();
-    var pays = function (x) { return c.categories.filter(function (k) { return k.account === x.name; }).map(function (k) { return k.name; }); };
     var fill = function (id, type) {
       // One that is filled from another and pays for nothing is one sum with it, so it stands in that one's line.
-      var box = $(id), rows = a.list.filter(function (x) { return x.type === type && !inOf(x); }); if (bankTyping() && box.contains(document.activeElement)) { BANKS.late = true; return; }   // drawn again once the figure is typed
-      if (type === 'Spending') BANKS.late = false; box.innerHTML = '';
+      var box = $(id), rows = a.list.filter(function (x) { return x.type === type && !inOf(x); }); box.innerHTML = '';
       rows.forEach(function (x) {
-        var l = mates(x.name), many = l.length > 1, sum = many ? bankSum(x.name) : x.balance, row = el('div', 'row tap'), g = el('div', 'grow'), right = el('div', 'r' + (sum < 0 ? ' neg' : ''), b2(sum)), sub = [], wrap = box;
+        var l = mates(x.name), many = l.length > 1, sum = many ? bankSum(x.name) : x.balance, row = el('div', 'row tap'), g = el('div', 'grow');
         if (rows.some(pictured)) row.appendChild(sign(x.name)); g.appendChild(named('div', 't', x));   // the names stay in one line
-        if (x.name === a.incomeTo) sub.push('Income');
-        if (pays(x).length) sub.push(pays(x).join(', '));
-        if (sub.length) g.appendChild(el('div', 's multi', sub.join(' · ')));
-        if (many) g.appendChild(bankNames(l.slice(1)));
-        // Below zero with nothing that refills it: the main account can only say so, any other is filled from it in one tap.
-        if (type === 'Spending' && !x.refill && !x.short && sum < -0.004) g.appendChild(el('div', 's neg', 'More went out than came in'));
-        row.appendChild(g); row.appendChild(right); row.appendChild(el('span', 'chev' + (many ? ' turn' : ''), '›'));
-        if (many) {
-          var open = BANKS.open === x.name; wrap = el('div', 'dg banks' + (open ? ' open' : '')); wrap.setAttribute('data-fold', 'banks ' + x.name); wrap.stay = true; row.setAttribute('aria-expanded', open ? 'true' : 'false');
-          wrap.shut = function () { BANKS.open = ''; wrap.className = 'dg banks'; row.setAttribute('aria-expanded', 'false'); if (wrap.lastChild !== row) wrap.removeChild(wrap.lastChild); };
-        }
-        tappable(row, x.name + (many ? ' with ' + l.slice(1).map(function (y) { return y.name; }).join(' and ') : '') + ', ' + b2(sum), function () { if (many) bankOpen(x.name); else bkOpen(x, day); });
+        row.appendChild(g); row.appendChild(el('div', 'r' + (sum < 0 ? ' neg' : ''), b2(sum))); row.appendChild(el('span', 'chev', '›'));
+        tappable(row, x.name + (many ? ' with ' + l.slice(1).map(function (y) { return y.name; }).join(' and ') : '') + ', ' + b2(sum), function () { ledOpen(x.name); });
         if (x.short) { row.className += ' wraps'; row.appendChild(topUp(x)); }
-        wrap.appendChild(row); if (!many) return; box.appendChild(wrap); if (open) wrap.appendChild(bankPanel(x, day));
-        if (open) { BANKS.paint = function () { var t = bankSum(x.name); right.textContent = $('bankTotal').textContent = b2(t); right.className = 'r' + (t < 0 ? ' neg' : ''); }; BANKS.paint(); }
+        box.appendChild(row);
       });
     };
     fill('acSpendList', 'Spending'); gapRows();
@@ -3935,11 +4040,13 @@ var BOOT = null;
       b.appendChild(said('span', '', q.p ? x + ', ' + gapWay(q) + ', is not recorded' : x + ' ' + gapWay(q).replace(/^./, function (c) { return c.toLowerCase(); }) + ' is not recorded')); b.appendChild(el('span', 'chev', '›')); b.addEventListener('click', function () { gapOpen(q); }); box.appendChild(b);
     });
   }
-  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && billFrom(b) === g.account && !(b.amount > r2(Math.abs(g.x))); }) : []; }   // those of the month on screen, as on Bills. One that asks more than is missing was not paid from it
-  function gapOpen(q) {
-    if (locked()) { lockAsk(function () { gapOpen(q); }); return; }
-    GAP = { g: q.g, p: q.p, as: q.p ? 'transfer' : q.g.x < 0 ? 'expense' : 'income', category: '', tag: '', bill: '', other: q.p ? q.p.account : '', amount: fmt2(Math.abs(q.g.x)), note: '' };
-    $('gapErr').textContent = ''; gapPaint(); $('gapScrim').className = 'scrim on';
+  function gapBills(g) { return g.x < 0 && g.day.slice(0, 7) === S.date.slice(0, 7) ? S.cfg.bills.filter(function (b) { return !b.paid && !(b.amount > r2(Math.abs(g.x))); }) : []; }   // those of the month on screen, as on Bills, whichever account pays them as a rule. One that asks more than is missing was not paid from it
+  // check: the balance has not been typed for the account, it was only compared with the bank (chkOpen), so what is put down moves it. line: one of those that he had left as they are.
+  function gapOpen(q, as) {
+    if (locked()) { lockAsk(function () { gapOpen(q, as); }); return; }
+    GAP = { g: q.g, p: q.p, date: q.g.day > S.cfg.today ? S.cfg.today : q.g.day, as: as || (q.p ? 'transfer' : q.g.x < 0 ? 'expense' : 'income'), category: '', tag: '', bill: '', other: q.p ? q.p.account : '', amount: fmt2(Math.abs(q.g.x)), note: '' };
+    GAP.amount = fmt2(gapNeed()); $('gapTitle').textContent = q.g.check ? 'What was it?' : 'Not recorded'; $('gapLeave').style.display = q.g.check || q.g.line ? 'none' : '';
+    $('gapErr').textContent = ''; gapPaint(); $('gapScrim').className = 'scrim on'; $('gapScrim').firstElementChild.scrollTop = 0;
   }
   function gapClose() { GAP = null; $('gapScrim').className = 'scrim'; }
   function gapNum() { var v = Number(String(GAP.amount).replace(/[,\s\u0e3f]/g, '')); return v > 0 && v <= 10000000 ? r2(v) : 0; }
@@ -3948,24 +4055,32 @@ var BOOT = null;
   // The other account has it in what was typed for it as well when that was changed the other way.
   function gapBoth() { var o = (S.cfg.accounts.gaps || []).filter(function (y) { return y.account === GAP.other; })[0]; return !!o && o.x * GAP.g.x < 0; }
   function gapSay() {
-    var g = GAP.g, v = gapNum(), rest = r2(Math.abs(g.x) - v), a = acctOf(g.account), o = GAP.as === 'transfer' && acctOf(GAP.other), t = a.name + ' stays ' + b2(a.balance);
-    if (o) t += gapBoth() ? ', ' + o.name + ' stays ' + b2(o.balance) : ', ' + o.name + ' goes to ' + b2(r2(o.balance + (g.x < 0 ? v : -v)));
-    put($('gapSay'), !v ? '' : t + '.' + (rest > 0.004 ? ' ' + b2(rest) + ' is still not recorded.' : rest < -0.004 ? ' That is ' + b2(-rest) + ' more than is missing.' : ''));
+    var g = GAP.g, v = gapNum(), rest = r2(Math.abs(g.x) - v), a = acctOf(g.account), o = GAP.as === 'transfer' && acctOf(GAP.other), t = a.name + ' stays ' + b2(a.balance), to;
     $('gapAdd').disabled = !(v && (GAP.as === 'transfer' ? GAP.other : GAP.as === 'bill' ? GAP.bill : GAP.category));
+    if (g.check) {   // it moves as anything else that is put down
+      to = comes(movesOf(a.name, g.x < 0 ? -v : v).concat(o ? movesOf(o.name, g.x < 0 ? v : -v) : []), GAP.date).to;
+      put($('gapSay'), !v ? '' : a.name + ' becomes ' + b2(to[a.name]) + (o ? ', ' + o.name + ' becomes ' + b2(to[o.name]) : '')); return;
+    }
+    if (o) t += gapBoth() ? ', ' + o.name + ' stays ' + b2(o.balance) : ', ' + o.name + ' becomes ' + b2(r2(o.balance + (g.x < 0 ? v : -v)));
+    put($('gapSay'), !v ? '' : rest > 0.004 ? b2(rest) + ' still not recorded' : rest < -0.004 ? b2(-rest) + ' more than is missing' : t);
+  }
+  // What a transfer has to be so that the account ends up as the bank shows it. One that another account fills has been filled by itself from that day on: money put into it takes the place of that first.
+  function gapNeed() {
+    var g = GAP.g, a = acctOf(g.account), x = Math.abs(g.x);
+    return g.check && g.x > 0 && GAP.as === 'transfer' && fills(a) ? r2(x + (a.run || []).reduce(function (t, r) { return t + (r[0] >= GAP.date ? r[1] : 0); }, 0)) : r2(x);
   }
   function gapPaint() {
     var q = GAP, g = q.g, c = S.cfg, box = $('gapBody'), bills = gapBills(g), chips, facts = el('div', 'facts'); box.innerHTML = '';
     var fact = function (k, v, cls) { var r = el('div', 'fact'); r.appendChild(el('span', 'k', k)); r.appendChild(el('span', 'v' + (cls || ''), v)); facts.appendChild(r); };
-    fact(gapWay(q), b2(Math.abs(g.x)), ' strong');
-    if (g.why && !q.p) g.why.forEach(function (y) {   // what it is made of. What was said to be in it already can be told otherwise
+    if (g.check) { fact(g.account + ' in the app', b2(acctOf(g.account).balance)); fact('The bank shows', b2(g.as)); } else fact(gapWay(q), b2(Math.abs(g.x)), ' strong');
+    if (g.check) fact(g.x < 0 ? 'Went out' : 'Came in', b2(Math.abs(g.x)), ' strong'); else if (g.why && !q.p) g.why.forEach(function (y) {   // what it is made of. What was said to be in it already can be told otherwise
       if (!y.id) { fact(y.a + ' typed, ' + gapWhen(y), gapSign(y.x)); return; }
       fact(y.t, gapSign(y.x)); var r = facts.lastChild; r.className += ' tap'; r.querySelector('.k').appendChild(el('span', 's', 'in it already')); r.appendChild(el('span', 'chev', '›')); tappable(r, y.t + ' ' + gapSign(y.x), function () { gapAsk(y); });
     });
     else { if (g.n === 1) fact(g.account + ' in the app', b2(r2(g.as - g.x))); fact(g.account + ' as typed, ' + gapWhen(g), b2(g.as)); }
     box.appendChild(facts);
-    if (g.first && g.x > 0) { var was = el('div', 'hint', 'The first balance typed for ' + g.account + '. Was the money there before? Then leave it.'); was.style.margin = '0 0 8px'; was.style.padding = '0'; box.appendChild(was); }
-    var ways = (g.x < 0 ? [['expense', 'Expense']].concat(bills.length ? [['bill', 'Bill']] : []) : [['income', 'Income']]).concat([['transfer', 'My accounts']]), seg = el('div', 'seg' + (ways.length > 2 ? ' three' : ''));
-    ways.forEach(function (k) { var b = el('button', q.as === k[0] ? 'on' : '', k[1]); b.type = 'button'; b.setAttribute('aria-pressed', q.as === k[0] ? 'true' : 'false'); b.addEventListener('click', function () { if (q.as === 'bill' && q.as !== k[0]) { q.bill = ''; q.amount = fmt2(Math.abs(g.x)); } q.as = k[0]; gapPaint(); }); seg.appendChild(b); }); box.appendChild(seg);
+    var spends = acctOf(g.account).type === 'Spending', ways = (g.x < 0 ? (spends ? [['expense', 'Expense']].concat(bills.length ? [['bill', 'Bill']] : []) : []) : [['income', 'Income']]).concat([['transfer', 'Transfer']]), seg = el('div', 'seg' + (ways.length > 2 ? ' three' : ''));
+    ways.forEach(function (k) { var b = el('button', q.as === k[0] ? 'on' : '', k[1]); b.type = 'button'; b.setAttribute('aria-pressed', q.as === k[0] ? 'true' : 'false'); b.addEventListener('click', function () { if (q.as === k[0]) return; var had = gapNeed(), own = Math.abs(gapNum() - had) > 0.004 && q.as !== 'bill'; q.bill = ''; q.as = k[0]; if (!own) q.amount = fmt2(gapNeed()); gapPaint(); }); seg.appendChild(b); }); if (ways.length > 1) box.appendChild(seg);
     var group = function (label) { box.appendChild(el('div', 'paygrp', label)); chips = el('div', 'tags what'); box.appendChild(chips); };
     var chip = function (label, on, fn) { var t = el('button', 'tag' + (on ? ' on' : ''), label); t.type = 'button'; t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.addEventListener('click', function () { fn(); gapPaint(); }); chips.appendChild(t); };
     if (q.as === 'expense') {
@@ -3974,26 +4089,27 @@ var BOOT = null;
     } else if (q.as === 'income') { group('Kind'); c.income.forEach(function (k) { chip(k.label, q.category === k.key, function () { q.category = k.key; }); }); }
     else if (q.as === 'bill') { group('Bill'); bills.forEach(function (b) { chip(b.name, q.bill === b.name, function () { q.bill = b.name; q.amount = fmt2(b.amount > 0 ? b.amount : Math.abs(g.x)); }); }); }
     else { group(g.x < 0 ? 'To' : 'From'); c.accounts.list.forEach(function (a) { if (!isCr(a) && a.name !== g.account && (g.x < 0 || !a.refill || a.balance > 0.004 || q.other === a.name)) chip(a.name, q.other === a.name, function () { q.other = a.name; }); }); }
+    if (g.check || g.line) { box.appendChild(el('div', 'paygrp', 'Date')); box.appendChild(formDate(q.date, function (d) { var same = Math.abs(gapNum() - gapNeed()) < 0.005; q.date = d; if (same) q.amount = fmt2(gapNeed()); gapPaint(); })); }
     box.appendChild(el('div', 'paygrp', 'Amount (THB)')); var am = el('input', 'field'); am.type = 'text'; am.inputMode = 'decimal'; am.autocomplete = 'off'; am.maxLength = 16; am.value = q.amount; am.setAttribute('aria-label', 'Amount in baht');
-    am.addEventListener('focus', function () { setTimeout(function () { try { am.setSelectionRange(0, am.value.length); } catch (e) { /* the caret stays */ } }, 0); }); am.addEventListener('input', function () { q.amount = am.value; $('gapErr').textContent = ''; gapSay(); });
+    am.addEventListener('focus', function () { takeAll(am); }); am.addEventListener('input', function () { q.amount = am.value; $('gapErr').textContent = ''; gapSay(); });
     am.addEventListener('blur', function () { if (GAP && gapNum()) { q.amount = am.value = fmt2(gapNum()); } }); am.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') am.blur(); }); box.appendChild(am);
     if (q.as !== 'bill') { var nt = el('input', 'field'); nt.placeholder = 'Note (optional)'; nt.maxLength = 200; nt.value = q.note; nt.style.marginTop = '8px'; nt.setAttribute('aria-label', 'Note'); nt.addEventListener('input', function () { q.note = nt.value; }); nt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nt.blur(); }); box.appendChild(nt); }
-    var say = el('div', 'hint'); say.id = 'gapSay'; say.style.marginTop = '8px'; box.appendChild(say); gapSay();
+    var say = el('div', 'hint'); say.id = 'gapSay'; say.style.marginTop = '8px'; say.style.padding = '0'; box.appendChild(say); gapSay();
   }
   $('gapAdd').addEventListener('click', function () {
     var q = GAP, v = q && gapNum(); if (!v) return; $('gapErr').textContent = '';
-    var g = q.g, c = S.cfg, id = uid(), day = g.day > c.today ? c.today : g.day, held = [g.account + '|gap'], note = q.note.trim(), send, what, first;   // the day it was typed for: it happened before
+    var g = q.g, c = S.cfg, id = uid(), day = q.date, held = g.check ? 'auto' : [g.account + '|' + (g.line || 'gap')], note = q.note.trim(), send, what, first;   // the day it was typed for: it happened before
     if (q.as === 'transfer') {
-      var o = acctOf(q.other), both = gapBoth(), to = r2(o.balance + (g.x < 0 ? v : -v));
+      var o = acctOf(q.other), both = g.check || gapBoth(), to = r2(o.balance + (g.x < 0 ? v : -v));
       if (!both && o.refill && to < 0) { $('gapErr').textContent = o.name + ' has only ' + b2(o.balance) + ' here'; return; }   // one that another account fills is never below nothing
       if (!both && gapWallet(o)) {   // what it holds with this is typed for it first, and then this is the reason
         first = { account: o.name, balance: to, id: uid(), stateDate: S.date };
       }
-      if (both || first) held.push(q.other + '|gap'); what = g.x < 0 ? g.account + ' → ' + q.other : q.other + ' → ' + g.account;
+      if (!g.check && (both || first)) held.push(q.other + '|gap'); what = g.x < 0 ? g.account + ' → ' + q.other : q.other + ' → ' + g.account;
       send = ['addTransfer', { id: id, date: day, from: g.x < 0 ? g.account : q.other, to: g.x < 0 ? q.other : g.account, amount: v, note: note }];
     } else if (q.as === 'bill') {
       var b = gapBills(g).filter(function (y) { return y.name === q.bill; })[0]; if (!b) return; what = b.name;
-      send = ['setBill', { date: S.date, row: b.row, name: b.name, paid: true, on: day }]; if (b.auto || Math.abs(v - b.amount) > 0.004) send[1].amount = v;
+      send = ['setBill', { date: S.date, row: b.row, name: b.name, paid: true, on: day, from: g.account }]; if (b.auto || Math.abs(v - b.amount) > 0.004) send[1].amount = v;
     } else {
       var usual = q.as === 'income' ? c.accounts.incomeTo : paysFor(q.category); what = q.as === 'income' ? incomeOf(q.category).label : q.category + (q.tag ? ' · ' + q.tag : '');
       send = ['addEntry', { id: id, kind: q.as, date: day, category: q.category, amount: v, note: note }]; if (usual !== g.account) send[1].account = g.account; if (q.tag) send[1].tag = q.tag;
@@ -4009,8 +4125,6 @@ var BOOT = null;
     }, function () {});
   });
   $('gapClose').addEventListener('click', gapClose); $('gapScrim').addEventListener('click', function (ev) { if (ev.target === $('gapScrim')) gapClose(); });
-  // For the message once a balance was saved: how much of it nothing explains. '' when it is all there.
-  function gapOf(name) { var l = (S.cfg.accounts.gaps || []).filter(function (g) { return g.account === name || (inOf(acctOf(g.account)) || g.account) === (inOf(acctOf(name)) || name); })[0]; return l ? 'Saved. ' + b2(Math.abs(l.x)) + ' is not recorded' : ''; }
   function cardClose() { $('cardScrim').className = 'scrim'; $('cardName').blur(); }
   var CARD_FOR = null;   // the category the card is being added for, when it was asked for while entering something
   function cardOpen(cat) { CARD_FOR = cat || null; $('cardName').value = ''; $('cardErr').textContent = ''; $('cardScrim').className = 'scrim on'; }
@@ -4028,30 +4142,12 @@ var BOOT = null;
     LIM = x; $('limTitle').textContent = x.name; $('limErr').textContent = '';
     var b = $('limFacts'); b.innerHTML = '';
     [['Used', b2(x.used)], ['Limit', x.limit == null ? 'Not set' : b2(x.limit)], ['Available', x.left == null ? '–' : b2(x.left)]].forEach(function (f, i) {
-      var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); if (!i) { r.className += ' tap'; r.appendChild(el('span', 'chev', '›')); tappable(r, 'Used, ' + f[1], function () { lineOpen(x.name); }); } });
+      var r = el('div', 'fact'); r.appendChild(el('span', 'k', f[0])); r.appendChild(el('span', 'v', f[1])); b.appendChild(r); if (!i) { r.className += ' tap'; r.appendChild(el('span', 'chev', '›')); tappable(r, 'Used, ' + f[1], function () { limClose(); ledOpen(x.name); }); } });
     $('limAmt').value = x.limit == null ? '' : String(x.limit);
     var card = x.type === 'Card';   // a card can be renamed and deleted here; pay-later lines are set in the Setup tab
     $('limNameBox').style.display = card ? '' : 'none'; $('limDel').style.display = card ? '' : 'none'; $('limName').value = x.name;
     limPlans(x);
     $('limScrim').className = 'scrim on';
-  }
-  // What is used of a line, one by one: what was owed when the year began, what was bought since, and what was paid. Where the bills asked for more than was recorded, that stands by itself.
-  function lineOpen(name) {
-    histNeed(function () {
-      var c = S.cfg, x = acctOf(name), end = c.accounts.asOf, l = [], owed, sum; if (!x) return; owed = Math.max(0, -(x.opening || 0));
-      HI.d.rows.forEach(function (r) {
-        var ends = r[7] === 4 ? r[2].split(' → ') : []; if (r[1] > end) return;
-        if (r[7] === 0 && r[6] === name) l.push({ d: r[1], n: r[2] + (r[5] ? ' · ' + r[5] : ''), m: r[4], x: r[8] || r[3], go: function () { actOpen(entryRow(r)); } });
-        else if (r[7] === 3 && (r[10] || {}).l === name) l.push({ d: r[1], n: r[2], m: 'Bill paid', x: -r[3], go: function () { infoClose(); limClose(); billGo(r[1], r[2]); } });
-        else if (ends[0] === name || ends[1] === name) l.push({ d: r[1], n: r[2], m: r[4], x: ends[0] === name ? r[3] : -r[3], go: function () { trEdit(moveRow(r)); } });
-      });
-      sum = r2(x.used - owed - l.reduce(function (a, q) { return a + q.x; }, 0));
-      var rows = l.map(function (q) { return lineRow(q.n, [dayShort(q.d), q.m], gapSign(q.x), q.go); }); if (Math.abs(sum) > 0.004) rows.push(lineRow('Interest or unrecorded', ['In the bills that were paid'], gapSign(sum)));
-      rows.push(lineRow('Owed on 1 Jan', ['From before ' + c.year], owed ? gapSign(owed) : b2(0), function () {
-        taxAmt({ title: name + ', owed on 1 Jan ' + c.year, value: owed || '', hint: 'What was still to be paid when the year began. Everything since is counted on top.', blank: true, send: function (v) { return act(call('setOwed', { account: name, amount: v === '' ? 0 : v, stateDate: S.date }), 'taErr').then(function (st) { apply(st); toast('Saved'); }); } });
-      }));
-      listOpen(name, [['Used', b2(x.used), ' strong']], rows, '', function () { lineOpen(name); });
-    });
   }
   function moveRow(r) { var e = r[2].split(' → '); return { id: r[0], date: r[1], from: e[0], to: e[1], amount: r[3], note: r[4] }; }   // a transfer from the search
   // What is being paid in installments on this line, and a way to split a debt that was there before.
@@ -4161,7 +4257,7 @@ var BOOT = null;
   function trClose() { $('trScrim').className = 'scrim'; TR = null; }
   ['trAmt', 'trUsd'].forEach(function (id) { $(id).addEventListener('input', function () { $('trErr').textContent = ''; trRate(); }); });
   $('trFrom').addEventListener('change', trOther); $('trTo').addEventListener('change', trOther);
-  $('trAmt').addEventListener('focus', function () { var i = this; if (TR || (TR_SUG && i.value === TR_SUG)) setTimeout(function () { try { i.setSelectionRange(0, i.value.length); } catch (e) { /* the caret stays where it was put */ } }, 0); });   // typing replaces it
+  $('trAmt').addEventListener('focus', function () { var i = this; if (TR || (TR_SUG && i.value === TR_SUG)) takeAll(i); });   // typing replaces it
   $('trOpen').addEventListener('click', function () {
     var a = S.cfg && S.cfg.accounts, x = a && a.list.filter(function (q) { return q.short && q.short.count - q.short.settle > 0.004 && !slipInto(q.name); })[0];
     if (x) trOpen(x.short.from, x.name, x.short.count - x.short.settle); else trOpen();
@@ -4396,7 +4492,7 @@ var BOOT = null;
     if (usd$) return d.cash.filter(function (x) { return x.type === TYPE[key] && mine(x); }).reverse().map(cash);
     return ((d.baht || {}).rows || []).filter(function (x) { return x.what === key && mine(x); }).reverse().map(function (x) {
       var t = d.moves.filter(function (m) { return m.id === x.id; })[0], c = d.cash.filter(function (m) { return x.id && m.sid === x.id; })[0], save = acctOf(S.cfg.accounts.cashoutTo);
-      if (c) return cash(c); return lineRow(t ? t.from + ' → ' + t.to : dcashName(key), [dayShort(x.date), t && t.note], b2(Math.abs(x.x)), t ? function () { trEdit(t); } : key === 'typed' ? (save ? function () { bkOpen(save, dayNow()); } : null) : x.id ? function () { entryOpen(x.id); } : null);
+      if (c) return cash(c); return lineRow(t ? t.from + ' → ' + t.to : dcashName(key), [dayShort(x.date), t && t.note], b2(Math.abs(x.x)), t ? function () { trEdit(t); } : key === 'typed' ? (save ? function () { infoClose(); ledOpen(save.name); } : null) : x.id ? function () { entryOpen(x.id); } : null);
     });
   }
   function dcashOpen() {
@@ -5035,14 +5131,14 @@ var BOOT = null;
   /* ---------- shared ---------- */
   /* ---------- cash on hand, from the Bills page ---------- */
   function dayNow() { var a = S.cfg.accounts; return a.asOf === S.cfg.today ? 'now' : 'on ' + thDate(a.asOf, true) + ' ' + a.asOf.slice(0, 4); }
-  function cashOpenAll() {   // every account under the sum, each to be typed as the bank shows it
-    var a = S.cfg.accounts, rows = [], line = function (x, more) { rows.push(lineRow(x.name, [more], b2(x.balance), function () { bkOpen(x, dayNow()); }, x.balance < 0 ? ' neg' : '')); };
+  function cashOpenAll() {   // every account under the sum, each month by month
+    var a = S.cfg.accounts, rows = [], line = function (x, more) { rows.push(lineRow(x.name, [more], b2(x.balance), function () { infoClose(); ledOpen(x.name); }, x.balance < 0 ? ' neg' : '')); };
     a.list.filter(function (x) { return x.type === 'Spending' && !inOf(x); }).forEach(function (h) { mates(h.name).forEach(function (x) { line(x); }); }); a.list.forEach(function (x) { if (x.type === 'Saving' && x.balance) line(x, 'Savings, not counted'); });
     listOpen('Cash on hand', [['Total', b2(a.spendable), ' strong']], rows, '', cashOpenAll);
   }
   function saveOpenAll() {
-    var a = S.cfg.accounts, l = a.list.filter(function (x) { return x.type === 'Saving'; }), has = l.filter(function (x) { return x.balance; }); if (has.length < 2 && l.length) { bkOpen(has[0] || l[0], dayNow()); return; }
-    listOpen('Savings', [['Total', b2(a.savings), ' strong']], l.map(function (x) { return lineRow(x.name, [], b2(x.balance), function () { bkOpen(x, dayNow()); }); }), '', function () { if (S.cfg.accounts.list.filter(function (x) { return x.type === 'Saving' && x.balance; }).length > 1) saveOpenAll(); else infoClose(); });
+    var a = S.cfg.accounts, l = a.list.filter(function (x) { return x.type === 'Saving'; }), has = l.filter(function (x) { return x.balance; }); if (has.length < 2 && l.length) { ledOpen((has[0] || l[0]).name); return; }
+    listOpen('Savings', [['Total', b2(a.savings), ' strong']], l.map(function (x) { return lineRow(x.name, [], b2(x.balance), function () { infoClose(); ledOpen(x.name); }); }), '', function () { if (S.cfg.accounts.list.filter(function (x) { return x.type === 'Saving' && x.balance; }).length > 1) saveOpenAll(); else infoClose(); });
   }
   [['billsCashBtn', cashOpenAll], ['acSpendBtn', cashOpenAll], ['acSaveBtn', saveOpenAll]].forEach(function (x) { $(x[0]).addEventListener('click', function () { if (S.cfg && S.cfg.accounts) x[1](); }); });
 
@@ -5266,7 +5362,7 @@ var BOOT = null;
   function apply(state) {
     if (!state) return;
     S.cfg = state; S.clean = JSON.stringify(state); S.date = state.date; S.at = Date.now(); render(); paintAmount();
-    if (INFO_AGAIN && $('infoScrim').className === 'scrim on') INFO_AGAIN(); if (S.tab === 'find' && HI.old) histLoad(); if (S.tab === 'tax' && TX.d && !TX.at) taxLoad();
+    ledAgain(); if (CHK) chkPaint(); if (INFO_AGAIN && $('infoScrim').className === 'scrim on') INFO_AGAIN(); if (S.tab === 'find' && HI.old) histLoad(); if (S.tab === 'tax' && TX.d && !TX.at) taxLoad();
     if (MODE === 'pwa') { try { localStorage.setItem('bs2027.state', S.clean); } catch (e) { /* storage not available */ } }
   }
   function load(date) { return act(call('getState', date || null), 'err').then(apply, function () {}); }
@@ -5359,11 +5455,12 @@ var BOOT = null;
     g.className = 'calgrid'; void g.offsetWidth; g.className = 'calgrid ' + (n < 0 ? 'fromL' : 'fromR');
   }
   ['scroll', 'resize'].forEach(function (k) { window.addEventListener(k, function () { if ($('calScrim').className === 'scrim pop on') calPlace(); }, { passive: true }); });
-  (function () {   // a finger moved sideways turns the month
-    var a = null, k = $('calCard');
+  function swipes(k, fn) {   // a finger moved sideways over it: on (1) or back (-1)
+    var a = null;
     k.addEventListener('touchstart', function (ev) { a = ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null; }, { passive: true });
-    k.addEventListener('touchend', function (ev) { var t = ev.changedTouches[0], dx = a && t ? t.clientX - a.x : 0; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - a.y)) { if (ev.cancelable) ev.preventDefault(); calStep(dx < 0 ? 1 : -1); } a = null; });
-  })();
+    k.addEventListener('touchend', function (ev) { var t = ev.changedTouches[0], dx = a && t ? t.clientX - a.x : 0; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - a.y)) { if (ev.cancelable) ev.preventDefault(); fn(dx < 0 ? 1 : -1); } a = null; });
+  }
+  swipes($('calCard'), calStep); swipes($('ledScrim').firstElementChild, function (n) { if (LED) ledGo(n); });   // turns the month
   $('dateBtn').addEventListener('click', function () { if (S.cfg) calOpen({ sel: S.cfg.date, lo: S.cfg.year + '-01-01', hi: S.cfg.year + '-12-31', pick: load, at: this }); });
   Array.prototype.forEach.call(document.querySelectorAll('.datef'), function (b) {
     var id = b.getAttribute('data-for'); setDate(id, $(id).value);
